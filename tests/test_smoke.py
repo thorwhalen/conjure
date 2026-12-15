@@ -50,11 +50,13 @@ def test_build_makes_a_searchable_skill(bundle):
 def test_extraction(bundle):
     folder = Path(bundle) / "corpus" / "convex-notes" / "extract"
     formulas = [
-        json.loads(x) for x in (folder / "formulas.jsonl").read_text().splitlines()
+        json.loads(x)
+        for x in (folder / "formulas.jsonl").read_text(encoding="utf-8").splitlines()
     ]
     assert {f["label"] for f in formulas} == {"1.3", "2.1"}
     refs = [
-        json.loads(x) for x in (folder / "references.jsonl").read_text().splitlines()
+        json.loads(x)
+        for x in (folder / "references.jsonl").read_text(encoding="utf-8").splitlines()
     ]
     assert [r["arxiv"] for r in refs if r["arxiv"]] == ["2101.00001"]
 
@@ -65,6 +67,7 @@ def test_skill_script_runs_standalone(bundle):
         [sys.executable, "-I", str(script), "search", "convex intersection"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=True,
     )
     assert json.loads(out.stdout)["results"]
@@ -115,10 +118,11 @@ def test_plan_then_agent_work_then_lint(bundle):
         },
     ]
     (parts_dir / f"{rng}.positions.jsonl").write_text(
-        "".join(json.dumps(r) + "\n" for r in records)
+        "".join(json.dumps(r) + "\n" for r in records), encoding="utf-8"
     )
     (parts_dir / f"{rng}.takeaways.md").write_text(
-        f"- Use a step of one over the Lipschitz constant. #steps [§{seq:04d}]\n"
+        f"- Use a step of one over the Lipschitz constant. #steps [§{seq:04d}]\n",
+        encoding="utf-8",
     )
     merge(bundle)
     assert not list(parts_dir.glob("*.jsonl"))
@@ -145,7 +149,9 @@ def test_lint_catches_a_quote_not_in_the_text(bundle):
         "stance": "asserts",
         "anchors": [{"seq": 1, "quote": "words the author never wrote"}],
     }
-    (parts_dir / "0001-0001.positions.jsonl").write_text(json.dumps(bad) + "\n")
+    (parts_dir / "0001-0001.positions.jsonl").write_text(
+        json.dumps(bad) + "\n", encoding="utf-8"
+    )
     merge(bundle)
     problems = lint(bundle)["problems"]
     assert any("quote not found" in p for p in problems)
@@ -174,7 +180,8 @@ def test_deepen_with_a_fake_executor(bundle):
                 )
                 path.parent.mkdir(exist_ok=True)
                 path.write_text(
-                    f"- [§{task['first']:04d}] A gist written by an agent.\n"
+                    f"- [§{task['first']:04d}] A gist written by an agent.\n",
+                    encoding="utf-8",
                 )
             out.append({"task": task["id"], "returncode": 0, "reply": "ok"})
         return out
@@ -191,7 +198,7 @@ def test_no_text_bundle_carries_no_text_and_may_be_released(tmp_path):
     part = next(
         (out / "skills" / "convex-notes" / "references" / "parts").glob("*gradient*")
     )
-    assert "safe choice" not in part.read_text()
+    assert "safe choice" not in part.read_text(encoding="utf-8")
     assert check_release(str(out))["ok"]
 
 
@@ -216,12 +223,12 @@ def test_first_person_needs_one_author_and_consent_to_release(tmp_path):
         check_release(out)
     consent(out, "given")
     assert check_release(out)["ok"]
-    assert "simulation" in (tmp_path / "b" / "NOTICE.md").read_text()
+    assert "simulation" in (tmp_path / "b" / "NOTICE.md").read_text(encoding="utf-8")
 
 
 def test_cc_sources_get_attribution_in_the_notice(bundle):
     rights(bundle, "convex-notes", "cc-by-sa")
-    notice = (Path(bundle) / "NOTICE.md").read_text()
+    notice = (Path(bundle) / "NOTICE.md").read_text(encoding="utf-8")
     assert "creativecommons.org/licenses/by-sa" in notice and "same licence" in notice
 
 
@@ -238,3 +245,16 @@ def test_query_verbs_are_one_list():
 
     assert [f.__name__ for f in QUERY_VERBS] == list(runtime.VERBS)
     assert list(mcp.TOOLS) == ["corpus_" + n for n in runtime.VERBS]
+
+
+def test_every_text_file_access_names_its_encoding():
+    """Windows defaults to a locale code page; bundles are UTF-8 everywhere."""
+    import re
+
+    pattern = re.compile(r"\.(read_text|write_text|open)\((?![^)]*encoding)[^)]*\)")
+    for module in (HERE.parent / "conjure").glob("*.py"):
+        for n, line in enumerate(module.read_text(encoding="utf-8").splitlines(), 1):
+            if pattern.search(line) and '"rb"' not in line and ">>>" not in line:
+                raise AssertionError(
+                    f"{module.name}:{n}: name the encoding: {line.strip()}"
+                )

@@ -106,7 +106,7 @@ def lint(bundle: Bundle, manifest: dict) -> dict:
         for page in sorted((folder / NOTES_DIR).glob("*.md")):
             counts["notes"] += 1
             where = f"{sid} notes/{page.stem}"
-            text = page.read_text()
+            text = page.read_text(encoding="utf-8")
             found = anchors_in(text)
             if not found:
                 problems.append(f"{where}: no anchor anywhere in the note")
@@ -136,7 +136,7 @@ def lint(bundle: Bundle, manifest: dict) -> dict:
                 )
     author = bundle.root / AUTHOR_FILE
     if author.is_file():
-        text = author.read_text()
+        text = author.read_text(encoding="utf-8")
         problems += check_quotes(AUTHOR_FILE, text)
         problems += check_anchors(
             AUTHOR_FILE, anchors_in(text), home=_single(manifest), known=known
@@ -226,12 +226,12 @@ def _part_text(bundle, manifest, sid, seq):
     for p in manifest["sources"][sid]["parts"]:
         if p["seq"] == seq:
             path = bundle.text_path(sid, p["key"])
-            return path.read_text() if path.is_file() else None
+            return path.read_text(encoding="utf-8") if path.is_file() else None
     return None
 
 
 def _lines(path) -> list:
-    return path.read_text().splitlines() if path.is_file() else []
+    return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
 
 
 def require_clean(report: dict) -> None:

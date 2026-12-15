@@ -92,11 +92,11 @@ def corpus_view(bundle: Bundle, manifest: dict) -> dict:
 
 
 def _lines(path: Path) -> list:
-    return path.read_text().splitlines() if path.is_file() else []
+    return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
 
 
 def _read(path: Path) -> str:
-    return path.read_text() if path.is_file() else ""
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
 def index_records(manifest: dict, view: dict) -> list:
@@ -535,7 +535,10 @@ def write_skill(
         index_records(manifest, view),
         _meta(manifest),
     )
-    write_text(skill / "scripts" / "corpus.py", Path(runtime.__file__).read_text())
+    write_text(
+        skill / "scripts" / "corpus.py",
+        Path(runtime.__file__).read_text(encoding="utf-8"),
+    )
     front = {
         "name": slug,
         "description": describe(manifest),

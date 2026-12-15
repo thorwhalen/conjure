@@ -178,7 +178,7 @@ def _record(manifest, *, facet, scope, level, sha, by) -> None:
 
 
 def _lines(path: Path) -> list:
-    return path.read_text().splitlines() if path.is_file() else []
+    return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
 
 
 def _fold_gists(folder: Path, part: Path, sid: str) -> None:
@@ -208,7 +208,7 @@ def _fold_takeaways(folder: Path, part: Path, sid: str) -> None:
             "the anchor names the section it rests on.\n\n",
         )
     if new:
-        with path.open("a") as f:
+        with path.open("a", encoding="utf-8") as f:
             f.write("\n".join(new) + "\n")
 
 
@@ -245,7 +245,7 @@ def _fold_glossary(folder: Path, part: Path, sid: str) -> None:
         )
     new = [ln for ln in _lines(part) if ln.startswith("- ")]
     if new:
-        with path.open("a") as f:
+        with path.open("a", encoding="utf-8") as f:
             f.write("\n".join(new) + "\n")
 
 
@@ -314,4 +314,4 @@ def _apply_links(bundle: Bundle, manifest: dict) -> int:
 
 def content_sha(path: Path) -> str:
     """The SHA-256 of a text file's content, or ``''`` when it is absent."""
-    return sha256_text(path.read_text()) if path.is_file() else ""
+    return sha256_text(path.read_text(encoding="utf-8")) if path.is_file() else ""

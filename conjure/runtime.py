@@ -374,6 +374,8 @@ def _main(argv=None) -> int:
             else:
                 p.add_argument(param.name, nargs="?", default=param.default)
     args = vars(parser.parse_args(argv))
+    if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a code page
+        sys.stdout.reconfigure(encoding="utf-8")
     db, verb = args.pop("db"), args.pop("verb").replace("-", "_")
     json.dump(VERBS[verb](db, **args), sys.stdout, indent=1, ensure_ascii=False)
     sys.stdout.write("\n")

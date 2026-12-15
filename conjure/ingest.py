@@ -47,7 +47,8 @@ def dflt_reader(path, *, max_level: int = DFLT_MAX_LEVEL) -> list:
     suffix = path.suffix.lower()
     if suffix in MARKDOWN_SUFFIXES:
         return _non_empty(
-            dn.markdown_sections(path.read_text(), max_level=max_level), path
+            dn.markdown_sections(path.read_text(encoding="utf-8"), max_level=max_level),
+            path,
         )
     if suffix == ".pdf":
         try:

@@ -48,7 +48,13 @@ def claude_code(briefs: list, *, bundle, workers: int = DFLT_WORKERS) -> list:
             str(bundle.root),
         ]
         done = subprocess.run(
-            cmd, cwd=bundle.root, env=env, capture_output=True, text=True
+            cmd,
+            cwd=bundle.root,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         return {
             "task": task["id"],

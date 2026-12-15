@@ -28,6 +28,8 @@ def egress(result, *, out=None, err=None) -> int:
 
 def main():
     """Run the command line."""
+    if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a code page
+        sys.stdout.reconfigure(encoding="utf-8")
     try:
         code = cw.dispatch(_dispatch_funcs, prog="conjure", egress=egress)
     except ConjureError as e:

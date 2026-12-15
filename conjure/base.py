@@ -136,20 +136,22 @@ class Bundle:
                 f"{self.root} is not a conjure bundle (no {MANIFEST_FILE}); "
                 f"make one with `conjure build <source> --out {self.root}`."
             )
-        return json.loads(self.manifest_path.read_text())
+        return json.loads(self.manifest_path.read_text(encoding="utf-8"))
 
     def save(self, manifest: dict) -> None:
         """Write the manifest atomically, keys in a stable order."""
         self.root.mkdir(parents=True, exist_ok=True)
         tmp = self.manifest_path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+        tmp.write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
         tmp.replace(self.manifest_path)
 
 
 def write_text(path: Path, text: str) -> Path:
     """Write ``text`` to ``path``, creating folders; returns the path."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     return path
 
 
@@ -162,7 +164,7 @@ def read_jsonl(path: Path) -> list:
     if not path.is_file():
         return []
     out = []
-    for n, line in enumerate(path.read_text().splitlines(), 1):
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if line.strip():
             try:
                 out.append(json.loads(line))
