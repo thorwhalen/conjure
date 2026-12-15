@@ -1,0 +1,191 @@
+[build-system]
+requires = [
+    "hatchling",
+]
+build-backend = "hatchling.build"
+
+[project]
+name = "conjure"
+version = "0.0.1"
+description = "Build expert agents from a corpus: a book, an author's articles or a set of papers become a portable Agent Skill bundle, an MCP-servable corpus and a Claude Code plugin."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+keywords = ["agents", "agent-skills", "persona", "knowledge-distillation", "mcp", "claude", "books", "corpus", "progressive-disclosure"]
+authors = [
+    { name = "Thor Whalen" },
+]
+# dn reads sources into Markdown sections; cw is the command line; skill parses and validates SKILL.md; markdown-it-py with its math
+# plugins finds display formulas without mistaking prices for math.
+dependencies = [
+    "dn[pdf]>=0.0.21",
+    "cw>=0.1.1,<0.2",
+    "skill>=0.1.35",
+    "markdown-it-py>=3.0",
+    "mdit-py-plugins>=0.4",
+]
+
+[project.scripts]
+conjure = "conjure.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/thorwhalen/conjure"
+Repository = "https://github.com/thorwhalen/conjure"
+Documentation = "https://thorwhalen.github.io/conjure"
+
+[project.optional-dependencies]
+# `conjure serve <bundle>`: the bundle's corpus as an MCP server.
+mcp = ["py2mcp>=0.1.22"]
+# EPUB and other ebooks (pandoc on PATH gives the best result, and keeps MathML math).
+# Pulls in AGPL-3.0 code (EbookLib): fine to use, mind it if you redistribute.
+ebook = ["dn[ebook]"]
+# Scanned PDFs. Pulls in AGPL-3.0 code (PyMuPDF): fine to use, mind it if you redistribute.
+ocr = ["dn[ocr]"]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.1.0",
+]
+docs = [
+    "sphinx>=6.0",
+    "sphinx-rtd-theme>=1.0",
+]
+
+[tool.hatch.build]
+skip-excluded-dirs = true
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+    ".claude",
+    ".github",
+    "scrap",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+exclude = [
+    "**/*.ipynb",
+    "**/*.md",
+    ".git",
+    ".venv",
+    "build",
+    "dist",
+    "tests",
+    "examples",
+    "scrap",
+]
+
+[tool.ruff.lint]
+select = [
+    "D100",
+]
+ignore = [
+    "D203",
+    "E501",
+    "B905",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = [
+    "D",
+]
+"**/examples/*" = [
+    "D",
+]
+"**/scrap/*" = [
+    "D",
+]
+
+[tool.pytest.ini_options]
+minversion = "6.0"
+testpaths = [
+    "tests",
+    "conjure",
+]
+addopts = "--doctest-modules"
+doctest_optionflags = [
+    "NORMALIZE_WHITESPACE",
+    "ELLIPSIS",
+]
+
+[tool.wads.ci]
+project_name = ""
+
+[tool.wads.ci.install]
+extras = "dev"
+
+[tool.wads.ci.commands]
+pre_test = []
+test = []
+post_test = []
+lint = []
+format = []
+
+[tool.wads.ci.env]
+required_envvars = []
+test_envvars = []
+extra_envvars = []
+
+[tool.wads.ci.env.defaults]
+
+[tool.wads.ci.quality.ruff]
+enabled = true
+
+[tool.wads.ci.quality.black]
+enabled = false
+
+[tool.wads.ci.quality.mypy]
+enabled = false
+
+[tool.wads.ci.testing]
+enabled = true
+python_versions = [
+    "3.10",
+    "3.12",
+]
+pytest_args = [
+    "-v",
+    "--tb=short",
+]
+coverage_enabled = true
+coverage_threshold = 0
+coverage_report_format = [
+    "term",
+    "xml",
+]
+exclude_paths = [
+    "examples",
+    "scrap",
+]
+test_on_windows = true
+
+[tool.wads.ci.metrics]
+enabled = true
+config_path = ".github/umpyre-config.yml"
+storage_branch = "code-metrics"
+python_version = "3.10"
+force_run = false
+
+[tool.wads.ci.build]
+sdist = true
+wheel = true
+
+[tool.wads.ci.publish]
+enabled = false  # private repository: set true when you make it public
+skip_ci_marker = "[skip ci]"
+publish_marker = "[publish]"
+skip_publish_marker = "[skip publish]"
+
+[tool.wads.ci.docs]
+enabled = true
+skip_marker = "[skip github-pages]"
+builder = "epythet"
+ignore_paths = [
+    "tests/",
+    "scrap/",
+    "examples/",
+]

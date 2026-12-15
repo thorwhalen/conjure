@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: MIT
+"""What a bundle may carry when it is published, and what its notice must say.
+
+Not legal advice: a mechanical hold that makes the publisher decide. Two things
+are held until declared:
+
+- **source text** whose rights are not open (:data:`OPEN_RIGHTS`): declare the
+  rights, rebuild with ``--no-text``, or pass ``allow_text``;
+- **first-person voice** (``voice="first"``, the agent speaking as the author)
+  until the author's consent is recorded, or the author is recorded as deceased,
+  or ``allow_first_person`` is passed.
+
+Creative Commons sources with attribution terms get their attribution, licence
+link and a note of changes in ``NOTICE.md`` (:func:`notice_lines`).
+"""
+
+from __future__ import annotations
+
+#: Rights under which a bundle may carry a source's text when published.
+OPEN_RIGHTS = ("public-domain", "cc0", "cc-by", "cc-by-sa", "own-work")
+#: Licence pages for the Creative Commons values.
+CC_LICENCES = {
+    "cc0": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cc-by": "https://creativecommons.org/licenses/by/4.0/",
+    "cc-by-sa": "https://creativecommons.org/licenses/by-sa/4.0/",
+}
+#: Recorded values of ``manifest["consent"]`` that release a first-person voice.
+CONSENTS = ("given", "deceased")
+CHANGES = (
+    "The text was cut into parts, its formulas and references extracted, and notes, "
+    "claims and positions written about it in other words, by conjure and the agents it ran."
+)
+
+
+def check_release(
+    manifest: dict, *, allow_text: bool = False, allow_first_person: bool = False
+) -> dict:
+    """``{"ok", "problems"}``: whether the bundle may be published as it is."""
+    problems = []
+    if manifest.get("include_text", True) and not allow_text:
+        closed = [
+            f"{sid} (rights: {s.get('rights', 'unknown')})"
+            for sid, s in manifest["sources"].items()
+            if s.get("rights", "unknown") not in OPEN_RIGHTS
+        ]
+        if closed:
+            problems.append(
+                "The bundle carries the text of "
+                + ", ".join(closed)
+                + ". Before publishing: "
+                f"declare each source's rights ({', '.join(OPEN_RIGHTS)}) with `conjure rights`, "
+                "or rebuild without text (`--no-text`), or pass `--allow-text` to take responsibility."
+            )
+    if manifest.get("voice") == "first" and not allow_first_person:
+        if manifest.get("consent") not in CONSENTS:
+            problems.append(
+                "The agent speaks as the author (voice=first). Before publishing: record the "
+                f"author's consent or that the author is deceased (`conjure consent <bundle> "
+                f"{'|'.join(CONSENTS)}`), or rebuild with `--voice reported`, or pass "
+                "`--allow-first-person` to take responsibility."
+            )
+    return {"ok": not problems, "problems": problems}
+
+
+def carries(manifest: dict) -> str:
+    """One sentence on what of the sources the bundle carries."""
+    if manifest.get("include_text", True):
+        return "It carries the sources' extracted text."
+    return (
+        "It carries no running text of the sources: paraphrase, quotations of at most 25 words, "
+        "the formulas, the titles of numbered definitions and theorems, and the author's terms."
+    )
+
+
+def notice_lines(manifest: dict) -> list:
+    """The lines of ``NOTICE.md``."""
+    lines = [
+        "# Notice",
+        "",
+        "This bundle was built by conjure from the sources below. " + carries(manifest),
+        "",
+        "| Source | Authors | Year | Edition | Identifier | Rights |",
+        "|---|---|---|---|---|---|",
+    ]
+    for s in manifest["sources"].values():
+        lines.append(
+            f"| {s['title']} | {s.get('authors', '')} | {s.get('year', '')} | {s.get('edition', '')} "
+            f"| {s.get('identifier', '')} | {s.get('rights', 'unknown')} |"
+        )
+    cc = [s for s in manifest["sources"].values() if s.get("rights") in CC_LICENCES]
+    if cc:
+        lines += ["", "## Attribution", ""]
+        for s in cc:
+            by = f" by {s['authors']}" if s.get("authors") else ""
+            lines.append(
+                f"- *{s['title']}*{by}, licensed {s['rights'].upper()} ({CC_LICENCES[s['rights']]})."
+            )
+        lines += ["", f"Changes: {CHANGES}"]
+        if any(s.get("rights") == "cc-by-sa" for s in cc):
+            lines.append(
+                "The parts of this bundle derived from CC BY-SA sources are shared under the same licence."
+            )
+    voice = manifest.get("voice", "reported")
+    lines += [
+        "",
+        "## Voice",
+        "",
+        "The agent speaks as the author, and opens every session with a line saying it is a simulation."
+        if voice == "first"
+        else "The agent reports the author's views in the third person and attributes each one.",
+    ]
+    if manifest.get("consent"):
+        lines.append(f"Author: {manifest['consent']} (recorded by the builder).")
+    lines += [
+        "",
+        "Whoever publishes this bundle is responsible for having the right to do so. "
+        "`conjure check-release` holds a bundle that carries text whose rights are not declared "
+        "open, or that speaks as an author without recorded consent.",
+    ]
+    return lines
