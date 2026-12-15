@@ -1,0 +1,12 @@
+conjure.executors
+=================
+
+.. automodule:: conjure.executors
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      claude_code
+   

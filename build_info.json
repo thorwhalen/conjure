@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "built_at": "2026-12-15T21:50:08Z",
+  "package": {
+    "name": "conjure",
+    "version": "0.0.1",
+    "display_name": "conjure",
+    "source": "pyproject.toml"
+  },
+  "git": {
+    "available": true,
+    "commit": "fc138d5555d306a963802c2090e8206236a4fd6c",
+    "short_commit": "fc138d5",
+    "branch": "main",
+    "tags": [],
+    "dirty": false,
+    "remote_url": "https://github.com/thorwhalen/conjure",
+    "commit_url": "https://github.com/thorwhalen/conjure/commit/fc138d5555d306a963802c2090e8206236a4fd6c",
+    "error": null
+  },
+  "ci": {
+    "provider": "github",
+    "repository": "thorwhalen/conjure",
+    "sha": "fc138d5555d306a963802c2090e8206236a4fd6c",
+    "sha_in_history": true,
+    "ref": "refs/heads/main",
+    "ref_name": "main",
+    "run_id": "49655744572",
+    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/49655744572",
+    "server_url": "https://github.com"
+  },
+  "tools": {
+    "epythet": "0.2.26",
+    "sphinx": "9.1.1",
+    "docutils": "0.22.4",
+    "python": "3.12.16"
+  },
+  "config": {
+    "theme": "auto",
+    "html_theme": "shibuya",
+    "accent": "#006e4b",
+    "mode": "auto",
+    "api_generator": "autosummary",
+    "ignore": [
+      "tests/",
+      "scrap/",
+      "examples/"
+    ],
+    "agent_outputs": true,
+    "aggregates": [
+      "md"
+    ],
+    "ai_artifacts": true,
+    "provenance": true,
+    "docs_dir": "docsrc"
+  },
+  "site": {
+    "modules_documented": 15,
+    "objects_documented": 90
+  },
+  "pypi": {
+    "checked": true,
+    "latest": null,
+    "relation": "unknown",
+    "error": null
+  },
+  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout fc138d5555d306a963802c2090e8206236a4fd6c\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "warnings": [],
+  "alignment": {
+    "aligned": true,
+    "notes": []
+  }
+}

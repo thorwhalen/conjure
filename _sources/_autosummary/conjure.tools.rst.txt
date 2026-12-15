@@ -1,0 +1,33 @@
+conjure.tools
+=============
+
+.. automodule:: conjure.tools
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      QUERY_VERBS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      add
+      brief
+      build
+      check_release
+      consent
+      deepen
+      emit
+      install_skills
+      lint
+      merge
+      plan
+      resolve
+      rights
+      serve
+      status
+      task_prompt
+   

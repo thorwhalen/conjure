@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="jade" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>conjure.tools - conjure</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="For AI agents" href="../ai-agents.html" /><link rel="prev" title="conjure.runtime" href="conjure.runtime.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="conjure.tools"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="conjure.tools.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>conjure</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="conjure.html">conjure</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="conjure.anchors.html">conjure.anchors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.base.html">conjure.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.corpus.html">conjure.corpus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.depth.html">conjure.depth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.emit.html">conjure.emit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.executors.html">conjure.executors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.extract.html">conjure.extract</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.ingest.html">conjure.ingest</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.lint.html">conjure.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.mcp.html">conjure.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.merge.html">conjure.merge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.rights.html">conjure.rights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.runtime.html">conjure.runtime</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">conjure.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#conjure.tools.QUERY_VERBS"><code class="docutils literal notranslate"><span class="pre">QUERY_VERBS</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.add"><code class="docutils literal notranslate"><span class="pre">add()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.brief"><code class="docutils literal notranslate"><span class="pre">brief()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.build"><code class="docutils literal notranslate"><span class="pre">build()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.check_release"><code class="docutils literal notranslate"><span class="pre">check_release()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.consent"><code class="docutils literal notranslate"><span class="pre">consent()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.deepen"><code class="docutils literal notranslate"><span class="pre">deepen()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.emit"><code class="docutils literal notranslate"><span class="pre">emit()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.install_skills"><code class="docutils literal notranslate"><span class="pre">install_skills()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.lint"><code class="docutils literal notranslate"><span class="pre">lint()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.merge"><code class="docutils literal notranslate"><span class="pre">merge()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.plan"><code class="docutils literal notranslate"><span class="pre">plan()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.resolve"><code class="docutils literal notranslate"><span class="pre">resolve()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.rights"><code class="docutils literal notranslate"><span class="pre">rights()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.serve"><code class="docutils literal notranslate"><span class="pre">serve()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.status"><code class="docutils literal notranslate"><span class="pre">status()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.task_prompt"><code class="docutils literal notranslate"><span class="pre">task_prompt()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">conjure</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="conjure.html"><span itemprop="name">conjure</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">conjure.tools</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-conjure.tools">
+<span id="conjure-tools"></span><h1>conjure.tools<a class="headerlink" href="#module-conjure.tools" title="Link to this heading">#</a></h1>
+<p>The verbs of <code class="docutils literal notranslate"><span class="pre">conjure</span></code>: the single list every surface is built from.</p>
+<p>Each verb is a plain function taking JSON-able arguments and returning a JSON-able
+dict; nothing here prints or exits. The command line (<code class="docutils literal notranslate"><span class="pre">cw</span></code> over
+<code class="docutils literal notranslate"><span class="pre">_dispatch_funcs</span></code>), the shipped <code class="docutils literal notranslate"><span class="pre">conjure</span></code> skill, and the MCP server all use
+these names and nothing else.</p>
+<p>The one-command test of the whole path:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">conjure</span> <span class="n">build</span> <span class="n">book</span><span class="o">.</span><span class="n">pdf</span> <span class="o">--</span><span class="n">out</span> <span class="o">./</span><span class="n">book</span><span class="o">-</span><span class="n">expert</span> <span class="o">&amp;&amp;</span> <span class="n">conjure</span> <span class="n">search</span> <span class="o">./</span><span class="n">book</span><span class="o">-</span><span class="n">expert</span> <span class="s2">"a question"</span>
+</span></pre></div>
+</div>
+<p>Building is two halves. <code class="docutils literal notranslate"><span class="pre">build</span></code> is deterministic: it reads the sources, stores
+their parts, extracts formulas, numbered blocks and references, writes lead gists,
+indexes everything and emits a working skill. <code class="docutils literal notranslate"><span class="pre">deepen</span></code> (or an agent following
+the <code class="docutils literal notranslate"><span class="pre">conjure</span></code> skill, task by task from <code class="docutils literal notranslate"><span class="pre">plan</span></code>) does the judgement work the
+depth asks for, then <code class="docutils literal notranslate"><span class="pre">merge</span></code>, <code class="docutils literal notranslate"><span class="pre">lint</span></code> and <code class="docutils literal notranslate"><span class="pre">emit</span></code> fold it in.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.QUERY_VERBS" title="conjure.tools.QUERY_VERBS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">QUERY_VERBS</span></code></a></p></td>
+<td><p>The query verbs over a bundle, made from <a class="reference internal" href="conjure.runtime.html#conjure.runtime.VERBS" title="conjure.runtime.VERBS"><code class="xref py py-data docutils literal notranslate"><span class="pre">conjure.runtime.VERBS</span></code></a> (the one list).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.add" title="conjure.tools.add"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add</span></code></a>(bundle, source, *[, title, author, ...])</p></td>
+<td><p>Add a source (a book, an article, a folder of them) to an existing bundle, then emit.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.brief" title="conjure.tools.brief"><code class="xref py py-obj docutils literal notranslate"><span class="pre">brief</span></code></a>(bundle, task_id)</p></td>
+<td><p>The prompt for one task of the plan: what an agent (or <code class="docutils literal notranslate"><span class="pre">deepen</span></code>'s executor) is told.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.build" title="conjure.tools.build"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build</span></code></a>(sources, *[, out, title, author, ...])</p></td>
+<td><p>Build an expert agent from a book, an author's articles, or a folder of papers.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.check_release" title="conjure.tools.check_release"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_release</span></code></a>(bundle, *[, allow_text, ...])</p></td>
+<td><p>Whether the bundle may be published (see <a class="reference internal" href="conjure.rights.html#conjure.rights" title="conjure.rights"><code class="xref py py-mod docutils literal notranslate"><span class="pre">conjure.rights</span></code></a>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.consent" title="conjure.tools.consent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">consent</span></code></a>(bundle, value)</p></td>
+<td><p>Record the author's consent to a first-person agent: <code class="docutils literal notranslate"><span class="pre">given</span></code> or <code class="docutils literal notranslate"><span class="pre">deceased</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.deepen" title="conjure.tools.deepen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">deepen</span></code></a>(bundle, *[, depth, facets, executor, ...])</p></td>
+<td><p>Do the planned judgement work, then merge, lint and emit: &quot;go deeper&quot;.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.emit" title="conjure.tools.emit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">emit</span></code></a>(bundle, *[, targets])</p></td>
+<td><p>Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.install_skills" title="conjure.tools.install_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">install_skills</span></code></a>(*[, target])</p></td>
+<td><p>Link the <code class="code docutils literal notranslate"><span class="pre">conjure</span></code> skill and the <code class="code docutils literal notranslate"><span class="pre">conjure-worker</span></code> subagent into Claude Code.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.lint" title="conjure.tools.lint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lint</span></code></a>(bundle)</p></td>
+<td><p>Check every agent-written layer against the text: anchors, quotes, positions, links.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.merge" title="conjure.tools.merge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge</span></code></a>(bundle, *[, by])</p></td>
+<td><p>Fold the part files agents wrote into the bundle's layers and record them.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.plan" title="conjure.tools.plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan</span></code></a>(bundle, *[, depth, facets])</p></td>
+<td><p>The tasks that take the bundle to its target depth (or to <code class="docutils literal notranslate"><span class="pre">depth</span></code>/<code class="docutils literal notranslate"><span class="pre">facets</span></code>), with a cost estimate.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.resolve" title="conjure.tools.resolve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve</span></code></a>(obj)</p></td>
+<td><p>A callable from itself or from a <code class="docutils literal notranslate"><span class="pre">&quot;module:attribute&quot;</span></code> string (how the CLI names a seam).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.rights" title="conjure.tools.rights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rights</span></code></a>(bundle, source, value)</p></td>
+<td><p>Declare a source's rights (<code class="docutils literal notranslate"><span class="pre">public-domain</span></code>, <code class="docutils literal notranslate"><span class="pre">cc-by</span></code>, <code class="docutils literal notranslate"><span class="pre">own-work</span></code>, .</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.serve" title="conjure.tools.serve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serve</span></code></a>(bundle)</p></td>
+<td><p>Serve a built agent's corpus as an MCP server over stdio (needs <code class="docutils literal notranslate"><span class="pre">conjure[mcp]</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.status" title="conjure.tools.status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">status</span></code></a>(bundle)</p></td>
+<td><p>What the bundle holds: sources, parts, depth target, coverage, and the work left.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.task_prompt" title="conjure.tools.task_prompt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">task_prompt</span></code></a>(b, task)</p></td>
+<td><p>The brief for <code class="docutils literal notranslate"><span class="pre">task</span></code>: who, where, what to read, what to write, and the rules.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py data">
+<dt class="sig sig-object py" id="conjure.tools.QUERY_VERBS">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">QUERY_VERBS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[&lt;function</span> <span class="pre">search&gt;,</span> <span class="pre">&lt;function</span> <span class="pre">open_part&gt;,</span> <span class="pre">&lt;function</span> <span class="pre">outline&gt;,</span> <span class="pre">&lt;function</span> <span class="pre">positions&gt;,</span> <span class="pre">&lt;function</span> <span class="pre">verify_quote&gt;,</span> <span class="pre">&lt;function</span> <span class="pre">info&gt;]</span></span><a class="headerlink" href="#conjure.tools.QUERY_VERBS" title="Link to this definition">#</a></dt>
+<dd><p>The query verbs over a bundle, made from <a class="reference internal" href="conjure.runtime.html#conjure.runtime.VERBS" title="conjure.runtime.VERBS"><code class="xref py py-data docutils literal notranslate"><span class="pre">conjure.runtime.VERBS</span></code></a> (the one list).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.add">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">author</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">year</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">identifier</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'unknown'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reader</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.add" title="Link to this definition">#</a></dt>
+<dd><p>Add a source (a book, an article, a folder of them) to an existing bundle, then emit.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.brief">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">brief</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#brief"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.brief" title="Link to this definition">#</a></dt>
+<dd><p>The prompt for one task of the plan: what an agent (or <code class="docutils literal notranslate"><span class="pre">deepen</span></code>’s executor) is told.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.build">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">build</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sources</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">author</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">year</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">identifier</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'unknown'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">depth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'medium-deep'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">facets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">voice</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'reported'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">no_text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reader</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">targets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'agents,claude'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#build"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.build" title="Link to this definition">#</a></dt>
+<dd><p>Build an expert agent from a book, an author’s articles, or a folder of papers.</p>
+<p>Reads and extracts every source (deterministic, no model calls), emits a
+working skill, and returns the plan of the judgement work the depth asks for.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>sources</strong> – A file, a folder (one source per file) or a list of them.</p></li>
+<li><p><strong>out</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The bundle folder. Default: <code class="docutils literal notranslate"><span class="pre">~/.local/share/conjure/bundles/&lt;slug&gt;</span></code>.</p></li>
+<li><p><strong>title</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The agent’s title (default: the single source’s file name).</p></li>
+<li><p><strong>author</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The author, for the voice and the knowledge boundary.</p></li>
+<li><p><strong>year</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The source’s year (sets the knowledge boundary).</p></li>
+<li><p><strong>edition</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The edition.</p></li>
+<li><p><strong>identifier</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – A DOI, ISBN or URL.</p></li>
+<li><p><strong>rights</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">unknown</span></code> (default), or one of <code class="docutils literal notranslate"><span class="pre">public-domain</span></code>, <code class="docutils literal notranslate"><span class="pre">cc0</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cc-by</span></code>, <code class="docutils literal notranslate"><span class="pre">cc-by-sa</span></code>, <code class="docutils literal notranslate"><span class="pre">own-work</span></code>, <code class="docutils literal notranslate"><span class="pre">open</span></code>, or a free description.</p></li>
+<li><p><strong>depth</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">extract</span></code>, <code class="docutils literal notranslate"><span class="pre">light</span></code>, <code class="docutils literal notranslate"><span class="pre">medium</span></code>, <code class="docutils literal notranslate"><span class="pre">medium-deep</span></code> (default), <code class="docutils literal notranslate"><span class="pre">deep</span></code>.</p></li>
+<li><p><strong>facets</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Facets to add or remove, comma-separated (<code class="docutils literal notranslate"><span class="pre">+formulas,-glossary</span></code>).</p></li>
+<li><p><strong>voice</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">reported</span></code> (default: the author in the third person) or <code class="docutils literal notranslate"><span class="pre">first</span></code>
+(first person, always with a simulation banner).</p></li>
+<li><p><strong>no_text</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Carry no source text in the bundle (paraphrase and short quotes only).</p></li>
+<li><p><strong>reader</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>]</span>) – A callable <code class="docutils literal notranslate"><span class="pre">path</span> <span class="pre">-&gt;</span> <span class="pre">[dn.Section]</span></code> replacing the default reader.</p></li>
+<li><p><strong>targets</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Adapters to emit, comma-separated (<code class="docutils literal notranslate"><span class="pre">agents</span></code>, <code class="docutils literal notranslate"><span class="pre">claude</span></code>).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.check_release">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">check_release</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">allow_text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allow_first_person</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#check_release"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.check_release" title="Link to this definition">#</a></dt>
+<dd><p>Whether the bundle may be published (see <a class="reference internal" href="conjure.rights.html#conjure.rights" title="conjure.rights"><code class="xref py py-mod docutils literal notranslate"><span class="pre">conjure.rights</span></code></a>).</p>
+<p>Holds source text whose rights are not declared open, and a first-person
+voice without recorded consent. Raises (the command line exits non-zero) when
+it holds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.consent">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">consent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#consent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.consent" title="Link to this definition">#</a></dt>
+<dd><p>Record the author’s consent to a first-person agent: <code class="docutils literal notranslate"><span class="pre">given</span></code> or <code class="docutils literal notranslate"><span class="pre">deceased</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.deepen">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">deepen</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">depth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">facets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">executor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#deepen"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.deepen" title="Link to this definition">#</a></dt>
+<dd><p>Do the planned judgement work, then merge, lint and emit: “go deeper”.</p>
+<p>Tasks run in facet order (a facet may read what an earlier one wrote); each
+facet’s tasks go to the executor as one batch.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>depth</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – A new target depth (default: the bundle’s).</p></li>
+<li><p><strong>facets</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Facets to add or remove (<code class="docutils literal notranslate"><span class="pre">+formulas</span></code>).</p></li>
+<li><p><strong>executor</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>]</span>) – <code class="docutils literal notranslate"><span class="pre">(briefs,</span> <span class="pre">*,</span> <span class="pre">bundle,</span> <span class="pre">workers)</span> <span class="pre">-&gt;</span> <span class="pre">[result]</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">&quot;module:function&quot;</span></code> (see <a class="reference internal" href="conjure.executors.html#module-conjure.executors" title="conjure.executors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">conjure.executors</span></code></a>); default
+<a class="reference internal" href="conjure.executors.html#conjure.executors.claude_code" title="conjure.executors.claude_code"><code class="xref py py-func docutils literal notranslate"><span class="pre">conjure.executors.claude_code()</span></code></a> (headless Claude Code).</p></li>
+<li><p><strong>workers</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Parallel tasks (default 2; facets that call rate-limited
+public APIs run on one).</p></li>
+<li><p><strong>limit</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Run at most this many tasks (0: all).</p></li>
+<li><p><strong>dry_run</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Return the plan and its estimate only.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.emit">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">emit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">targets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#emit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.emit" title="Link to this definition">#</a></dt>
+<dd><p>Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.</p>
+<p><code class="docutils literal notranslate"><span class="pre">targets</span></code>: comma-separated adapter names; default, those chosen at build time.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.install_skills">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">install_skills</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'~/.claude'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#install_skills"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.install_skills" title="Link to this definition">#</a></dt>
+<dd><p>Link the <code class="code docutils literal notranslate"><span class="pre">conjure</span></code> skill and the <code class="code docutils literal notranslate"><span class="pre">conjure-worker</span></code> subagent into Claude Code.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.lint">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">lint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#lint"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.lint" title="Link to this definition">#</a></dt>
+<dd><p>Check every agent-written layer against the text: anchors, quotes, positions, links.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.merge">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">merge</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#merge"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.merge" title="Link to this definition">#</a></dt>
+<dd><p>Fold the part files agents wrote into the bundle’s layers and record them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.plan">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">depth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">facets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.plan" title="Link to this definition">#</a></dt>
+<dd><p>The tasks that take the bundle to its target depth (or to <code class="docutils literal notranslate"><span class="pre">depth</span></code>/<code class="docutils literal notranslate"><span class="pre">facets</span></code>), with a cost estimate.</p>
+<p>Giving <code class="docutils literal notranslate"><span class="pre">depth</span></code> or <code class="docutils literal notranslate"><span class="pre">facets</span></code> changes the bundle’s target: that is “go deeper”.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.resolve">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">resolve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">obj</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#resolve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.resolve" title="Link to this definition">#</a></dt>
+<dd><p>A callable from itself or from a <code class="docutils literal notranslate"><span class="pre">&quot;module:attribute&quot;</span></code> string (how the CLI names a seam).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.rights">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">rights</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#rights"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.rights" title="Link to this definition">#</a></dt>
+<dd><p>Declare a source’s rights (<code class="docutils literal notranslate"><span class="pre">public-domain</span></code>, <code class="docutils literal notranslate"><span class="pre">cc-by</span></code>, <code class="docutils literal notranslate"><span class="pre">own-work</span></code>, … or a description).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.serve">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">serve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#serve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.serve" title="Link to this definition">#</a></dt>
+<dd><p>Serve a built agent’s corpus as an MCP server over stdio (needs <code class="docutils literal notranslate"><span class="pre">conjure[mcp]</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.status">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">status</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#status"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.status" title="Link to this definition">#</a></dt>
+<dd><p>What the bundle holds: sources, parts, depth target, coverage, and the work left.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.task_prompt">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">task_prompt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">b</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#task_prompt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.task_prompt" title="Link to this definition">#</a></dt>
+<dd><p>The brief for <code class="docutils literal notranslate"><span class="pre">task</span></code>: who, where, what to read, what to write, and the rules.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="conjure.runtime.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">conjure.runtime</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../ai-agents.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">For AI agents</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="jade" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>conjure.depth - conjure</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="conjure.emit" href="conjure.emit.html" /><link rel="prev" title="conjure.corpus" href="conjure.corpus.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="conjure.depth"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="conjure.depth.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>conjure</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="conjure.html">conjure</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="conjure.anchors.html">conjure.anchors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.base.html">conjure.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.corpus.html">conjure.corpus</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">conjure.depth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.emit.html">conjure.emit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.executors.html">conjure.executors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.extract.html">conjure.extract</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.ingest.html">conjure.ingest</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.lint.html">conjure.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.mcp.html">conjure.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.merge.html">conjure.merge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.rights.html">conjure.rights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.runtime.html">conjure.runtime</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.tools.html">conjure.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#conjure.depth.CORE_SHARE"><code class="docutils literal notranslate"><span class="pre">CORE_SHARE</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.Chapter"><code class="docutils literal notranslate"><span class="pre">Chapter</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.FACETS"><code class="docutils literal notranslate"><span class="pre">FACETS</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.MAX_TASK_TOKENS"><code class="docutils literal notranslate"><span class="pre">MAX_TASK_TOKENS</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.ORDER"><code class="docutils literal notranslate"><span class="pre">ORDER</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.SERIAL_FACETS"><code class="docutils literal notranslate"><span class="pre">SERIAL_FACETS</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.bundle_sha"><code class="docutils literal notranslate"><span class="pre">bundle_sha()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.chapters"><code class="docutils literal notranslate"><span class="pre">chapters()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.estimate"><code class="docutils literal notranslate"><span class="pre">estimate()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.inputs_sha"><code class="docutils literal notranslate"><span class="pre">inputs_sha()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.plan"><code class="docutils literal notranslate"><span class="pre">plan()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.target"><code class="docutils literal notranslate"><span class="pre">target()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.depth.text_tokens"><code class="docutils literal notranslate"><span class="pre">text_tokens()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">conjure</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="conjure.html"><span itemprop="name">conjure</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">conjure.depth</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-conjure.depth">
+<span id="conjure-depth"></span><h1>conjure.depth<a class="headerlink" href="#module-conjure.depth" title="Link to this heading">#</a></h1>
+<p>How deep a build goes, and the plan that takes a bundle deeper.</p>
+<p>Depth has two axes (see <code class="docutils literal notranslate"><span class="pre">docs/research/r6-depth-growth-evaluation.md</span></code>):</p>
+<ul class="simple">
+<li><p>a <strong>level</strong>, how many layers of derived work exist for a part: 0 extract,
+1 map and gists, 2 anchored claims, positions and glossary, 3 expanded notes,
+4 synthesis across parts and sources;</p></li>
+<li><p>a set of <strong>facets</strong>, which kinds of work are done: <a class="reference internal" href="#conjure.depth.FACETS" title="conjure.depth.FACETS"><code class="xref py py-data docutils literal notranslate"><span class="pre">FACETS</span></code></a>.</p></li>
+</ul>
+<p>A <strong>preset</strong> names a common combination (<code class="xref py py-data docutils literal notranslate"><span class="pre">PRESETS</span></code>); <code class="docutils literal notranslate"><span class="pre">medium-deep</span></code> is the
+default. The manifest records, per part and facet, what was done from which input
+text and which instructions, so <a class="reference internal" href="#conjure.depth.plan" title="conjure.depth.plan"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan()</span></code></a> is a build-system diff: the work the
+target asks for, minus what is fresh. Going deeper only ever adds work; a lower
+layer is redone only when its input changed.</p>
+<p>A <strong>task</strong> is plain data: one facet over one range of parts (a chapter) or over
+the whole bundle, with the instructions file to follow, the files to write, and
+the model tier and effort it needs. Who runs it is the caller’s choice
+(<a class="reference internal" href="conjure.tools.html#conjure.tools.deepen" title="conjure.tools.deepen"><code class="xref py py-func docutils literal notranslate"><span class="pre">conjure.tools.deepen()</span></code></a> takes an <code class="docutils literal notranslate"><span class="pre">executor</span></code>).</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.depth.FACETS" title="conjure.depth.FACETS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FACETS</span></code></a></p></td>
+<td><p>facet -&gt; (minimum level, scope, model tier, effort)</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.depth.ORDER" title="conjure.depth.ORDER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ORDER</span></code></a></p></td>
+<td><p>a facet may read what an earlier one wrote.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.depth.SERIAL_FACETS" title="conjure.depth.SERIAL_FACETS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SERIAL_FACETS</span></code></a></p></td>
+<td><p>one worker.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.depth.MAX_TASK_TOKENS" title="conjure.depth.MAX_TASK_TOKENS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_TASK_TOKENS</span></code></a></p></td>
+<td><p>A chapter larger than this is split into several tasks.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.depth.CORE_SHARE" title="conjure.depth.CORE_SHARE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CORE_SHARE</span></code></a></p></td>
+<td><p>The share of chapters (largest first) treated as core, deepened to <code class="docutils literal notranslate"><span class="pre">core_level</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.depth.bundle_sha" title="conjure.depth.bundle_sha"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bundle_sha</span></code></a>(manifest)</p></td>
+<td><p>A hash of every part's text: what a bundle-wide task read.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.depth.chapters" title="conjure.depth.chapters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">chapters</span></code></a>(manifest, *[, max_tokens])</p></td>
+<td><p>Group each source's parts into chapters (same top-level heading), split when large.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.depth.estimate" title="conjure.depth.estimate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate</span></code></a>(tasks)</p></td>
+<td><p>A rough token estimate for a plan: each task reads its text about twice and writes a fifth of it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.depth.inputs_sha" title="conjure.depth.inputs_sha"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inputs_sha</span></code></a>(manifest, source, first, last)</p></td>
+<td><p>A hash of the texts of parts <code class="docutils literal notranslate"><span class="pre">first..last</span></code> of <code class="docutils literal notranslate"><span class="pre">source</span></code>: what a chapter task read.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.depth.plan" title="conjure.depth.plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan</span></code></a>(manifest, wanted, *, instructions_dir)</p></td>
+<td><p>The tasks that take <code class="docutils literal notranslate"><span class="pre">manifest</span></code> to the <code class="docutils literal notranslate"><span class="pre">wanted</span></code> state (see <a class="reference internal" href="#conjure.depth.target" title="conjure.depth.target"><code class="xref py py-func docutils literal notranslate"><span class="pre">target()</span></code></a>), in order.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.depth.target" title="conjure.depth.target"><code class="xref py py-obj docutils literal notranslate"><span class="pre">target</span></code></a>([depth, facets])</p></td>
+<td><p>The desired state for a preset, with facets added (<code class="docutils literal notranslate"><span class="pre">+x</span></code>), removed (<code class="docutils literal notranslate"><span class="pre">-x</span></code>) or replaced.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.depth.text_tokens" title="conjure.depth.text_tokens"><code class="xref py py-obj docutils literal notranslate"><span class="pre">text_tokens</span></code></a>(text)</p></td>
+<td><p>Tokens of a part's text, for chapter sizing.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.depth.Chapter" title="conjure.depth.Chapter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Chapter</span></code></a>(source, first, last, title, tokens)</p></td>
+<td><p>A run of consecutive parts of one source, worked on by one task.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py data">
+<dt class="sig sig-object py" id="conjure.depth.CORE_SHARE">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">CORE_SHARE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.3333333333333333</span></span><a class="headerlink" href="#conjure.depth.CORE_SHARE" title="Link to this definition">#</a></dt>
+<dd><p>The share of chapters (largest first) treated as core, deepened to <code class="docutils literal notranslate"><span class="pre">core_level</span></code>.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="conjure.depth.Chapter">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">Chapter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">first</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">last</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tokens</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">core</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/depth.html#Chapter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.depth.Chapter" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>A run of consecutive parts of one source, worked on by one task.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="conjure.depth.FACETS">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">FACETS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'claims':</span> <span class="pre">(2,</span> <span class="pre">'chapter',</span> <span class="pre">'sonnet',</span> <span class="pre">'medium'),</span> <span class="pre">'exam':</span> <span class="pre">(2,</span> <span class="pre">'bundle',</span> <span class="pre">'sonnet',</span> <span class="pre">'medium'),</span> <span class="pre">'extract':</span> <span class="pre">(0,</span> <span class="pre">'part',</span> <span class="pre">'',</span> <span class="pre">''),</span> <span class="pre">'formulas':</span> <span class="pre">(2,</span> <span class="pre">'chapter',</span> <span class="pre">'sonnet',</span> <span class="pre">'high'),</span> <span class="pre">'glossary':</span> <span class="pre">(2,</span> <span class="pre">'chapter',</span> <span class="pre">'sonnet',</span> <span class="pre">'low'),</span> <span class="pre">'literature':</span> <span class="pre">(2,</span> <span class="pre">'source',</span> <span class="pre">'sonnet',</span> <span class="pre">'medium'),</span> <span class="pre">'packages':</span> <span class="pre">(2,</span> <span class="pre">'bundle',</span> <span class="pre">'sonnet',</span> <span class="pre">'medium'),</span> <span class="pre">'persona':</span> <span class="pre">(2,</span> <span class="pre">'bundle',</span> <span class="pre">'opus',</span> <span class="pre">'high'),</span> <span class="pre">'positions':</span> <span class="pre">(2,</span> <span class="pre">'chapter',</span> <span class="pre">'opus',</span> <span class="pre">'high'),</span> <span class="pre">'synopses':</span> <span class="pre">(1,</span> <span class="pre">'chapter',</span> <span class="pre">'haiku',</span> <span class="pre">'low'),</span> <span class="pre">'topics':</span> <span class="pre">(4,</span> <span class="pre">'bundle',</span> <span class="pre">'opus',</span> <span class="pre">'high')}</span></span><a class="headerlink" href="#conjure.depth.FACETS" title="Link to this definition">#</a></dt>
+<dd><p>facet -&gt; (minimum level, scope, model tier, effort)</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="conjure.depth.MAX_TASK_TOKENS">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">MAX_TASK_TOKENS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">30000</span></span><a class="headerlink" href="#conjure.depth.MAX_TASK_TOKENS" title="Link to this definition">#</a></dt>
+<dd><p>A chapter larger than this is split into several tasks.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="conjure.depth.ORDER">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">ORDER</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('extract',</span> <span class="pre">'synopses',</span> <span class="pre">'claims',</span> <span class="pre">'positions',</span> <span class="pre">'glossary',</span> <span class="pre">'formulas',</span> <span class="pre">'literature',</span> <span class="pre">'packages',</span> <span class="pre">'persona',</span> <span class="pre">'topics',</span> <span class="pre">'exam')</span></span><a class="headerlink" href="#conjure.depth.ORDER" title="Link to this definition">#</a></dt>
+<dd><p>a facet may read what an earlier one wrote.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The order tasks run in</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="conjure.depth.SERIAL_FACETS">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">SERIAL_FACETS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'literature',</span> <span class="pre">'packages'})</span></span><a class="headerlink" href="#conjure.depth.SERIAL_FACETS" title="Link to this definition">#</a></dt>
+<dd><p>one worker.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Facets whose agents call rate-limited public APIs (Crossref, arXiv, registries)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.depth.bundle_sha">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">bundle_sha</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/depth.html#bundle_sha"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.depth.bundle_sha" title="Link to this definition">#</a></dt>
+<dd><p>A hash of every part’s text: what a bundle-wide task read.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.depth.chapters">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">chapters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_tokens</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30000</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/depth.html#chapters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.depth.chapters" title="Link to this definition">#</a></dt>
+<dd><p>Group each source’s parts into chapters (same top-level heading), split when large.</p>
+<p>The largest third of chapters (by text) are marked <code class="docutils literal notranslate"><span class="pre">core</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.depth.estimate">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">estimate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tasks</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/depth.html#estimate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.depth.estimate" title="Link to this definition">#</a></dt>
+<dd><p>A rough token estimate for a plan: each task reads its text about twice and writes a fifth of it.</p>
+<p>A rough estimate (see docs/research/r6 section 4.2), not a quote.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.depth.inputs_sha">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">inputs_sha</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">first</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">last</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/depth.html#inputs_sha"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.depth.inputs_sha" title="Link to this definition">#</a></dt>
+<dd><p>A hash of the texts of parts <code class="docutils literal notranslate"><span class="pre">first..last</span></code> of <code class="docutils literal notranslate"><span class="pre">source</span></code>: what a chapter task read.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.depth.plan">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wanted</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">instructions_dir</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/depth.html#plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.depth.plan" title="Link to this definition">#</a></dt>
+<dd><p>The tasks that take <code class="docutils literal notranslate"><span class="pre">manifest</span></code> to the <code class="docutils literal notranslate"><span class="pre">wanted</span></code> state (see <a class="reference internal" href="#conjure.depth.target" title="conjure.depth.target"><code class="xref py py-func docutils literal notranslate"><span class="pre">target()</span></code></a>), in order.</p>
+<p>Each task is a dict: <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">facet</span></code>, <code class="docutils literal notranslate"><span class="pre">level</span></code>, <code class="docutils literal notranslate"><span class="pre">scope</span></code>, <code class="docutils literal notranslate"><span class="pre">source</span></code>,
+<code class="docutils literal notranslate"><span class="pre">first</span></code>, <code class="docutils literal notranslate"><span class="pre">last</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">model</span></code>, <code class="docutils literal notranslate"><span class="pre">effort</span></code>, <code class="docutils literal notranslate"><span class="pre">instructions</span></code> (a
+file path), <code class="docutils literal notranslate"><span class="pre">tokens</span></code> (the text it reads, an estimate).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.depth.target">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">target</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">depth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'medium-deep'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">facets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/depth.html#target"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.depth.target" title="Link to this definition">#</a></dt>
+<dd><p>The desired state for a preset, with facets added (<code class="docutils literal notranslate"><span class="pre">+x</span></code>), removed (<code class="docutils literal notranslate"><span class="pre">-x</span></code>) or replaced.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">target</span><span class="p">(</span><span class="s1">'medium'</span><span class="p">,</span> <span class="p">[</span><span class="s1">'+formulas'</span><span class="p">,</span> <span class="s1">'-glossary'</span><span class="p">])</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">t</span><span class="p">[</span><span class="s1">'level'</span><span class="p">],</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="s1">'facets'</span><span class="p">])</span>
+</span><span data-line="3"><span class="go">(2, ['claims', 'extract', 'formulas', 'persona', 'positions', 'synopses'])</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">target</span><span class="p">(</span><span class="s1">'light'</span><span class="p">,</span> <span class="p">[</span><span class="s1">'positions'</span><span class="p">])[</span><span class="s1">'facets'</span><span class="p">])</span>
+</span><span data-line="5"><span class="go">['extract', 'positions']</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.depth.text_tokens">
+<span class="sig-prename descclassname"><span class="pre">conjure.depth.</span></span><span class="sig-name descname"><span class="pre">text_tokens</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/depth.html#text_tokens"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.depth.text_tokens" title="Link to this definition">#</a></dt>
+<dd><p>Tokens of a part’s text, for chapter sizing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="conjure.corpus.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">conjure.corpus</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="conjure.emit.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">conjure.emit</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

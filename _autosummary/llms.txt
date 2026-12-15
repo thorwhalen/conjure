@@ -1,0 +1,25 @@
+# conjure
+
+> Build expert agents from a corpus: a book, an author's articles or a set of papers become a portable Agent Skill bundle, an MCP-servable corpus and a Claude Code plugin.
+
+## Pages in this subsection
+
+- [conjure](conjure.html.md): Build expert agents from a corpus.
+- [conjure.anchors](conjure.anchors.html.md): The line formats of anchored notes, and the pure checks that keep them honest.
+- [conjure.base](conjure.base.html.md): The bundle on disk: its layout, its manifest, and the small helpers every stage shares.
+- [conjure.corpus](conjure.corpus.html.md): Put a source into a bundle: read it, store its parts, extract level 0, record it.
+- [conjure.depth](conjure.depth.html.md): How deep a build goes, and the plan that takes a bundle deeper.
+- [conjure.emit](conjure.emit.html.md): Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
+- [conjure.executors](conjure.executors.html.md): Who does the judgement work of a plan: the executor= seam of conjure deepen.
+- [conjure.extract](conjure.extract.html.md): Level 0: what can be extracted from a part’s Markdown without judgement.
+- [conjure.ingest](conjure.ingest.html.md): Read a source into parts: the reader seam and its default, built on dn.
+- [conjure.lint](conjure.lint.html.md): Check every agent-written layer against the text: anchors, quotes, positions, links.
+- [conjure.mcp](conjure.mcp.html.md): A built agent’s corpus as an MCP server (conjure serve &lt;bundle&gt;; needs conjure&#91;mcp&#93;).
+- [conjure.merge](conjure.merge.html.md): Fold the part files agents wrote into the bundle’s layers and record them.
+- [conjure.rights](conjure.rights.html.md): Declare a source’s rights (public-domain, cc-by, own-work, … or a description).
+- [conjure.runtime](conjure.runtime.html.md): The built agent’s corpus tools: search, open, outline, positions, quote check.
+- [conjure.tools](conjure.tools.html.md): The verbs of conjure: the single list every surface is built from.
+
+## Optional
+
+- [Top-level llms.txt](../llms.txt): Complete documentation index.

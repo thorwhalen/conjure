@@ -1,0 +1,1467 @@
+> built 2026-12-15 21:50 UTC from fc138d5 (main) · conjure 0.0.1. Details: build_info.json
+
+# index.html.md
+
+# conjure
+
+Build expert agents from a corpus. A book, an author’s articles or a set of papers become one folder that is at once an [Agent Skill](https://agentskills.io) (usable by any agent that reads skills), a corpus servable over MCP, and a Claude Code plugin.
+
+```bash
+pip install conjure
+conjure build book.pdf --out book-expert --author "A. Author" --year 2009
+conjure search book-expert "what does the author say about regularisation"
+```
+
+`build` is quick and makes no model calls: it cuts the source into parts (at its bookmarks or headings), extracts the formulas, numbered definitions, theorems and algorithms, and the references, writes a one-line gist per part, indexes everything, and emits a working skill. Every answer the built agent gives is anchored to a part: `[book §0012 p.20-21]`.
+
+## Go deeper
+
+The judgement work (synopses, anchored claims, the author’s positions with their hedges and conflicts, a glossary, tested scripts for the formulas, the literature, the packages that implement the methods, an exam) is planned as tasks and done by agents:
+
+```bash
+conjure plan book-expert                                 # the tasks, their model tier, a token estimate
+conjure deepen book-expert                               # runs them with headless Claude Code, two at a time
+conjure deepen book-expert --depth deep --facets +formulas,+literature
+```
+
+Depth has presets (`extract`, `light`, `medium`, `medium-deep` by default, `deep`) and facets you add or remove. A manifest records what exists for each part, so going deeper adds the missing work and never redoes what is there. Every agent-written line is checked by `conjure lint` before it is folded in: anchors resolve, quotations are short and occur in the text they cite, every position keeps the source’s own hedge, and every conflict link is returned by the other side.
+
+To drive the work from your own agent instead, install the builder skill (`conjure install-skills`) and ask Claude Code to “go deeper on the book-expert agent”: it runs `conjure plan`, gives each task (`conjure brief`) to a worker subagent, then merges, lints and emits.
+
+## Use a built agent
+
+- **Claude Code:** install the plugin in `book-expert/dist/claude/`, or copy `book-expert/skills/<slug>/` into `~/.claude/skills/`.
+- **Any agent that reads skills or AGENTS.md:** point it at `book-expert/skills/<slug>/` or `book-expert/AGENTS.md`. The skill’s `scripts/corpus.py` searches the corpus with the Python standard library only.
+- **MCP:** `pip install 'conjure[mcp]'`, then `conjure serve book-expert` (tools: `corpus_search`, `corpus_open_part`, `corpus_outline`, `corpus_positions`, `corpus_verify_quote`, `corpus_info`).
+
+The built agent reports the author’s views in the third person by default and attributes every claim; `--voice first` makes it speak as the author, always opening with a line saying it is a simulation. When positions conflict (across works, or across authors), it presents them side by side with dates rather than averaging them.
+
+## Several sources
+
+```bash
+conjure build ./papers/ --out topic-expert --title "Topic X"     # one source per file
+conjure add topic-expert later-article.pdf --year 2021
+```
+
+Each source keeps its own anchors (`[paper-a §0003]`), and positions are linked across sources (`disagrees-with`), never merged.
+
+## Rights
+
+A bundle carries the source’s text unless you build it with `--no-text`. Before you share one, run `conjure check-release book-expert`: it refuses a bundle that carries text whose rights are not declared open, and says how to proceed (`conjure rights book-expert <source> public-domain`, a rebuild with `--no-text`, or `--allow-text` to take responsibility). It also holds a bundle built with `--voice first` until you record the author’s consent (`conjure consent book-expert given`). Whether you may share a bundle built from someone else’s book is your call; conjure does not strip text silently.
+
+## Design
+
+The design and the research behind it, with references: [docs/design.md]() and [docs/research/](). In short:
+
+- `corpus/` is the source of truth; the skill, `AGENTS.md`, `NOTICE.md`, the search index and `dist/claude/` are generated from it and rewritten by every `conjure emit`.
+- Code does what code can check (reading, extraction, indexing, planning, linting, emitting); agents do the judgement work through instruction files shipped in `conjure/data/facets/`, one per facet.
+- Seams: `reader=` (how a source becomes parts; default `dn`), `executor=` (who runs a batch of tasks; default headless Claude Code), `targets=` (which adapters to write).
+
+Formats PDF, EPUB, Markdown, HTML and Office files are read through [`dn`](https://github.com/thorwhalen/dn); scanned PDFs need its OCR extra (`pip install 'conjure[ocr]'`). The `ocr` and `ebook` extras pull in AGPL-3.0 libraries (PyMuPDF, EbookLib); the core does not.
+
+
+# api.html.md
+
+# API reference
+
+| [`conjure`](_autosummary/conjure.html.md#module-conjure)   | Build expert agents from a corpus.   |
+|---------------------------------------------------------------------------|--------------------------------------|
+
+
+# _autosummary/conjure.html.md
+
+# conjure
+
+Build expert agents from a corpus.
+
+`conjure` turns a book, an author’s articles or a set of papers into a
+**bundle**: a folder that is an Agent Skill (portable across agents), a corpus
+servable over MCP, and, through a generated adapter, a Claude Code plugin.
+
+```pycon
+>>> from conjure import build, search
+>>> build('book.pdf', out='book-expert', author='A. Author', year='2009')
+>>> search('book-expert', 'what is a convex set')
+```
+
+The deterministic half (reading, extracting, indexing, emitting) runs in code; the
+judgement half (synopses, claims, positions, scripts, literature, the exam) is
+planned as tasks (`plan`) and done by agents (`deepen`, or the shipped
+`conjure` skill), then checked by `lint` before `emit` folds it in.
+
+Imports are light: the line formats in [`conjure.anchors`](_autosummary/conjure.anchors.html.md#module-conjure.anchors) and the runtime in
+[`conjure.runtime`](_autosummary/conjure.runtime.html.md#module-conjure.runtime) use the standard library only.
+
+### Modules
+
+| [`anchors`](_autosummary/conjure.anchors.html.md#module-conjure.anchors)               | The line formats of anchored notes, and the pure checks that keep them honest.            |
+|-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`base`](_autosummary/conjure.base.html.md#module-conjure.base)                     | The bundle on disk: its layout, its manifest, and the small helpers every stage shares.   |
+| [`corpus`](_autosummary/conjure.corpus.html.md#module-conjure.corpus)                 | Put a source into a bundle: read it, store its parts, extract level 0, record it.         |
+| [`depth`](_autosummary/conjure.depth.html.md#module-conjure.depth)                   | How deep a build goes, and the plan that takes a bundle deeper.                           |
+| [`emit`](_autosummary/conjure.emit.html.md#conjure.emit)(bundle, \*[, targets])     | Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.              |
+| [`executors`](_autosummary/conjure.executors.html.md#module-conjure.executors)           | Who does the judgement work of a plan: the `executor=` seam of `conjure deepen`.          |
+| [`extract`](_autosummary/conjure.extract.html.md#module-conjure.extract)               | Level 0: what can be extracted from a part's Markdown without judgement.                  |
+| [`ingest`](_autosummary/conjure.ingest.html.md#module-conjure.ingest)                 | Read a source into parts: the `reader` seam and its default, built on `dn`.               |
+| [`lint`](_autosummary/conjure.lint.html.md#conjure.lint)(bundle)                    | Check every agent-written layer against the text: anchors, quotes, positions, links.      |
+| [`mcp`](_autosummary/conjure.mcp.html.md#module-conjure.mcp)                       | A built agent's corpus as an MCP server (`conjure serve <bundle>`; needs `conjure[mcp]`). |
+| [`merge`](_autosummary/conjure.merge.html.md#conjure.merge)(bundle, \*[, by])        | Fold the part files agents wrote into the bundle's layers and record them.                |
+| [`rights`](_autosummary/conjure.rights.html.md#conjure.rights)(bundle, source, value) | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                        |
+| [`runtime`](_autosummary/conjure.runtime.html.md#module-conjure.runtime)               | The built agent's corpus tools: search, open, outline, positions, quote check.            |
+| [`tools`](_autosummary/conjure.tools.html.md#module-conjure.tools)                   | The verbs of `conjure`: the single list every surface is built from.                      |
+
+
+# _autosummary/conjure.anchors.html.md
+
+# conjure.anchors
+
+The line formats of anchored notes, and the pure checks that keep them honest.
+
+This module is the single source of truth for the note formats shared by
+`conjure` bundles and the layered knowledge bases that use the same layout. It
+uses the standard library only (its few primitives shared with the bundle’s
+search script, such as rendering an anchor and normalising a quote, are defined
+once in [`conjure.runtime`](_autosummary/conjure.runtime.html.md#module-conjure.runtime)) and knows nothing about where the files live, so
+any tool can parse and check these lines.
+
+Three layers sit above a part’s text, all plain markdown, written in the
+builder’s own words, every line anchored to the sections it rests on.
+
+A **gist**, one line per section, says what is in it and when to read it:
+
+```default
+- [§0063] When inheriting is right: specialising a type, never borrowing methods.
+```
+
+A **takeaway**, one line per principle or claim:
+
+```default
+- [t012] Reuse behaviour by composition; inherit only for a true "is a". #inheritance (note: composition) [§0063 p.99-100]
+```
+
+A **note**, `notes/<name>.md`, is the expanded form of a takeaway: free
+markdown starting with a `# Title` line, citing sections as `[§0063]`.
+
+An **anchor** is `[§NNNN ...]` inside a source’s own files and
+`[<source-id> §NNNN ...]` anywhere else. What follows the number (pages) is
+for the reader and is not checked. A quotation is at most `MAX_QUOTE_WORDS`
+words: notes are paraphrase.
+
+### Functions
+
+| [`anchor`](_autosummary/conjure.anchors.html.md#conjure.anchors.anchor)(seq, \*[, pages, source])               | Render an anchor.                                                               |
+|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`anchors_in`](_autosummary/conjure.anchors.html.md#conjure.anchors.anchors_in)(text)                               | Every anchor in `text` as `(source or None, section number)`.                   |
+| [`check_anchors`](_autosummary/conjure.anchors.html.md#conjure.anchors.check_anchors)(where, anchors, \*, home, known) | Problems with `anchors` given `known = {source: set of section numbers}`.       |
+| [`check_quotes`](_autosummary/conjure.anchors.html.md#conjure.anchors.check_quotes)(where, text, \*[, limit])         | A problem line per quotation over `limit` words.                                |
+| [`locator`](_autosummary/conjure.anchors.html.md#conjure.anchors.locator)(part)                                  | What follows the section number in an anchor: `p.12-14`, `l.3-9` or nothing.    |
+| [`long_quotations`](_autosummary/conjure.anchors.html.md#conjure.anchors.long_quotations)(text, \*[, limit])             | The quotations in `text` longer than `limit` words.                             |
+| [`number_takeaways`](_autosummary/conjure.anchors.html.md#conjure.anchors.number_takeaways)(lines, \*[, start])           | Give unnumbered takeaway lines (<br/><br/>```<br/>``<br/>```<br/><br/>- claim . |
+| [`parse_gist`](_autosummary/conjure.anchors.html.md#conjure.anchors.parse_gist)(line)                               | Parse one gist line; `None` when the line is not one.                           |
+| [`parse_takeaway`](_autosummary/conjure.anchors.html.md#conjure.anchors.parse_takeaway)(line)                           | Parse one numbered takeaway line; `None` when the line is not one.              |
+| [`quotations`](_autosummary/conjure.anchors.html.md#conjure.anchors.quotations)(text)                               | The quoted passages in `text`, code and math excluded.                          |
+| [`quote_occurs`](_autosummary/conjure.anchors.html.md#conjure.anchors.quote_occurs)(quote, text)                      | Whether `quote` occurs in `text`, ignoring case, quote style and whitespace.    |
+| [`render_gists`](_autosummary/conjure.anchors.html.md#conjure.anchors.render_gists)(gists, \*, title)                 | The `gists.md` file for `{seq: text}`.                                          |
+
+### conjure.anchors.anchor(seq, `*`, pages='', source=None)
+
+Render an anchor.
+
+```pycon
+>>> anchor(64, pages='99-100')
+'[§0064 p.99-100]'
+>>> anchor(7, source='other-book')
+'[other-book §0007]'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.anchors.anchors_in(text)
+
+Every anchor in `text` as `(source or None, section number)`.
+
+```pycon
+>>> anchors_in('see [§0045 p.61-63] and [other-book §7] and [§1 ; §2]')
+[(None, 45), ('other-book', 7), (None, 1), (None, 2)]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.anchors.check_anchors(where, anchors, `*`, home, known)
+
+Problems with `anchors` given `known = {source: set of section numbers}`.
+
+```pycon
+>>> check_anchors('x', [(None, 3), ('b', 9)], home='a', known={'a': {3}, 'b': {1}})
+['x: b has no section 9']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.anchors.check_quotes(where, text, `*`, limit=25)
+
+A problem line per quotation over `limit` words.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.anchors.locator(part)
+
+What follows the section number in an anchor: `p.12-14`, `l.3-9` or nothing.
+
+```pycon
+>>> locator({'pages': '12-14'}), locator({'lines': '3'}), locator({})
+('p.12-14', 'l.3', '')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.anchors.long_quotations(text, `*`, limit=25)
+
+The quotations in `text` longer than `limit` words.
+
+```pycon
+>>> long_quotations('He said "' + 'word ' * 30 + '".')[0].count('word')
+30
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.anchors.number_takeaways(lines, `*`, start=1)
+
+Give unnumbered takeaway lines (`- claim ... [§N]`) the next free ids.
+
+```pycon
+>>> number_takeaways(['- A claim. [§0001]', 'not a takeaway', '- [t9] kept'], start=4)
+['- [t004] A claim. [§0001]']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.anchors.parse_gist(line)
+
+Parse one gist line; `None` when the line is not one.
+
+```pycon
+>>> parse_gist('- [§0063] When inheriting is right.')
+{'seq': 63, 'text': 'When inheriting is right.'}
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### conjure.anchors.parse_takeaway(line)
+
+Parse one numbered takeaway line; `None` when the line is not one.
+
+```pycon
+>>> t = parse_takeaway('- [t3] Keep interfaces narrow. #design (note: deep-modules) [§0012 p.20]')
+>>> t['id'], t['claim'], t['tags'], t['note'], t['anchors']
+('t3', 'Keep interfaces narrow.', ['design'], 'deep-modules', [(None, 12)])
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### conjure.anchors.quotations(text)
+
+The quoted passages in `text`, code and math excluded.
+
+Straight quotes are paired in order within a paragraph (first with second,
+third with fourth), so the prose *between* two short quoted terms is not
+mistaken for a quotation.
+
+```pycon
+>>> quotations('An "is a" link, a long way from a "has a" link. “Curly too.”')
+['is a', 'has a', 'Curly too.']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.anchors.quote_occurs(quote, text)
+
+Whether `quote` occurs in `text`, ignoring case, quote style and whitespace.
+
+```pycon
+>>> quote_occurs('the  Quick fox', 'See: The quick\nfox jumps.')
+True
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### conjure.anchors.render_gists(gists, `*`, title)
+
+The `gists.md` file for `{seq: text}`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
+# _autosummary/conjure.base.html.md
+
+# conjure.base
+
+The bundle on disk: its layout, its manifest, and the small helpers every stage shares.
+
+A **bundle** is the agent `conjure` builds: one plain folder. Its machine layer,
+`corpus/`, is the single source of truth; everything an agent reads (the skill,
+`AGENTS.md`, the search index, the Claude plugin) is generated from it by
+[`conjure.emit`](_autosummary/conjure.emit.html.md#conjure.emit) and may be deleted and rebuilt.
+
+```default
+<bundle>/
+  conjure.json                 the manifest: sources, parts, targets, artifacts
+  AGENTS.md  NOTICE.md         generated: portable entry point, rights notice
+  corpus/<source>/
+    map.md  map.json           the parts, with pages or lines
+    text/<key>.md              the part's text (when the bundle carries text)
+    extract/                   formulas, labelled blocks, references (level 0)
+    gists.md  takeaways.md  notes/  positions.jsonl  glossary.md
+    parts/                     agents' part files, folded in by ``conjure merge``
+  author.md                    the author's reasoning moves and blind spots (agents)
+  literature.jsonl  packages.jsonl  exam/items.jsonl   (agents)
+  scripts/  tests/             formula implementations (agents)
+  skills/<slug>/               generated: the entry skill
+  dist/claude/                 generated: the Claude Code plugin
+```
+
+### Module Attributes
+
+| [`SCRIPTS_FILE`](_autosummary/conjure.base.html.md#conjure.base.SCRIPTS_FILE)   | Records of the tested scripts agents wrote for the source's formulas.               |
+|-----------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`FORMULAS_FILE`](_autosummary/conjure.base.html.md#conjure.base.FORMULAS_FILE)  | Formulas extracted from the text (`extract/`), not to be confused with the scripts. |
+
+### Functions
+
+| [`approx_tokens`](_autosummary/conjure.base.html.md#conjure.base.approx_tokens)(text)             | A rough token count (four characters a token), for plans and estimates.   |
+|----------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [`known_sections`](_autosummary/conjure.base.html.md#conjure.base.known_sections)(manifest)        | `{source id: set of part numbers}`, for anchor checks.                    |
+| [`log_event`](_autosummary/conjure.base.html.md#conjure.base.log_event)(manifest, what)       | Append a timestamped line to the manifest's log.                          |
+| [`now`](_autosummary/conjure.base.html.md#conjure.base.now)()                           | The current UTC time, ISO format, to the second.                          |
+| [`parts_of`](_autosummary/conjure.base.html.md#conjure.base.parts_of)(manifest[, source])    | `(source id, part record)` pairs in reading order, for one source or all. |
+| [`read_jsonl`](_autosummary/conjure.base.html.md#conjure.base.read_jsonl)(path)                | The records of a JSON-lines file; an absent file has none.                |
+| [`sha256_file`](_autosummary/conjure.base.html.md#conjure.base.sha256_file)(path)               | The SHA-256 of a file's bytes, read in chunks.                            |
+| [`sha256_text`](_autosummary/conjure.base.html.md#conjure.base.sha256_text)(text)               | The SHA-256 of `text` (UTF-8), as hex.                                    |
+| [`slugify`](_autosummary/conjure.base.html.md#conjure.base.slugify)(text, \*[, max_length]) | A lowercase, hyphenated, ASCII form of `text`, usable as a skill name.    |
+| [`write_jsonl`](_autosummary/conjure.base.html.md#conjure.base.write_jsonl)(path, records)      | Write `records` as JSON lines.                                            |
+| [`write_text`](_autosummary/conjure.base.html.md#conjure.base.write_text)(path, text)          | Write `text` to `path`, creating folders; returns the path.               |
+
+### Classes
+
+| [`Bundle`](_autosummary/conjure.base.html.md#conjure.base.Bundle)(root)   | Paths into one bundle folder.   |
+|-----------------------------------------------------------------|---------------------------------|
+
+### Exceptions
+
+| [`ConjureError`](_autosummary/conjure.base.html.md#conjure.base.ConjureError)   | A problem the user can fix; the message says how.   |
+|-----------------------------------------------------------------|-----------------------------------------------------|
+
+### *class* conjure.base.Bundle(root)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Paths into one bundle folder. Holds no state beyond its root.
+
+#### load()
+
+The manifest, or a [`ConjureError`](_autosummary/conjure.base.html.md#conjure.base.ConjureError) saying how to make one.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+#### save(manifest)
+
+Write the manifest atomically, keys in a stable order.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### *exception* conjure.base.ConjureError
+
+Bases: [`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exception)
+
+A problem the user can fix; the message says how.
+
+### conjure.base.FORMULAS_FILE *= 'formulas.jsonl'*
+
+Formulas extracted from the text (`extract/`), not to be confused with the scripts.
+
+### conjure.base.SCRIPTS_FILE *= 'scripts.jsonl'*
+
+Records of the tested scripts agents wrote for the source’s formulas.
+
+### conjure.base.approx_tokens(text)
+
+A rough token count (four characters a token), for plans and estimates.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+### conjure.base.known_sections(manifest)
+
+`{source id: set of part numbers}`, for anchor checks.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.base.log_event(manifest, what)
+
+Append a timestamped line to the manifest’s log.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### conjure.base.now()
+
+The current UTC time, ISO format, to the second.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.base.parts_of(manifest, source=None)
+
+`(source id, part record)` pairs in reading order, for one source or all.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.base.read_jsonl(path)
+
+The records of a JSON-lines file; an absent file has none.
+
+Blank lines are skipped; a line that is not JSON raises a
+[`ConjureError`](_autosummary/conjure.base.html.md#conjure.base.ConjureError) naming the file and line.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.base.sha256_file(path)
+
+The SHA-256 of a file’s bytes, read in chunks.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.base.sha256_text(text)
+
+The SHA-256 of `text` (UTF-8), as hex.
+
+```pycon
+>>> sha256_text('abc')[:12]
+'ba7816bf8f01'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.base.slugify(text, `*`, max_length=40)
+
+A lowercase, hyphenated, ASCII form of `text`, usable as a skill name.
+
+```pycon
+>>> slugify("Thinking, Fast and Slow (2nd ed.)")
+'thinking-fast-and-slow-2nd-ed'
+>>> slugify("Élan vital")
+'elan-vital'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.base.write_jsonl(path, records)
+
+Write `records` as JSON lines.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### conjure.base.write_text(path, text)
+
+Write `text` to `path`, creating folders; returns the path.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+
+# _autosummary/conjure.corpus.html.md
+
+# conjure.corpus
+
+Put a source into a bundle: read it, store its parts, extract level 0, record it.
+
+[`add_source()`](_autosummary/conjure.corpus.html.md#conjure.corpus.add_source) is the deterministic half of a build: after it, the source is
+searchable, citable and outlined, with lead-sentence gists, and every later layer
+has text to anchor to.
+
+### Functions
+
+| [`add_source`](_autosummary/conjure.corpus.html.md#conjure.corpus.add_source)(bundle, manifest, path, \*[, ...])   | Read `path` into `bundle` as a source; returns its id.   |
+|--------------------------------------------------------------------------------------------------|----------------------------------------------------------|
+| [`new_manifest`](_autosummary/conjure.corpus.html.md#conjure.corpus.new_manifest)(\*, title, slug[, author, voice])  | An empty manifest.                                       |
+
+### conjure.corpus.add_source(bundle, manifest, path, `*`, source_id=None, title='', authors='', year='', edition='', identifier='', rights='unknown', reader=None)
+
+Read `path` into `bundle` as a source; returns its id. Mutates `manifest`.
+
+Writes `corpus/<id>/text/<key>.md` per part, `map.md` and `map.json`,
+`extract/{formulas,blocks,references}.jsonl` and the lead `gists.md`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.corpus.new_manifest(`*`, title, slug, author='', voice='reported')
+
+An empty manifest.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+# _autosummary/conjure.depth.html.md
+
+# conjure.depth
+
+How deep a build goes, and the plan that takes a bundle deeper.
+
+Depth has two axes (see `docs/research/r6-depth-growth-evaluation.md`):
+
+- a **level**, how many layers of derived work exist for a part: 0 extract,
+  1 map and gists, 2 anchored claims, positions and glossary, 3 expanded notes,
+  4 synthesis across parts and sources;
+- a set of **facets**, which kinds of work are done: [`FACETS`](_autosummary/conjure.depth.html.md#conjure.depth.FACETS).
+
+A **preset** names a common combination (`PRESETS`); `medium-deep` is the
+default. The manifest records, per part and facet, what was done from which input
+text and which instructions, so [`plan()`](_autosummary/conjure.depth.html.md#conjure.depth.plan) is a build-system diff: the work the
+target asks for, minus what is fresh. Going deeper only ever adds work; a lower
+layer is redone only when its input changed.
+
+A **task** is plain data: one facet over one range of parts (a chapter) or over
+the whole bundle, with the instructions file to follow, the files to write, and
+the model tier and effort it needs. Who runs it is the caller’s choice
+([`conjure.tools.deepen()`](_autosummary/conjure.tools.html.md#conjure.tools.deepen) takes an `executor`).
+
+### Module Attributes
+
+| [`FACETS`](_autosummary/conjure.depth.html.md#conjure.depth.FACETS)          | facet -> (minimum level, scope, model tier, effort)                              |
+|------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| [`ORDER`](_autosummary/conjure.depth.html.md#conjure.depth.ORDER)           | a facet may read what an earlier one wrote.                                      |
+| [`SERIAL_FACETS`](_autosummary/conjure.depth.html.md#conjure.depth.SERIAL_FACETS)   | one worker.                                                                      |
+| [`MAX_TASK_TOKENS`](_autosummary/conjure.depth.html.md#conjure.depth.MAX_TASK_TOKENS) | A chapter larger than this is split into several tasks.                          |
+| [`CORE_SHARE`](_autosummary/conjure.depth.html.md#conjure.depth.CORE_SHARE)      | The share of chapters (largest first) treated as core, deepened to `core_level`. |
+
+### Functions
+
+| [`bundle_sha`](_autosummary/conjure.depth.html.md#conjure.depth.bundle_sha)(manifest)                         | A hash of every part's text: what a bundle-wide task read.                                                                      |
+|-----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| [`chapters`](_autosummary/conjure.depth.html.md#conjure.depth.chapters)(manifest, \*[, max_tokens])         | Group each source's parts into chapters (same top-level heading), split when large.                                             |
+| [`estimate`](_autosummary/conjure.depth.html.md#conjure.depth.estimate)(tasks)                              | A rough token estimate for a plan: each task reads its text about twice and writes a fifth of it.                               |
+| [`inputs_sha`](_autosummary/conjure.depth.html.md#conjure.depth.inputs_sha)(manifest, source, first, last)    | A hash of the texts of parts `first..last` of `source`: what a chapter task read.                                               |
+| [`plan`](_autosummary/conjure.depth.html.md#conjure.depth.plan)(manifest, wanted, \*, instructions_dir) | The tasks that take `manifest` to the `wanted` state (see [`target()`](_autosummary/conjure.depth.html.md#conjure.depth.target)), in order. |
+| [`target`](_autosummary/conjure.depth.html.md#conjure.depth.target)([depth, facets])                      | The desired state for a preset, with facets added (`+x`), removed (`-x`) or replaced.                                           |
+| [`text_tokens`](_autosummary/conjure.depth.html.md#conjure.depth.text_tokens)(text)                            | Tokens of a part's text, for chapter sizing.                                                                                    |
+
+### Classes
+
+| [`Chapter`](_autosummary/conjure.depth.html.md#conjure.depth.Chapter)(source, first, last, title, tokens)   | A run of consecutive parts of one source, worked on by one task.   |
+|------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|
+
+### conjure.depth.CORE_SHARE *= 0.3333333333333333*
+
+The share of chapters (largest first) treated as core, deepened to `core_level`.
+
+### *class* conjure.depth.Chapter(source, first, last, title, tokens, core=False)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A run of consecutive parts of one source, worked on by one task.
+
+### conjure.depth.FACETS *= {'claims': (2, 'chapter', 'sonnet', 'medium'), 'exam': (2, 'bundle', 'sonnet', 'medium'), 'extract': (0, 'part', '', ''), 'formulas': (2, 'chapter', 'sonnet', 'high'), 'glossary': (2, 'chapter', 'sonnet', 'low'), 'literature': (2, 'source', 'sonnet', 'medium'), 'packages': (2, 'bundle', 'sonnet', 'medium'), 'persona': (2, 'bundle', 'opus', 'high'), 'positions': (2, 'chapter', 'opus', 'high'), 'synopses': (1, 'chapter', 'haiku', 'low'), 'topics': (4, 'bundle', 'opus', 'high')}*
+
+facet -> (minimum level, scope, model tier, effort)
+
+### conjure.depth.MAX_TASK_TOKENS *= 30000*
+
+A chapter larger than this is split into several tasks.
+
+### conjure.depth.ORDER *= ('extract', 'synopses', 'claims', 'positions', 'glossary', 'formulas', 'literature', 'packages', 'persona', 'topics', 'exam')*
+
+a facet may read what an earlier one wrote.
+
+* **Type:**
+  The order tasks run in
+
+### conjure.depth.SERIAL_FACETS *= frozenset({'literature', 'packages'})*
+
+one worker.
+
+* **Type:**
+  Facets whose agents call rate-limited public APIs (Crossref, arXiv, registries)
+
+### conjure.depth.bundle_sha(manifest)
+
+A hash of every part’s text: what a bundle-wide task read.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.depth.chapters(manifest, `*`, max_tokens=30000)
+
+Group each source’s parts into chapters (same top-level heading), split when large.
+
+The largest third of chapters (by text) are marked `core`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.depth.estimate(tasks)
+
+A rough token estimate for a plan: each task reads its text about twice and writes a fifth of it.
+
+A rough estimate (see docs/research/r6 section 4.2), not a quote.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.depth.inputs_sha(manifest, source, first, last)
+
+A hash of the texts of parts `first..last` of `source`: what a chapter task read.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.depth.plan(manifest, wanted, `*`, instructions_dir)
+
+The tasks that take `manifest` to the `wanted` state (see [`target()`](_autosummary/conjure.depth.html.md#conjure.depth.target)), in order.
+
+Each task is a dict: `id`, `facet`, `level`, `scope`, `source`,
+`first`, `last`, `title`, `model`, `effort`, `instructions` (a
+file path), `tokens` (the text it reads, an estimate).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.depth.target(depth='medium-deep', facets=None)
+
+The desired state for a preset, with facets added (`+x`), removed (`-x`) or replaced.
+
+```pycon
+>>> t = target('medium', ['+formulas', '-glossary'])
+>>> t['level'], sorted(t['facets'])
+(2, ['claims', 'extract', 'formulas', 'persona', 'positions', 'synopses'])
+>>> sorted(target('light', ['positions'])['facets'])
+['extract', 'positions']
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.depth.text_tokens(text)
+
+Tokens of a part’s text, for chapter sizing.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+
+# _autosummary/conjure.emit.html.md
+
+# conjure.emit
+
+### conjure.emit(bundle, `*`, targets='')
+
+Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
+
+`targets`: comma-separated adapter names; default, those chosen at build time.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+# _autosummary/conjure.executors.html.md
+
+# conjure.executors
+
+Who does the judgement work of a plan: the `executor=` seam of `conjure deepen`.
+
+An executor takes a **batch** of briefs (`[{"task": task, "prompt": text}]`, all
+of one facet) and the bundle, and returns one result per brief
+(`{"task": id, "returncode": int, "reply": text}`). Its job is to make the part
+files each brief names exist in the bundle; `deepen` then merges, lints and
+emits. Taking a whole batch lets an executor submit it at once (a batch API, a
+queue) rather than one task at a time.
+
+The default, [`claude_code()`](_autosummary/conjure.executors.html.md#conjure.executors.claude_code), runs each brief with headless Claude Code on the
+user’s own subscription, `workers` at a time.
+
+### Functions
+
+| [`claude_code`](_autosummary/conjure.executors.html.md#conjure.executors.claude_code)(briefs, \*, bundle[, workers])   | Run each brief with `claude -p` in the bundle folder, `workers` at a time.   |
+|-----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+
+### conjure.executors.claude_code(briefs, `*`, bundle, workers=2)
+
+Run each brief with `claude -p` in the bundle folder, `workers` at a time.
+
+Uses the task’s model tier, accepts file edits, allows only file and Python
+tools, and removes `ANTHROPIC_API_KEY` from the child’s environment so the
+run uses the logged-in subscription.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+
+# _autosummary/conjure.extract.html.md
+
+# conjure.extract
+
+Level 0: what can be extracted from a part’s Markdown without judgement.
+
+Extract-first: every later layer (gists, claims, positions, scripts, literature)
+is checked against what is extracted here, so it is extracted faithfully and
+kept apart from analysis. All functions are pure: Markdown in, records out.
+
+- [`formulas()`](_autosummary/conjure.extract.html.md#conjure.extract.formulas): display math (`$$ ... $$`, `\[ ... \]`, `equation` and
+  friends), with the equation’s own number or label when it has one.
+- [`labelled_blocks()`](_autosummary/conjure.extract.html.md#conjure.extract.labelled_blocks): numbered definitions, theorems, lemmas, algorithms,
+  examples and exercises: the anchors a reader cites, and the candidates for
+  scripts and exam items.
+- [`references()`](_autosummary/conjure.extract.html.md#conjure.extract.references): the entries of a bibliography part, and the DOIs, arXiv
+  ids and URLs cited anywhere, as strings to be resolved later (not parsed).
+- [`lead_gist()`](_autosummary/conjure.extract.html.md#conjure.extract.lead_gist): the level-1 default gist, the part’s opening sentence
+  (a lead baseline), until an agent writes a better one.
+
+### Functions
+
+| [`extract_part`](_autosummary/conjure.extract.html.md#conjure.extract.extract_part)(markdown, \*[, title])   | Everything level 0 extracts from one part.                                          |
+|----------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`formulas`](_autosummary/conjure.extract.html.md#conjure.extract.formulas)(markdown)                    | The display formulas of `markdown`, in order, with their labels.                    |
+| [`is_reference_part`](_autosummary/conjure.extract.html.md#conjure.extract.is_reference_part)(title)              | Whether a part's title says it is a bibliography.                                   |
+| [`labelled_blocks`](_autosummary/conjure.extract.html.md#conjure.extract.labelled_blocks)(markdown)             | Numbered definitions, theorems, algorithms, examples.                               |
+| [`lead_gist`](_autosummary/conjure.extract.html.md#conjure.extract.lead_gist)(markdown, \*[, max_words])  | The opening sentence of `markdown`, cut to `max_words` words, markup removed.       |
+| [`references`](_autosummary/conjure.extract.html.md#conjure.extract.references)(markdown, \*[, title])     | Reference strings to resolve: bibliography entries, and identifiers cited anywhere. |
+
+### conjure.extract.extract_part(markdown, `*`, title='')
+
+Everything level 0 extracts from one part.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.extract.formulas(markdown)
+
+The display formulas of `markdown`, in order, with their labels.
+
+Each record is `{'latex', 'label', 'line'}`; code blocks are skipped, and
+a dollar sign in prose is not taken for math.
+
+```pycon
+>>> md = 'Costs $5 and $10.\n\n$$\nE = mc^2\n$$ (1.2)\n\n\\[ a^2+b^2=c^2 \\]\n'
+>>> [(f['latex'], f['label']) for f in formulas(md)]
+[('E = mc^2', '1.2'), ('a^2+b^2=c^2', '')]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.extract.is_reference_part(title)
+
+Whether a part’s title says it is a bibliography.
+
+```pycon
+>>> is_reference_part('References'), is_reference_part('Referencing styles in Python')
+(True, False)
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### conjure.extract.labelled_blocks(markdown)
+
+Numbered definitions, theorems, algorithms, examples… as `{kind, number, title, line}`.
+
+```pycon
+>>> md = '**Definition 2.1** (Convex set). A set is convex if...\n\nAlgorithm 3 Gradient descent\n'
+>>> [(b['kind'], b['number'], b['title']) for b in labelled_blocks(md)]
+[('definition', '2.1', 'Convex set'), ('algorithm', '3', 'Gradient descent')]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.extract.lead_gist(markdown, `*`, max_words=25)
+
+The opening sentence of `markdown`, cut to `max_words` words, markup removed.
+
+The level-1 default: a lead baseline, honest about what it is (the
+manifest records its method as `lead`), until an agent writes a gist.
+
+```pycon
+>>> lead_gist('# Title\n\nConvex sets are closed under intersection. More text.')
+'Convex sets are closed under intersection.'
+>>> lead_gist('')
+''
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.extract.references(markdown, `*`, title='')
+
+Reference strings to resolve: bibliography entries, and identifiers cited anywhere.
+
+In a part titled like a bibliography, every entry is kept whole (a string to
+resolve against a catalogue, not to parse). Elsewhere only DOIs, arXiv ids
+and URLs are kept. Each record is `{'text', 'doi', 'arxiv', 'url', 'line'}`.
+
+```pycon
+>>> md = '[1] A. Author. A paper. 2020. doi:10.1000/xyz123\n[2] B. Writer. arXiv:2101.00001\n'
+>>> [(r['doi'], r['arxiv']) for r in references(md, title='References')]
+[('10.1000/xyz123', ''), ('', '2101.00001')]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+
+# _autosummary/conjure.ingest.html.md
+
+# conjure.ingest
+
+Read a source into parts: the `reader` seam and its default, built on `dn`.
+
+A **reader** is any callable `path -> list of dn.Section`: the source’s text as
+Markdown, cut into addressable parts in reading order, each with a `seq`, a
+title, its heading path and a locator (pages for a PDF, lines for Markdown). The
+default, [`dflt_reader()`](_autosummary/conjure.ingest.html.md#conjure.ingest.dflt_reader), uses `dn`:
+
+- a PDF is cut at its bookmarks (`dn.pdf_sections`); with none, its text is
+  converted page by page (`dn.pdf_to_markdown`) and cut at the page headings;
+- an EPUB is cut at its own table of contents (`dn.ebook_sections`);
+- other ebooks, HTML, Word and notebooks are converted by `dn` and cut at their
+  headings;
+- Markdown and plain text are cut at their headings.
+
+To keep formulas from a PDF, pass a reader that reads math (a structured source,
+Docling with formula enrichment, or a vision model on flagged pages): see the
+ingestion research in `docs/research/`.
+
+### Functions
+
+| [`dflt_reader`](_autosummary/conjure.ingest.html.md#conjure.ingest.dflt_reader)(path, \*[, max_level])   | The parts of the source at `path`, as `dn.Section` records.                  |
+|---------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`expand_sources`](_autosummary/conjure.ingest.html.md#conjure.ingest.expand_sources)(sources)              | The files a list of paths names: a folder stands for its readable files.     |
+| [`locator`](_autosummary/conjure.ingest.html.md#conjure.ingest.locator)(part)                        | What follows the section number in an anchor: `p.12-14`, `l.3-9` or nothing. |
+| [`part_record`](_autosummary/conjure.ingest.html.md#conjure.ingest.part_record)(section)                 | The manifest's record of one part (everything but its text).                 |
+
+### conjure.ingest.dflt_reader(path, `*`, max_level=3)
+
+The parts of the source at `path`, as `dn.Section` records.
+
+```pycon
+>>> import tempfile, pathlib
+>>> p = pathlib.Path(tempfile.mkdtemp()) / 'g.md'
+>>> _ = p.write_text('# Guide\nIntro.\n## Setup\nInstall it.\n')
+>>> [(s.seq, s.title) for s in dflt_reader(p)]
+[(0, 'Guide'), (1, 'Setup')]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.ingest.expand_sources(sources)
+
+The files a list of paths names: a folder stands for its readable files.
+
+A folder of articles becomes one source per file, in name order.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.ingest.locator(part)
+
+What follows the section number in an anchor: `p.12-14`, `l.3-9` or nothing.
+
+```pycon
+>>> locator({'pages': '12-14'}), locator({'lines': '3'}), locator({})
+('p.12-14', 'l.3', '')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.ingest.part_record(section)
+
+The manifest’s record of one part (everything but its text).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+# _autosummary/conjure.lint.html.md
+
+# conjure.lint
+
+### conjure.lint(bundle)
+
+Check every agent-written layer against the text: anchors, quotes, positions, links.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+# _autosummary/conjure.mcp.html.md
+
+# conjure.mcp
+
+A built agent’s corpus as an MCP server (`conjure serve <bundle>`; needs `conjure[mcp]`).
+
+The tools are the query verbs of [`conjure.runtime`](_autosummary/conjure.runtime.html.md#module-conjure.runtime) (the same functions as the
+skill’s `scripts/corpus.py`), over one index, with a shared `corpus_` prefix
+so they stay recognisable among the other servers a client has connected.
+
+### Module Attributes
+
+| [`TOOLS`](_autosummary/conjure.mcp.html.md#conjure.mcp.TOOLS)   | [`conjure.runtime.VERBS`](_autosummary/conjure.runtime.html.md#conjure.runtime.VERBS) (the one list), prefixed.   |
+|----------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+
+### Functions
+
+| [`serve`](_autosummary/conjure.mcp.html.md#conjure.mcp.serve)(index)     | Run the MCP server over stdio for the corpus index at `index`.   |
+|-------------------------------------------------------------------|------------------------------------------------------------------|
+| [`tools_for`](_autosummary/conjure.mcp.html.md#conjure.mcp.tools_for)(index) | The tool functions, bound to one index file and renamed for MCP. |
+
+### conjure.mcp.TOOLS *= {'corpus_info': <function info>, 'corpus_open_part': <function open_part>, 'corpus_outline': <function outline>, 'corpus_positions': <function positions>, 'corpus_search': <function search>, 'corpus_verify_quote': <function verify_quote>}*
+
+[`conjure.runtime.VERBS`](_autosummary/conjure.runtime.html.md#conjure.runtime.VERBS) (the one list), prefixed.
+
+* **Type:**
+  The MCP tools
+
+### conjure.mcp.serve(index)
+
+Run the MCP server over stdio for the corpus index at `index`.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### conjure.mcp.tools_for(index)
+
+The tool functions, bound to one index file and renamed for MCP.
+
+Each is a plain function whose signature is the runtime function’s minus its
+first argument (the index), which MCP turns into the tool’s input schema.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+
+# _autosummary/conjure.merge.html.md
+
+# conjure.merge
+
+### conjure.merge(bundle, `*`, by='')
+
+Fold the part files agents wrote into the bundle’s layers and record them.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+# _autosummary/conjure.rights.html.md
+
+# conjure.rights
+
+### conjure.rights(bundle, source, value)
+
+Declare a source’s rights (`public-domain`, `cc-by`, `own-work`, … or a description).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+# _autosummary/conjure.runtime.html.md
+
+# conjure.runtime
+
+The built agent’s corpus tools: search, open, outline, positions, quote check.
+
+**Standard library only, on purpose.** This one file is copied verbatim into every
+built skill as `scripts/corpus.py`, where it runs in any agent that can run
+Python (including sandboxes with no network and no packages). The `conjure` CLI
+and its MCP server call the same functions, so the three surfaces cannot drift.
+
+Everything reads one SQLite file (`assets/index.sqlite` in the skill) that
+[`build_index()`](_autosummary/conjure.runtime.html.md#conjure.runtime.build_index) writes: a `records` table (parts, gists, takeaways,
+positions, formulas, labelled blocks, glossary entries), a full-text index over
+it (SQLite FTS5, BM25 ranking; a plain scan when FTS5 is missing), and a `meta`
+table describing the corpus.
+
+Command line (inside a built skill):
+
+```default
+python scripts/corpus.py search "what does the author say about X"
+python scripts/corpus.py open-part <source>:<seq>
+python scripts/corpus.py outline [--source S]
+python scripts/corpus.py positions [topic]
+python scripts/corpus.py verify-quote "an exact quote"
+python scripts/corpus.py info
+```
+
+### Module Attributes
+
+| [`VERBS`](_autosummary/conjure.runtime.html.md#conjure.runtime.VERBS)   | this script's commands, the MCP tools (`corpus_<name>`) and the `conjure` verbs over a bundle are all made from it.   |
+|----------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+
+### Functions
+
+| [`build_index`](_autosummary/conjure.runtime.html.md#conjure.runtime.build_index)(db, records, meta)               | Write the index file from `records` (dicts) and `meta`; returns its path.               |
+|-----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`info`](_autosummary/conjure.runtime.html.md#conjure.runtime.info)(db)                                     | What this corpus is: sources, editions, rights, build, coverage, framing.               |
+| [`normalise_for_match`](_autosummary/conjure.runtime.html.md#conjure.runtime.normalise_for_match)(text)                    | Lowercase, straight quotes, no soft hyphens, collapsed whitespace: for finding a quote. |
+| [`open_part`](_autosummary/conjure.runtime.html.md#conjure.runtime.open_part)(db, part, \*[, start, max_chars])  | The text of one part, `<source>:<number>`, in pages of `max_chars` characters.          |
+| [`outline`](_autosummary/conjure.runtime.html.md#conjure.runtime.outline)(db, \*[, source])                    | The parts, in order, each with its anchor and gist.                                     |
+| [`positions`](_autosummary/conjure.runtime.html.md#conjure.runtime.positions)(db[, topic, limit])                | The author's recorded positions, each with its anchors, hedge and conflicts.            |
+| [`render_anchor`](_autosummary/conjure.runtime.html.md#conjure.runtime.render_anchor)(seq, \*[, locator, source])    | `[source §NNNN p.x-y]`: the one rendering of an anchor (`conjure.anchors` uses it).     |
+| [`search`](_autosummary/conjure.runtime.html.md#conjure.runtime.search)(db, query, \*[, kind, source, limit]) | Find what the corpus says about `query`: best matches first, each with its anchor.      |
+| [`split_part`](_autosummary/conjure.runtime.html.md#conjure.runtime.split_part)(part)                             | `'book:12'` -> `('book', 12)`; `'12'` -> `('', 12)`.                                    |
+| [`verify_quote`](_autosummary/conjure.runtime.html.md#conjure.runtime.verify_quote)(db, quote)                      | Where an exact quote occurs (case, quote style and spacing ignored), if anywhere.       |
+
+### conjure.runtime.VERBS *= {'info': <function info>, 'open_part': <function open_part>, 'outline': <function outline>, 'positions': <function positions>, 'search': <function search>, 'verify_quote': <function verify_quote>}*
+
+this script’s commands, the MCP tools
+(`corpus_<name>`) and the `conjure` verbs over a bundle are all made from it.
+
+* **Type:**
+  The query verbs, the one list
+
+### conjure.runtime.build_index(db, records, meta)
+
+Write the index file from `records` (dicts) and `meta`; returns its path.
+
+A record has `id`, `kind` (one of `KINDS`), `source`, `seq`,
+`key`, `title`, `locator`, `text` and, for a position, `data` (the
+full record).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.runtime.info(db)
+
+What this corpus is: sources, editions, rights, build, coverage, framing.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.runtime.normalise_for_match(text)
+
+Lowercase, straight quotes, no soft hyphens, collapsed whitespace: for finding a quote.
+
+```pycon
+>>> normalise_for_match('A  \u201cquoted\u201d\nline')
+'a "quoted" line'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.runtime.open_part(db, part, `*`, start=0, max_chars=12000)
+
+The text of one part, `<source>:<number>`, in pages of `max_chars` characters.
+
+Returns the text with its anchor; `next` is the `start` of the following
+page, or `None` at the end.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.runtime.outline(db, `*`, source='')
+
+The parts, in order, each with its anchor and gist.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.runtime.positions(db, topic='', `*`, limit=20)
+
+The author’s recorded positions, each with its anchors, hedge and conflicts.
+
+With `topic`, only positions whose topic tags or claim mention one of its
+words; conflicting positions are always returned together.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.runtime.render_anchor(seq, `*`, locator='', source='')
+
+`[source §NNNN p.x-y]`: the one rendering of an anchor (`conjure.anchors` uses it).
+
+```pycon
+>>> render_anchor(12, locator='p.20-21', source='book')
+'[book §0012 p.20-21]'
+>>> render_anchor(3)
+'[§0003]'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.runtime.search(db, query, `*`, kind='', source='', limit=8)
+
+Find what the corpus says about `query`: best matches first, each with its anchor.
+
+* **Parameters:**
+  * **db** – The index file.
+  * **query** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Words or a question.
+  * **kind** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Only this kind of record (`position`, `takeaway`, `gist`,
+    `block`, `formula`, `glossary`, `part`).
+  * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Only this source id.
+  * **limit** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – How many results.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.runtime.split_part(part)
+
+`'book:12'` -> `('book', 12)`; `'12'` -> `('', 12)`.
+
+```pycon
+>>> split_part('book:12')
+('book', 12)
+```
+
+### conjure.runtime.verify_quote(db, quote)
+
+Where an exact quote occurs (case, quote style and spacing ignored), if anywhere.
+
+Use it before presenting any words as the author’s own.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+# _autosummary/conjure.tools.html.md
+
+# conjure.tools
+
+The verbs of `conjure`: the single list every surface is built from.
+
+Each verb is a plain function taking JSON-able arguments and returning a JSON-able
+dict; nothing here prints or exits. The command line (`cw` over
+`_dispatch_funcs`), the shipped `conjure` skill, and the MCP server all use
+these names and nothing else.
+
+The one-command test of the whole path:
+
+```default
+conjure build book.pdf --out ./book-expert && conjure search ./book-expert "a question"
+```
+
+Building is two halves. `build` is deterministic: it reads the sources, stores
+their parts, extracts formulas, numbered blocks and references, writes lead gists,
+indexes everything and emits a working skill. `deepen` (or an agent following
+the `conjure` skill, task by task from `plan`) does the judgement work the
+depth asks for, then `merge`, `lint` and `emit` fold it in.
+
+### Module Attributes
+
+| [`QUERY_VERBS`](_autosummary/conjure.tools.html.md#conjure.tools.QUERY_VERBS)   | The query verbs over a bundle, made from [`conjure.runtime.VERBS`](_autosummary/conjure.runtime.html.md#conjure.runtime.VERBS) (the one list).   |
+|----------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+### Functions
+
+| [`add`](_autosummary/conjure.tools.html.md#conjure.tools.add)(bundle, source, \*[, title, author, ...])      | Add a source (a book, an article, a folder of them) to an existing bundle, then emit.                                     |
+|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| [`brief`](_autosummary/conjure.tools.html.md#conjure.tools.brief)(bundle, task_id)                             | The prompt for one task of the plan: what an agent (or `deepen`'s executor) is told.                                      |
+| [`build`](_autosummary/conjure.tools.html.md#conjure.tools.build)(sources, \*[, out, title, author, ...])      | Build an expert agent from a book, an author's articles, or a folder of papers.                                           |
+| [`check_release`](_autosummary/conjure.tools.html.md#conjure.tools.check_release)(bundle, \*[, allow_text, ...])       | Whether the bundle may be published (see [`conjure.rights`](_autosummary/conjure.rights.html.md#conjure.rights)). |
+| [`consent`](_autosummary/conjure.tools.html.md#conjure.tools.consent)(bundle, value)                             | Record the author's consent to a first-person agent: `given` or `deceased`.                                               |
+| [`deepen`](_autosummary/conjure.tools.html.md#conjure.tools.deepen)(bundle, \*[, depth, facets, executor, ...]) | Do the planned judgement work, then merge, lint and emit: "go deeper".                                                    |
+| [`emit`](_autosummary/conjure.tools.html.md#conjure.tools.emit)(bundle, \*[, targets])                        | Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.                                              |
+| [`install_skills`](_autosummary/conjure.tools.html.md#conjure.tools.install_skills)(\*[, target])                       | Link the `conjure` skill and the `conjure-worker` subagent into Claude Code.                                              |
+| [`lint`](_autosummary/conjure.tools.html.md#conjure.tools.lint)(bundle)                                       | Check every agent-written layer against the text: anchors, quotes, positions, links.                                      |
+| [`merge`](_autosummary/conjure.tools.html.md#conjure.tools.merge)(bundle, \*[, by])                            | Fold the part files agents wrote into the bundle's layers and record them.                                                |
+| [`plan`](_autosummary/conjure.tools.html.md#conjure.tools.plan)(bundle, \*[, depth, facets])                  | The tasks that take the bundle to its target depth (or to `depth`/`facets`), with a cost estimate.                        |
+| [`resolve`](_autosummary/conjure.tools.html.md#conjure.tools.resolve)(obj)                                       | A callable from itself or from a `"module:attribute"` string (how the CLI names a seam).                                  |
+| [`rights`](_autosummary/conjure.tools.html.md#conjure.tools.rights)(bundle, source, value)                      | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                                                        |
+| [`serve`](_autosummary/conjure.tools.html.md#conjure.tools.serve)(bundle)                                      | Serve a built agent's corpus as an MCP server over stdio (needs `conjure[mcp]`).                                          |
+| [`status`](_autosummary/conjure.tools.html.md#conjure.tools.status)(bundle)                                     | What the bundle holds: sources, parts, depth target, coverage, and the work left.                                         |
+| [`task_prompt`](_autosummary/conjure.tools.html.md#conjure.tools.task_prompt)(b, task)                               | The brief for `task`: who, where, what to read, what to write, and the rules.                                             |
+
+### conjure.tools.QUERY_VERBS *= [<function search>, <function open_part>, <function outline>, <function positions>, <function verify_quote>, <function info>]*
+
+The query verbs over a bundle, made from [`conjure.runtime.VERBS`](_autosummary/conjure.runtime.html.md#conjure.runtime.VERBS) (the one list).
+
+### conjure.tools.add(bundle, source, `*`, title='', author='', year='', edition='', identifier='', rights='unknown', source_id='', reader=None)
+
+Add a source (a book, an article, a folder of them) to an existing bundle, then emit.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.brief(bundle, task_id)
+
+The prompt for one task of the plan: what an agent (or `deepen`’s executor) is told.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude')
+
+Build an expert agent from a book, an author’s articles, or a folder of papers.
+
+Reads and extracts every source (deterministic, no model calls), emits a
+working skill, and returns the plan of the judgement work the depth asks for.
+
+* **Parameters:**
+  * **sources** – A file, a folder (one source per file) or a list of them.
+  * **out** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The bundle folder. Default: `~/.local/share/conjure/bundles/<slug>`.
+  * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The agent’s title (default: the single source’s file name).
+  * **author** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The author, for the voice and the knowledge boundary.
+  * **year** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The source’s year (sets the knowledge boundary).
+  * **edition** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The edition.
+  * **identifier** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A DOI, ISBN or URL.
+  * **rights** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `unknown` (default), or one of `public-domain`, `cc0`,
+    `cc-by`, `cc-by-sa`, `own-work`, `open`, or a free description.
+  * **depth** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `extract`, `light`, `medium`, `medium-deep` (default), `deep`.
+  * **facets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Facets to add or remove, comma-separated (`+formulas,-glossary`).
+  * **voice** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `reported` (default: the author in the third person) or `first`
+    (first person, always with a simulation banner).
+  * **no_text** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Carry no source text in the bundle (paraphrase and short quotes only).
+  * **reader** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – A callable `path -> [dn.Section]` replacing the default reader.
+  * **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Adapters to emit, comma-separated (`agents`, `claude`).
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.check_release(bundle, `*`, allow_text=False, allow_first_person=False)
+
+Whether the bundle may be published (see [`conjure.rights`](_autosummary/conjure.rights.html.md#conjure.rights)).
+
+Holds source text whose rights are not declared open, and a first-person
+voice without recorded consent. Raises (the command line exits non-zero) when
+it holds.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.consent(bundle, value)
+
+Record the author’s consent to a first-person agent: `given` or `deceased`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.deepen(bundle, `*`, depth='', facets='', executor=None, workers=2, limit=0, dry_run=False)
+
+Do the planned judgement work, then merge, lint and emit: “go deeper”.
+
+Tasks run in facet order (a facet may read what an earlier one wrote); each
+facet’s tasks go to the executor as one batch.
+
+* **Parameters:**
+  * **depth** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A new target depth (default: the bundle’s).
+  * **facets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Facets to add or remove (`+formulas`).
+  * **executor** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – `(briefs, *, bundle, workers) -> [result]`, or
+    `"module:function"` (see [`conjure.executors`](_autosummary/conjure.executors.html.md#module-conjure.executors)); default
+    [`conjure.executors.claude_code()`](_autosummary/conjure.executors.html.md#conjure.executors.claude_code) (headless Claude Code).
+  * **workers** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Parallel tasks (default 2; facets that call rate-limited
+    public APIs run on one).
+  * **limit** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Run at most this many tasks (0: all).
+  * **dry_run** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Return the plan and its estimate only.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.emit(bundle, `*`, targets='')
+
+Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
+
+`targets`: comma-separated adapter names; default, those chosen at build time.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.install_skills(`*`, target='~/.claude')
+
+Link the `conjure` skill and the `conjure-worker` subagent into Claude Code.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.lint(bundle)
+
+Check every agent-written layer against the text: anchors, quotes, positions, links.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.merge(bundle, `*`, by='')
+
+Fold the part files agents wrote into the bundle’s layers and record them.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.plan(bundle, `*`, depth='', facets='')
+
+The tasks that take the bundle to its target depth (or to `depth`/`facets`), with a cost estimate.
+
+Giving `depth` or `facets` changes the bundle’s target: that is “go deeper”.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.resolve(obj)
+
+A callable from itself or from a `"module:attribute"` string (how the CLI names a seam).
+
+### conjure.tools.rights(bundle, source, value)
+
+Declare a source’s rights (`public-domain`, `cc-by`, `own-work`, … or a description).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.serve(bundle)
+
+Serve a built agent’s corpus as an MCP server over stdio (needs `conjure[mcp]`).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.status(bundle)
+
+What the bundle holds: sources, parts, depth target, coverage, and the work left.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.task_prompt(b, task)
+
+The brief for `task`: who, where, what to read, what to write, and the rules.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
+# ai-agents.html.md
+
+# For AI agents
+
+`conjure` ships artifacts for coding agents alongside its code. This page lists
+them, says where each lives in the repository, and points at the
+machine-readable copies of this documentation.
+
+## Skills
+
+Skills are folders holding a `SKILL.md` (the [Agent Skills](https://agentskills.io) format): a description that tells an agent when to use it and a body with the procedure. Install one into your agent with `gh skill` (any host: `--agent claude-code`, `copilot`, `cursor`, `codex`, `gemini`), or use the copy bundled in the wheel.
+
+### `conjure`
+
+Build an expert agent from a corpus with the `conjure` command: a book (PDF, EPUB, Markdown), an author’s articles or a folder of papers becomes a skill that answers from the text with anchored citations, the author’s positions with their hedges and conflicts, tested scripts for its formulas, its literature and the packages that implement its methods. Use on “make an expert agent from this book”, “bring the author to the table”, “turn these papers into a skill”, “build a persona agent of X from their writing”, “go deeper on the  agent”, “add this article to the agent”, and to answer from a bundle already built.
+
+```bash
+gh skill install thorwhalen/conjure conjure --agent claude-code
+```
+
+Source: [`conjure/data/skills/conjure`](https://github.com/thorwhalen/conjure/tree/HEAD/conjure/data/skills/conjure) (bundled with the pip package).
+
+The bundled skills are also on disk after `pip install conjure`, under the package’s `data/skills/` directory; link them into an agent without network access with `skill link-skills <that directory>`.
+
+## Subagents
+
+Subagents are Markdown files with a frontmatter (`name`, `description`, `tools`) and a system prompt as the body. Copy one into your project’s `.claude/agents/` (or your agent host’s equivalent) to delegate the task it describes.
+
+### `conjure-worker`
+
+Does one task of a conjure build (gists, claims, positions, glossary, formula scripts, literature, packages, persona or exam for one range of parts of a corpus), following the facet instructions named in its brief, and writes only the files that task names. Spawned by the `conjure` skill, one per task, several at once; give it the prompt `conjure brief <bundle> <task-id>` prints.
+
+Source: [`conjure/data/agents/conjure-worker.md`](https://github.com/thorwhalen/conjure/tree/HEAD/conjure/data/agents/conjure-worker.md); tools: `Bash, Read, Write, Edit, Glob, Grep`.
+
+## Instruction files
+
+Files agents read before working in this repository.
+
+- [`.claude/CLAUDE.md`](https://github.com/thorwhalen/conjure/tree/HEAD/.claude/CLAUDE.md): read by Claude Code
+
+## Machine-readable documentation
+
+This site publishes the same documentation in forms that fit an agent’s context window:
+
+- [`llms.txt`](https://thorwhalen.github.io/conjure/llms.txt): an index of every page with a one-line description ([llms.txt](https://llmstxt.org) format)
+- [`conjure.md`](https://thorwhalen.github.io/conjure/conjure.md): the whole documentation as one Markdown file
+- `<page>.html.md`: a rendered Markdown twin of every page, advertised from each page’s `<head>` with `<link rel="alternate" type="text/markdown">`
+- [`objects.inv`](https://thorwhalen.github.io/conjure/objects.inv): the Sphinx inventory: a symbol-to-URL index (`sphobjinv convert plain objects.inv -`)
+
+
+# about-this-build.html.md
+
+# About this build
+
+This documentation was built on **2026-12-15 21:50 UTC** from commit fc138d5 on branch main, for **conjure 0.0.1** (from pyproject.toml).
+
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+
+## Source
+
+|                     |                                          |
+|---------------------|------------------------------------------|
+| Commit              | fc138d5555d306a963802c2090e8206236a4fd6c |
+| Branch              | main                                     |
+| Tags at this commit | none                                     |
+| Working tree        | clean                                    |
+| Remote              | https://github.com/thorwhalen/conjure    |
+
+## Continuous integration
+
+|              |                                                                               |
+|--------------|-------------------------------------------------------------------------------|
+| Repository   | thorwhalen/conjure                                                            |
+| Run          | 49655744572                                                                   |
+| Ref          | refs/heads/main                                                               |
+| Event commit | fc138d5555d306a963802c2090e8206236a4fd6c (in the history of the built commit) |
+
+## Tools
+
+|          |         |
+|----------|---------|
+| epythet  | 0.2.26  |
+| Sphinx   | 9.1.1   |
+| docutils | 0.22.4  |
+| Python   | 3.12.16 |
+
+## Configuration as resolved
+
+|               |                             |
+|---------------|-----------------------------|
+| theme         | auto (Sphinx theme shibuya) |
+| accent        | #006e4b                     |
+| api_generator | autosummary                 |
+| ignore        | tests/, scrap/, examples/   |
+| agent_outputs | true                        |
+| aggregates    | md                          |
+| ai_artifacts  | true                        |
+
+## Package on PyPI
+
+conjure is not on PyPI.
+
+## Reproduce
+
+```bash
+git clone https://github.com/thorwhalen/conjure && cd conjure
+git checkout fc138d5555d306a963802c2090e8206236a4fd6c
+pip install "epythet==0.2.26"
+epythet quickstart . --ignore tests/ scrap/ examples/
+```
+
+The same data, for machines: build_info.json (schema version 1).
+
+

@@ -1,0 +1,6 @@
+conjure.emit
+============
+
+.. currentmodule:: conjure
+
+.. autofunction:: emit

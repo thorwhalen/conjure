@@ -1,0 +1,26 @@
+﻿conjure
+=======
+
+.. automodule:: conjure
+
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   anchors
+   base
+   corpus
+   depth
+   emit
+   executors
+   extract
+   ingest
+   lint
+   mcp
+   merge
+   rights
+   runtime
+   tools

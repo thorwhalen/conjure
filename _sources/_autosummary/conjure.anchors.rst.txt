@@ -1,0 +1,23 @@
+conjure.anchors
+===============
+
+.. automodule:: conjure.anchors
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      anchor
+      anchors_in
+      check_anchors
+      check_quotes
+      locator
+      long_quotations
+      number_takeaways
+      parse_gist
+      parse_takeaway
+      quotations
+      quote_occurs
+      render_gists
+   

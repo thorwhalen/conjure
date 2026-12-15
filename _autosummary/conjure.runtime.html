@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="jade" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>conjure.runtime - conjure</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="conjure.tools" href="conjure.tools.html" /><link rel="prev" title="conjure.rights" href="conjure.rights.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="conjure.runtime"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="conjure.runtime.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>conjure</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="conjure.html">conjure</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="conjure.anchors.html">conjure.anchors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.base.html">conjure.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.corpus.html">conjure.corpus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.depth.html">conjure.depth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.emit.html">conjure.emit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.executors.html">conjure.executors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.extract.html">conjure.extract</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.ingest.html">conjure.ingest</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.lint.html">conjure.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.mcp.html">conjure.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.merge.html">conjure.merge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.rights.html">conjure.rights</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">conjure.runtime</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.tools.html">conjure.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#conjure.runtime.VERBS"><code class="docutils literal notranslate"><span class="pre">VERBS</span></code></a></li>
+<li><a class="reference internal" href="#conjure.runtime.build_index"><code class="docutils literal notranslate"><span class="pre">build_index()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.runtime.info"><code class="docutils literal notranslate"><span class="pre">info()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.runtime.normalise_for_match"><code class="docutils literal notranslate"><span class="pre">normalise_for_match()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.runtime.open_part"><code class="docutils literal notranslate"><span class="pre">open_part()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.runtime.outline"><code class="docutils literal notranslate"><span class="pre">outline()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.runtime.positions"><code class="docutils literal notranslate"><span class="pre">positions()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.runtime.render_anchor"><code class="docutils literal notranslate"><span class="pre">render_anchor()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.runtime.search"><code class="docutils literal notranslate"><span class="pre">search()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.runtime.split_part"><code class="docutils literal notranslate"><span class="pre">split_part()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.runtime.verify_quote"><code class="docutils literal notranslate"><span class="pre">verify_quote()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">conjure</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="conjure.html"><span itemprop="name">conjure</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">conjure.runtime</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-conjure.runtime">
+<span id="conjure-runtime"></span><h1>conjure.runtime<a class="headerlink" href="#module-conjure.runtime" title="Link to this heading">#</a></h1>
+<p>The built agent’s corpus tools: search, open, outline, positions, quote check.</p>
+<p><strong>Standard library only, on purpose.</strong> This one file is copied verbatim into every
+built skill as <code class="docutils literal notranslate"><span class="pre">scripts/corpus.py</span></code>, where it runs in any agent that can run
+Python (including sandboxes with no network and no packages). The <code class="docutils literal notranslate"><span class="pre">conjure</span></code> CLI
+and its MCP server call the same functions, so the three surfaces cannot drift.</p>
+<p>Everything reads one SQLite file (<code class="docutils literal notranslate"><span class="pre">assets/index.sqlite</span></code> in the skill) that
+<a class="reference internal" href="#conjure.runtime.build_index" title="conjure.runtime.build_index"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_index()</span></code></a> writes: a <code class="docutils literal notranslate"><span class="pre">records</span></code> table (parts, gists, takeaways,
+positions, formulas, labelled blocks, glossary entries), a full-text index over
+it (SQLite FTS5, BM25 ranking; a plain scan when FTS5 is missing), and a <code class="docutils literal notranslate"><span class="pre">meta</span></code>
+table describing the corpus.</p>
+<p>Command line (inside a built skill):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">python</span> <span class="n">scripts</span><span class="o">/</span><span class="n">corpus</span><span class="o">.</span><span class="n">py</span> <span class="n">search</span> <span class="s2">"what does the author say about X"</span>
+</span><span data-line="2"><span class="n">python</span> <span class="n">scripts</span><span class="o">/</span><span class="n">corpus</span><span class="o">.</span><span class="n">py</span> <span class="nb">open</span><span class="o">-</span><span class="n">part</span> <span class="o">&lt;</span><span class="n">source</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="n">seq</span><span class="o">&gt;</span>
+</span><span data-line="3"><span class="n">python</span> <span class="n">scripts</span><span class="o">/</span><span class="n">corpus</span><span class="o">.</span><span class="n">py</span> <span class="n">outline</span> <span class="p">[</span><span class="o">--</span><span class="n">source</span> <span class="n">S</span><span class="p">]</span>
+</span><span data-line="4"><span class="n">python</span> <span class="n">scripts</span><span class="o">/</span><span class="n">corpus</span><span class="o">.</span><span class="n">py</span> <span class="n">positions</span> <span class="p">[</span><span class="n">topic</span><span class="p">]</span>
+</span><span data-line="5"><span class="n">python</span> <span class="n">scripts</span><span class="o">/</span><span class="n">corpus</span><span class="o">.</span><span class="n">py</span> <span class="n">verify</span><span class="o">-</span><span class="n">quote</span> <span class="s2">"an exact quote"</span>
+</span><span data-line="6"><span class="n">python</span> <span class="n">scripts</span><span class="o">/</span><span class="n">corpus</span><span class="o">.</span><span class="n">py</span> <span class="n">info</span>
+</span></pre></div>
+</div>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.runtime.VERBS" title="conjure.runtime.VERBS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VERBS</span></code></a></p></td>
+<td><p>this script's commands, the MCP tools (<code class="docutils literal notranslate"><span class="pre">corpus_&lt;name&gt;</span></code>) and the <code class="docutils literal notranslate"><span class="pre">conjure</span></code> verbs over a bundle are all made from it.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.runtime.build_index" title="conjure.runtime.build_index"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_index</span></code></a>(db, records, meta)</p></td>
+<td><p>Write the index file from <code class="docutils literal notranslate"><span class="pre">records</span></code> (dicts) and <code class="docutils literal notranslate"><span class="pre">meta</span></code>; returns its path.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.runtime.info" title="conjure.runtime.info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">info</span></code></a>(db)</p></td>
+<td><p>What this corpus is: sources, editions, rights, build, coverage, framing.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.runtime.normalise_for_match" title="conjure.runtime.normalise_for_match"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalise_for_match</span></code></a>(text)</p></td>
+<td><p>Lowercase, straight quotes, no soft hyphens, collapsed whitespace: for finding a quote.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.runtime.open_part" title="conjure.runtime.open_part"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_part</span></code></a>(db, part, *[, start, max_chars])</p></td>
+<td><p>The text of one part, <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;:&lt;number&gt;</span></code>, in pages of <code class="docutils literal notranslate"><span class="pre">max_chars</span></code> characters.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.runtime.outline" title="conjure.runtime.outline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">outline</span></code></a>(db, *[, source])</p></td>
+<td><p>The parts, in order, each with its anchor and gist.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.runtime.positions" title="conjure.runtime.positions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">positions</span></code></a>(db[, topic, limit])</p></td>
+<td><p>The author's recorded positions, each with its anchors, hedge and conflicts.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.runtime.render_anchor" title="conjure.runtime.render_anchor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_anchor</span></code></a>(seq, *[, locator, source])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[source</span> <span class="pre">§NNNN</span> <span class="pre">p.x-y]</span></code>: the one rendering of an anchor (<code class="docutils literal notranslate"><span class="pre">conjure.anchors</span></code> uses it).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.runtime.search" title="conjure.runtime.search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search</span></code></a>(db, query, *[, kind, source, limit])</p></td>
+<td><p>Find what the corpus says about <code class="docutils literal notranslate"><span class="pre">query</span></code>: best matches first, each with its anchor.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.runtime.split_part" title="conjure.runtime.split_part"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_part</span></code></a>(part)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">'book:12'</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">('book',</span> <span class="pre">12)</span></code>; <code class="docutils literal notranslate"><span class="pre">'12'</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">('',</span> <span class="pre">12)</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.runtime.verify_quote" title="conjure.runtime.verify_quote"><code class="xref py py-obj docutils literal notranslate"><span class="pre">verify_quote</span></code></a>(db, quote)</p></td>
+<td><p>Where an exact quote occurs (case, quote style and spacing ignored), if anywhere.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py data">
+<dt class="sig sig-object py" id="conjure.runtime.VERBS">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">VERBS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'info':</span> <span class="pre">&lt;function</span> <span class="pre">info&gt;,</span> <span class="pre">'open_part':</span> <span class="pre">&lt;function</span> <span class="pre">open_part&gt;,</span> <span class="pre">'outline':</span> <span class="pre">&lt;function</span> <span class="pre">outline&gt;,</span> <span class="pre">'positions':</span> <span class="pre">&lt;function</span> <span class="pre">positions&gt;,</span> <span class="pre">'search':</span> <span class="pre">&lt;function</span> <span class="pre">search&gt;,</span> <span class="pre">'verify_quote':</span> <span class="pre">&lt;function</span> <span class="pre">verify_quote&gt;}</span></span><a class="headerlink" href="#conjure.runtime.VERBS" title="Link to this definition">#</a></dt>
+<dd><p>this script’s commands, the MCP tools
+(<code class="docutils literal notranslate"><span class="pre">corpus_&lt;name&gt;</span></code>) and the <code class="docutils literal notranslate"><span class="pre">conjure</span></code> verbs over a bundle are all made from it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The query verbs, the one list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.runtime.build_index">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">build_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">records</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meta</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/runtime.html#build_index"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.runtime.build_index" title="Link to this definition">#</a></dt>
+<dd><p>Write the index file from <code class="docutils literal notranslate"><span class="pre">records</span></code> (dicts) and <code class="docutils literal notranslate"><span class="pre">meta</span></code>; returns its path.</p>
+<p>A record has <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">kind</span></code> (one of <code class="xref py py-data docutils literal notranslate"><span class="pre">KINDS</span></code>), <code class="docutils literal notranslate"><span class="pre">source</span></code>, <code class="docutils literal notranslate"><span class="pre">seq</span></code>,
+<code class="docutils literal notranslate"><span class="pre">key</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">locator</span></code>, <code class="docutils literal notranslate"><span class="pre">text</span></code> and, for a position, <code class="docutils literal notranslate"><span class="pre">data</span></code> (the
+full record).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.runtime.info">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">info</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/runtime.html#info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.runtime.info" title="Link to this definition">#</a></dt>
+<dd><p>What this corpus is: sources, editions, rights, build, coverage, framing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.runtime.normalise_for_match">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">normalise_for_match</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/runtime.html#normalise_for_match"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.runtime.normalise_for_match" title="Link to this definition">#</a></dt>
+<dd><p>Lowercase, straight quotes, no soft hyphens, collapsed whitespace: for finding a quote.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">normalise_for_match</span><span class="p">(</span><span class="s1">'A  </span><span class="se">\u201c</span><span class="s1">quoted</span><span class="se">\u201d\n</span><span class="s1">line'</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'a "quoted" line'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.runtime.open_part">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">open_part</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">part</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_chars</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">12000</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/runtime.html#open_part"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.runtime.open_part" title="Link to this definition">#</a></dt>
+<dd><p>The text of one part, <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;:&lt;number&gt;</span></code>, in pages of <code class="docutils literal notranslate"><span class="pre">max_chars</span></code> characters.</p>
+<p>Returns the text with its anchor; <code class="docutils literal notranslate"><span class="pre">next</span></code> is the <code class="docutils literal notranslate"><span class="pre">start</span></code> of the following
+page, or <code class="docutils literal notranslate"><span class="pre">None</span></code> at the end.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.runtime.outline">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">outline</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/runtime.html#outline"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.runtime.outline" title="Link to this definition">#</a></dt>
+<dd><p>The parts, in order, each with its anchor and gist.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.runtime.positions">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">positions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">topic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/runtime.html#positions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.runtime.positions" title="Link to this definition">#</a></dt>
+<dd><p>The author’s recorded positions, each with its anchors, hedge and conflicts.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">topic</span></code>, only positions whose topic tags or claim mention one of its
+words; conflicting positions are always returned together.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.runtime.render_anchor">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">render_anchor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">seq</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">locator</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/runtime.html#render_anchor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.runtime.render_anchor" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">[source</span> <span class="pre">§NNNN</span> <span class="pre">p.x-y]</span></code>: the one rendering of an anchor (<code class="docutils literal notranslate"><span class="pre">conjure.anchors</span></code> uses it).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">render_anchor</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="n">locator</span><span class="o">=</span><span class="s1">'p.20-21'</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s1">'book'</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'[book §0012 p.20-21]'</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">render_anchor</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">'[§0003]'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.runtime.search">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/runtime.html#search"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.runtime.search" title="Link to this definition">#</a></dt>
+<dd><p>Find what the corpus says about <code class="docutils literal notranslate"><span class="pre">query</span></code>: best matches first, each with its anchor.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>db</strong> – The index file.</p></li>
+<li><p><strong>query</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Words or a question.</p></li>
+<li><p><strong>kind</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Only this kind of record (<code class="docutils literal notranslate"><span class="pre">position</span></code>, <code class="docutils literal notranslate"><span class="pre">takeaway</span></code>, <code class="docutils literal notranslate"><span class="pre">gist</span></code>,
+<code class="docutils literal notranslate"><span class="pre">block</span></code>, <code class="docutils literal notranslate"><span class="pre">formula</span></code>, <code class="docutils literal notranslate"><span class="pre">glossary</span></code>, <code class="docutils literal notranslate"><span class="pre">part</span></code>).</p></li>
+<li><p><strong>source</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Only this source id.</p></li>
+<li><p><strong>limit</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – How many results.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.runtime.split_part">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">split_part</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">part</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/runtime.html#split_part"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.runtime.split_part" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">'book:12'</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">('book',</span> <span class="pre">12)</span></code>; <code class="docutils literal notranslate"><span class="pre">'12'</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">('',</span> <span class="pre">12)</span></code>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">split_part</span><span class="p">(</span><span class="s1">'book:12'</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">('book', 12)</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.runtime.verify_quote">
+<span class="sig-prename descclassname"><span class="pre">conjure.runtime.</span></span><span class="sig-name descname"><span class="pre">verify_quote</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quote</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/runtime.html#verify_quote"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.runtime.verify_quote" title="Link to this definition">#</a></dt>
+<dd><p>Where an exact quote occurs (case, quote style and spacing ignored), if anywhere.</p>
+<p>Use it before presenting any words as the author’s own.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="conjure.rights.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">conjure.rights</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="conjure.tools.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">conjure.tools</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

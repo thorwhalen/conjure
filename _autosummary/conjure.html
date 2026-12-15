@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="jade" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>conjure - conjure</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="conjure.anchors" href="conjure.anchors.html" /><link rel="prev" title="API reference" href="../api.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="conjure"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="conjure.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>conjure</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">conjure</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="conjure.anchors.html">conjure.anchors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.base.html">conjure.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.corpus.html">conjure.corpus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.depth.html">conjure.depth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.emit.html">conjure.emit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.executors.html">conjure.executors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.extract.html">conjure.extract</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.ingest.html">conjure.ingest</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.lint.html">conjure.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.mcp.html">conjure.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.merge.html">conjure.merge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.rights.html">conjure.rights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.runtime.html">conjure.runtime</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.tools.html">conjure.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">conjure</span></a>
+        <meta itemprop="position" content="1" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-conjure">
+<span id="conjure"></span><h1>conjure<a class="headerlink" href="#module-conjure" title="Link to this heading">#</a></h1>
+<p>Build expert agents from a corpus.</p>
+<p><code class="docutils literal notranslate"><span class="pre">conjure</span></code> turns a book, an author’s articles or a set of papers into a
+<strong>bundle</strong>: a folder that is an Agent Skill (portable across agents), a corpus
+servable over MCP, and, through a generated adapter, a Claude Code plugin.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">conjure</span><span class="w"> </span><span class="kn">import</span> <span class="n">build</span><span class="p">,</span> <span class="n">search</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">build</span><span class="p">(</span><span class="s1">'book.pdf'</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="s1">'book-expert'</span><span class="p">,</span> <span class="n">author</span><span class="o">=</span><span class="s1">'A. Author'</span><span class="p">,</span> <span class="n">year</span><span class="o">=</span><span class="s1">'2009'</span><span class="p">)</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">search</span><span class="p">(</span><span class="s1">'book-expert'</span><span class="p">,</span> <span class="s1">'what is a convex set'</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>The deterministic half (reading, extracting, indexing, emitting) runs in code; the
+judgement half (synopses, claims, positions, scripts, literature, the exam) is
+planned as tasks (<code class="docutils literal notranslate"><span class="pre">plan</span></code>) and done by agents (<code class="docutils literal notranslate"><span class="pre">deepen</span></code>, or the shipped
+<code class="docutils literal notranslate"><span class="pre">conjure</span></code> skill), then checked by <code class="docutils literal notranslate"><span class="pre">lint</span></code> before <code class="docutils literal notranslate"><span class="pre">emit</span></code> folds it in.</p>
+<p>Imports are light: the line formats in <a class="reference internal" href="conjure.anchors.html#module-conjure.anchors" title="conjure.anchors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">conjure.anchors</span></code></a> and the runtime in
+<a class="reference internal" href="conjure.runtime.html#module-conjure.runtime" title="conjure.runtime"><code class="xref py py-mod docutils literal notranslate"><span class="pre">conjure.runtime</span></code></a> use the standard library only.</p>
+<p class="rubric">Modules</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.anchors.html#module-conjure.anchors" title="conjure.anchors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">anchors</span></code></a></p></td>
+<td><p>The line formats of anchored notes, and the pure checks that keep them honest.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.base.html#module-conjure.base" title="conjure.base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base</span></code></a></p></td>
+<td><p>The bundle on disk: its layout, its manifest, and the small helpers every stage shares.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.corpus.html#module-conjure.corpus" title="conjure.corpus"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corpus</span></code></a></p></td>
+<td><p>Put a source into a bundle: read it, store its parts, extract level 0, record it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.depth.html#module-conjure.depth" title="conjure.depth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">depth</span></code></a></p></td>
+<td><p>How deep a build goes, and the plan that takes a bundle deeper.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.emit.html#conjure.emit" title="conjure.emit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">emit</span></code></a>(bundle, *[, targets])</p></td>
+<td><p>Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.executors.html#module-conjure.executors" title="conjure.executors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">executors</span></code></a></p></td>
+<td><p>Who does the judgement work of a plan: the <code class="docutils literal notranslate"><span class="pre">executor=</span></code> seam of <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">deepen</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.extract.html#module-conjure.extract" title="conjure.extract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract</span></code></a></p></td>
+<td><p>Level 0: what can be extracted from a part's Markdown without judgement.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.ingest.html#module-conjure.ingest" title="conjure.ingest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ingest</span></code></a></p></td>
+<td><p>Read a source into parts: the <code class="docutils literal notranslate"><span class="pre">reader</span></code> seam and its default, built on <code class="docutils literal notranslate"><span class="pre">dn</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.lint.html#conjure.lint" title="conjure.lint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lint</span></code></a>(bundle)</p></td>
+<td><p>Check every agent-written layer against the text: anchors, quotes, positions, links.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.mcp.html#module-conjure.mcp" title="conjure.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a></p></td>
+<td><p>A built agent's corpus as an MCP server (<code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">serve</span> <span class="pre">&lt;bundle&gt;</span></code>; needs <code class="docutils literal notranslate"><span class="pre">conjure[mcp]</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.merge.html#conjure.merge" title="conjure.merge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge</span></code></a>(bundle, *[, by])</p></td>
+<td><p>Fold the part files agents wrote into the bundle's layers and record them.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.rights.html#conjure.rights" title="conjure.rights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rights</span></code></a>(bundle, source, value)</p></td>
+<td><p>Declare a source's rights (<code class="docutils literal notranslate"><span class="pre">public-domain</span></code>, <code class="docutils literal notranslate"><span class="pre">cc-by</span></code>, <code class="docutils literal notranslate"><span class="pre">own-work</span></code>, .</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.runtime.html#module-conjure.runtime" title="conjure.runtime"><code class="xref py py-obj docutils literal notranslate"><span class="pre">runtime</span></code></a></p></td>
+<td><p>The built agent's corpus tools: search, open, outline, positions, quote check.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.tools.html#module-conjure.tools" title="conjure.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
+<td><p>The verbs of <code class="docutils literal notranslate"><span class="pre">conjure</span></code>: the single list every surface is built from.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="../api.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">API reference</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="conjure.anchors.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">conjure.anchors</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

@@ -1,0 +1,41 @@
+conjure.base
+============
+
+.. automodule:: conjure.base
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      SCRIPTS_FILE
+      FORMULAS_FILE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      approx_tokens
+      known_sections
+      log_event
+      now
+      parts_of
+      read_jsonl
+      sha256_file
+      sha256_text
+      slugify
+      write_jsonl
+      write_text
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Bundle
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      ConjureError
+   

@@ -1,0 +1,33 @@
+# conjure
+
+> Build expert agents from a corpus: a book, an author's articles or a set of papers become a portable Agent Skill bundle, an MCP-servable corpus and a Claude Code plugin.
+
+## Pages
+
+- [conjure](index.html.md): Build expert agents from a corpus. A book, an author’s articles or a set of papers become one folder...
+- [API reference](api.html.md): | conjure | Build expert agents from a corpus. |
+- [conjure](_autosummary/conjure.html.md): Build expert agents from a corpus.
+- [conjure.anchors](_autosummary/conjure.anchors.html.md): The line formats of anchored notes, and the pure checks that keep them honest.
+- [conjure.base](_autosummary/conjure.base.html.md): The bundle on disk: its layout, its manifest, and the small helpers every stage shares.
+- [conjure.corpus](_autosummary/conjure.corpus.html.md): Put a source into a bundle: read it, store its parts, extract level 0, record it.
+- [conjure.depth](_autosummary/conjure.depth.html.md): How deep a build goes, and the plan that takes a bundle deeper.
+- [conjure.emit](_autosummary/conjure.emit.html.md): Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
+- [conjure.executors](_autosummary/conjure.executors.html.md): Who does the judgement work of a plan: the executor= seam of conjure deepen.
+- [conjure.extract](_autosummary/conjure.extract.html.md): Level 0: what can be extracted from a part’s Markdown without judgement.
+- [conjure.ingest](_autosummary/conjure.ingest.html.md): Read a source into parts: the reader seam and its default, built on dn.
+- [conjure.lint](_autosummary/conjure.lint.html.md): Check every agent-written layer against the text: anchors, quotes, positions, links.
+- [conjure.mcp](_autosummary/conjure.mcp.html.md): A built agent’s corpus as an MCP server (conjure serve &lt;bundle&gt;; needs conjure&#91;mcp&#93;).
+- [conjure.merge](_autosummary/conjure.merge.html.md): Fold the part files agents wrote into the bundle’s layers and record them.
+- [conjure.rights](_autosummary/conjure.rights.html.md): Declare a source’s rights (public-domain, cc-by, own-work, … or a description).
+- [conjure.runtime](_autosummary/conjure.runtime.html.md): The built agent’s corpus tools: search, open, outline, positions, quote check.
+- [conjure.tools](_autosummary/conjure.tools.html.md): The verbs of conjure: the single list every surface is built from.
+- [For AI agents](ai-agents.html.md): conjure ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-15 21:50 UTC from commit fc138d5 on branch main, for conjure...
+
+## Optional
+
+- [conjure.md](conjure.md): Complete documentation in a single file.
+
+## Build
+
+- [build_info.json](build_info.json): build provenance (commit, version, tool versions, whether the docs match the package)
