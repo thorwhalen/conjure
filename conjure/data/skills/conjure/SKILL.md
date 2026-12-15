@@ -1,0 +1,50 @@
+---
+name: conjure
+description: >-
+  Build an expert agent from a corpus with the `conjure` command: a book (PDF, EPUB, Markdown), an author's articles or a folder of papers becomes a skill that answers from the text with anchored citations, the author's positions with their hedges and conflicts, tested scripts for its formulas, its literature and the packages that implement its methods. Use on "make an expert agent from this book", "bring the author to the table", "turn these papers into a skill", "build a persona agent of X from their writing", "go deeper on the <book> agent", "add this article to the agent", and to answer from a bundle already built.
+---
+
+# conjure: corpus in, expert agent out
+
+A **bundle** is one folder: `corpus/` (the text cut into parts, extraction sidecars, the layers agents write) is the source of truth; `skills/<slug>/` (the entry skill, portable to any agent that reads Agent Skills), `AGENTS.md`, `NOTICE.md` and `dist/claude/` (a Claude Code plugin) are generated from it.
+
+## Build
+
+```bash
+conjure build book.pdf --out ~/agents/book-expert --author "A. Author" --year 2009 --rights unknown
+conjure build ./papers/ --out ~/agents/topic-expert --title "Topic X" --depth medium
+```
+
+`build` is deterministic and quick: parts, formulas, numbered blocks, references, lead gists, a search index, a working skill. It prints the **plan** of judgement work the depth asks for (`extract`, `light`, `medium`, `medium-deep` default, `deep`; add facets with `--facets +formulas,+literature,+packages`).
+
+Voice: `--voice reported` (default; the agent attributes every view to the author) or `--voice first` (first person, always with a simulation banner). Text: carried by default; `--no-text` keeps only paraphrase and short quotes.
+
+## Go deeper
+
+Either let conjure run the plan with headless Claude Code (two workers, your subscription):
+
+```bash
+conjure deepen ~/agents/book-expert                    # the bundle's target
+conjure deepen ~/agents/book-expert --depth deep --facets +formulas --dry-run   # see the plan and its estimate first
+```
+
+or run it yourself, task by task, with subagents:
+
+1. `conjure plan <bundle>` lists tasks (`id`, `facet`, range, `model`, `effort`).
+2. For each task, `conjure brief <bundle> <task-id>` prints its prompt; give it to a `conjure-worker` subagent (model from the task). Run a facet's tasks in parallel; finish one facet before the next (positions before persona, everything before exam).
+3. `conjure merge <bundle>`, then `conjure lint <bundle>`. Fix what the lint names (usually a quote that does not occur in its part, or a missing hedge), then `conjure emit <bundle>`.
+
+## Use a built agent
+
+```bash
+conjure search <bundle> "question"          # passages, claims, positions, each anchored
+conjure open-part <bundle> <source>:<n>     # one part's text
+conjure positions <bundle> "topic"          # the author's positions, both sides of each conflict
+conjure verify-quote <bundle> "exact words" # before quoting
+```
+
+In Claude Code, install the generated plugin from `<bundle>/dist/claude/`, or copy `<bundle>/skills/<slug>/` into a skills folder; in any agent, point it at `<bundle>/AGENTS.md`. `conjure serve <bundle>` serves the corpus over MCP (`pip install 'conjure[mcp]'`).
+
+## Before publishing a bundle
+
+`conjure check-release <bundle>` refuses a bundle that carries source text whose rights are not declared open. Declare them (`conjure rights <bundle> <source> public-domain`), rebuild with `--no-text`, or pass `--allow-text` to take responsibility. Publishing is the user's decision; never publish a bundle yourself.

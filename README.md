@@ -1,0 +1,56 @@
+# conjure
+
+Build expert agents from a corpus. A book, an author's articles or a set of papers become one folder that is at once an [Agent Skill](https://agentskills.io) (usable by any agent that reads skills), a corpus servable over MCP, and a Claude Code plugin.
+
+```bash
+pip install conjure
+conjure build book.pdf --out book-expert --author "A. Author" --year 2009
+conjure search book-expert "what does the author say about regularisation"
+```
+
+`build` is quick and makes no model calls: it cuts the source into parts (at its bookmarks or headings), extracts the formulas, numbered definitions, theorems and algorithms, and the references, writes a one-line gist per part, indexes everything, and emits a working skill. Every answer the built agent gives is anchored to a part: `[book §0012 p.20-21]`.
+
+## Go deeper
+
+The judgement work (synopses, anchored claims, the author's positions with their hedges and conflicts, a glossary, tested scripts for the formulas, the literature, the packages that implement the methods, an exam) is planned as tasks and done by agents:
+
+```bash
+conjure plan book-expert                                 # the tasks, their model tier, a token estimate
+conjure deepen book-expert                               # runs them with headless Claude Code, two at a time
+conjure deepen book-expert --depth deep --facets +formulas,+literature
+```
+
+Depth has presets (`extract`, `light`, `medium`, `medium-deep` by default, `deep`) and facets you add or remove. A manifest records what exists for each part, so going deeper adds the missing work and never redoes what is there. Every agent-written line is checked by `conjure lint` before it is folded in: anchors resolve, quotations are short and occur in the text they cite, every position keeps the source's own hedge, and every conflict link is returned by the other side.
+
+To drive the work from your own agent instead, install the builder skill (`conjure install-skills`) and ask Claude Code to "go deeper on the book-expert agent": it runs `conjure plan`, gives each task (`conjure brief`) to a worker subagent, then merges, lints and emits.
+
+## Use a built agent
+
+- **Claude Code:** install the plugin in `book-expert/dist/claude/`, or copy `book-expert/skills/<slug>/` into `~/.claude/skills/`.
+- **Any agent that reads skills or AGENTS.md:** point it at `book-expert/skills/<slug>/` or `book-expert/AGENTS.md`. The skill's `scripts/corpus.py` searches the corpus with the Python standard library only.
+- **MCP:** `pip install 'conjure[mcp]'`, then `conjure serve book-expert` (tools: `corpus_search`, `corpus_open_part`, `corpus_outline`, `corpus_positions`, `corpus_verify_quote`, `corpus_info`).
+
+The built agent reports the author's views in the third person by default and attributes every claim; `--voice first` makes it speak as the author, always opening with a line saying it is a simulation. When positions conflict (across works, or across authors), it presents them side by side with dates rather than averaging them.
+
+## Several sources
+
+```bash
+conjure build ./papers/ --out topic-expert --title "Topic X"     # one source per file
+conjure add topic-expert later-article.pdf --year 2021
+```
+
+Each source keeps its own anchors (`[paper-a §0003]`), and positions are linked across sources (`disagrees-with`), never merged.
+
+## Rights
+
+A bundle carries the source's text unless you build it with `--no-text`. Before you share one, run `conjure check-release book-expert`: it refuses a bundle that carries text whose rights are not declared open, and says how to proceed (`conjure rights book-expert <source> public-domain`, a rebuild with `--no-text`, or `--allow-text` to take responsibility). It also holds a bundle built with `--voice first` until you record the author's consent (`conjure consent book-expert given`). Whether you may share a bundle built from someone else's book is your call; conjure does not strip text silently.
+
+## Design
+
+The design and the research behind it, with references: [docs/design.md](docs/design.md) and [docs/research/](docs/research/). In short:
+
+- `corpus/` is the source of truth; the skill, `AGENTS.md`, `NOTICE.md`, the search index and `dist/claude/` are generated from it and rewritten by every `conjure emit`.
+- Code does what code can check (reading, extraction, indexing, planning, linting, emitting); agents do the judgement work through instruction files shipped in `conjure/data/facets/`, one per facet.
+- Seams: `reader=` (how a source becomes parts; default `dn`), `executor=` (who runs a batch of tasks; default headless Claude Code), `targets=` (which adapters to write).
+
+Formats PDF, EPUB, Markdown, HTML and Office files are read through [`dn`](https://github.com/thorwhalen/dn); scanned PDFs need its OCR extra (`pip install 'conjure[ocr]'`). The `ocr` and `ebook` extras pull in AGPL-3.0 libraries (PyMuPDF, EbookLib); the core does not.

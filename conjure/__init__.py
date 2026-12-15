@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+"""Build expert agents from a corpus.
+
+``conjure`` turns a book, an author's articles or a set of papers into a
+**bundle**: a folder that is an Agent Skill (portable across agents), a corpus
+servable over MCP, and, through a generated adapter, a Claude Code plugin.
+
+>>> from conjure import build, search  # doctest: +SKIP
+>>> build('book.pdf', out='book-expert', author='A. Author', year='2009')  # doctest: +SKIP
+>>> search('book-expert', 'what is a convex set')  # doctest: +SKIP
+
+The deterministic half (reading, extracting, indexing, emitting) runs in code; the
+judgement half (synopses, claims, positions, scripts, literature, the exam) is
+planned as tasks (``plan``) and done by agents (``deepen``, or the shipped
+``conjure`` skill), then checked by ``lint`` before ``emit`` folds it in.
+
+Imports are light: the line formats in :mod:`conjure.anchors` and the runtime in
+:mod:`conjure.runtime` use the standard library only.
+"""
+
+from conjure.tools import (  # noqa: F401
+    add,
+    brief,
+    build,
+    check_release,
+    deepen,
+    emit,
+    info,
+    lint,
+    merge,
+    open_part,
+    outline,
+    plan,
+    positions,
+    rights,
+    search,
+    status,
+    verify_quote,
+)
