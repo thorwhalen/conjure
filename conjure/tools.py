@@ -681,14 +681,17 @@ def split_chapters(
         outline_from: A PDF with the same pages whose bookmarks to use, for an
             OCR copy that lost them.
         chapters: A chapter table (``chapters.jsonl``) whose rows give
-            ``pages``: cut there instead of at bookmarks (for a PDF with none).
+            ``pages`` (the book's page labels, as anchors cite them): cut there
+            instead of at bookmarks (for a PDF with none).
         source: The rows of ``chapters`` to use (their ``source`` id).
     """
     src = Path(pdf)
     dest = Path(out) if out else src.with_name(f"{src.stem}-chapters")
     ranges = None
     if chapters:
-        ranges = _split.ranges_from_table(read_jsonl(Path(chapters)), source=source)
+        ranges = _split.ranges_from_table(
+            read_jsonl(Path(chapters)), source=source, labels=_split.page_labels(src)
+        )
     m = _split.split_pdf(
         src,
         dest,

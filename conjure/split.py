@@ -89,37 +89,38 @@ def chapter_ranges(pdf, *, level: int = 0, outline_from=None) -> list:
     return ranges
 
 
-def ranges_from_table(rows, *, source: str = "", n_pages: int = 0) -> list:
+def ranges_from_table(rows, *, source: str = "", labels: Optional[list] = None) -> list:
     """Page ranges from chapter-table rows (``chapters.jsonl``) that give ``pages``.
 
     Keeps the rows of ``source`` (all rows if empty) whose ``pages`` read
-    ``"first-last"`` (physical, 1-based) or a single page, in order; ranges
-    beyond ``n_pages`` (when given) are clipped. Neighbouring ranges may share a
-    page, where one chapter ends and the next begins on it.
+    ``"first-last"`` or a single page, in order. Pages are the book's page labels
+    (``"vii-xi"``, ``"143-162"``), as anchors cite them: give the PDF's
+    ``labels`` (:func:`page_labels`) to turn them into physical pages. Without
+    ``labels``, or for a number the labels lack, a number is a physical page.
+    Neighbouring ranges may share a page, where one chapter ends and the next
+    begins on it.
 
     >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
     [{'title': 'One', 'first': 3, 'last': 9, 'id': None}]
+    >>> [(r["first"], r["last"]) for r in ranges_from_table([{"title": "Preface", "pages": "ii-iii"}, {"title": "One", "pages": "1-2"}], labels=["Cover", "i", "ii", "iii", "1", "2"])]
+    [(3, 4), (5, 6)]
     """
     out = []
+    cursor = 0  # physical index where the search for the next label starts
     for row in rows:
         if source and row.get("source") != source:
             continue
         pages = str(row.get("pages") or "").replace("–", "-").strip()
         if not pages:
             continue
-        first, _, last = pages.partition("-")
-        try:
-            first, last = int(first), int(last or first)
-        except ValueError as e:
-            raise ConjureError(
-                f"Row {row.get('title')!r}: pages {pages!r} are not 'first-last'."
-            ) from e
-        if n_pages:
-            last = min(last, n_pages)
+        a, _, b = pages.partition("-")
+        first = _physical(a, labels, cursor, row)
+        last = _physical(b or a, labels, first - 1, row)
+        cursor = first - 1
         if first <= last:
             out.append(
                 {
-                    "title": row.get("title") or f"pages {first}-{last}",
+                    "title": row.get("title") or f"pages {pages}",
                     "first": first,
                     "last": last,
                     "id": row.get("id") or _row_id(row),
@@ -130,6 +131,30 @@ def ranges_from_table(rows, *, source: str = "", n_pages: int = 0) -> list:
             f"No rows with pages{' for source ' + source if source else ''}."
         )
     return out
+
+
+def _physical(label: str, labels: Optional[list], start: int, row: dict) -> int:
+    """The 1-based physical page of ``label``, searched from ``start`` onwards, then from the top."""
+    label = label.strip()
+    if labels:
+        wanted = label.lower()
+        for i in list(range(start, len(labels))) + list(range(0, start)):
+            if str(labels[i]).lower() == wanted:
+                return i + 1
+    if label.isdigit():
+        return int(label)
+    raise ConjureError(
+        f"Row {row.get('title')!r}: page {label!r} is not a page label of the PDF"
+        + ("" if labels else " (pass the PDF's labels)")
+        + "."
+    )
+
+
+def page_labels(pdf) -> list:
+    """The page labels of a PDF, one string per physical page (physical numbers if none)."""
+    from pypdf import PdfReader
+
+    return _labels(PdfReader(str(pdf)))
 
 
 def _uncovered(files: list, n_pages: int) -> list:
