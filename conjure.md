@@ -1,4 +1,4 @@
-> built 2026-12-16 15:26 UTC from 1d5fa9b (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-16 16:00 UTC from a5ef54c (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -1998,7 +1998,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 15:26 UTC** from commit 1d5fa9b on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-16 16:00 UTC** from commit a5ef54c on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2007,7 +2007,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 1d5fa9bfe38d9b1101ad8179cde8bce845082793 |
+| Commit              | a5ef54cbb1bde583c7e80b2ee4dcd65e91ddb4b7 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2018,9 +2018,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 49832188449                                                                   |
+| Run          | 49839719536                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 1d5fa9bfe38d9b1101ad8179cde8bce845082793 (in the history of the built commit) |
+| Event commit | a5ef54cbb1bde583c7e80b2ee4dcd65e91ddb4b7 (in the history of the built commit) |
 
 ## Tools
 
@@ -2051,7 +2051,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout 1d5fa9bfe38d9b1101ad8179cde8bce845082793
+git checkout a5ef54cbb1bde583c7e80b2ee4dcd65e91ddb4b7
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
