@@ -262,3 +262,20 @@ def test_every_text_file_access_names_its_encoding():
                 raise AssertionError(
                     f"{module.name}:{n}: name the encoding: {line.strip()}"
                 )
+
+
+def test_build_names_its_first_source_apart_from_the_agent(tmp_path):
+    out = tmp_path / "expert"
+    built = build(
+        str(BOOK),
+        out=str(out),
+        title="Convex Expert",
+        source_id="convex-ch01",
+        source_title="Convex Notes, chapter 1",
+    )
+    assert built["sources"] == ["convex-ch01"]
+    from conjure.base import Bundle
+
+    manifest = Bundle(out).load()
+    assert manifest["title"] == "Convex Expert"
+    assert manifest["sources"]["convex-ch01"]["title"] == "Convex Notes, chapter 1"

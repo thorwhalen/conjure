@@ -109,6 +109,8 @@ def build(
     no_text: bool = False,
     reader: Optional[Callable] = None,
     targets: str = ",".join(_emit.DFLT_TARGETS),
+    source_id: str = "",
+    source_title: str = "",
 ) -> dict:
     """Build an expert agent from a book, an author's articles, or a folder of papers.
 
@@ -132,6 +134,10 @@ def build(
         no_text: Carry no source text in the bundle (paraphrase and short quotes only).
         reader: A callable ``path -> [dn.Section]`` replacing the default reader.
         targets: Adapters to emit, comma-separated (``agents``, ``claude``).
+        source_id: The id of the single source (default: from its title or file
+            name); with ``source_title``, lets the agent's title differ from the
+            first source's, as when an expert is built source by source.
+        source_title: The source's title, when it is not the agent's.
     """
     reader = resolve(reader)
     files = expand_sources(sources)
@@ -160,7 +166,8 @@ def build(
             bundle,
             manifest,
             f,
-            title=title if len(files) == 1 else "",
+            title=source_title or (title if len(files) == 1 else ""),
+            source_id=source_id if len(files) == 1 else "",
             authors=author,
             year=year,
             edition=edition,
