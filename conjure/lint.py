@@ -142,7 +142,8 @@ def lint(bundle: Bundle, manifest: dict) -> dict:
             AUTHOR_FILE, anchors_in(text), home=_single(manifest), known=known
         )
     for n, item in enumerate(read_jsonl(bundle.root / EXAM_DIR / EXAM_FILE), 1):
-        if not item.get("anchors"):
+        # a boundary item's right answer is "the corpus is silent": nothing to anchor
+        if item.get("type") != "boundary" and not item.get("anchors"):
             problems.append(f"exam item {n}: answer has no anchors")
     return {"ok": not problems, "problems": problems, "checked": counts}
 
