@@ -290,3 +290,23 @@ def test_build_names_its_first_source_apart_from_the_agent(tmp_path):
     add(str(out), str(BOOK), source_id="convex-again", author="B. Two")
     agents = (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "The sources have different authors" in agents
+
+
+def test_references_of_a_chapter_with_its_own_unnumbered_bibliography():
+    from conjure.extract import references
+
+    chapter = "\n".join(
+        [
+            "# 2 Methods",
+            "Body text citing Doe and Roe (2020).",
+            "<!-- page 40 -->",
+            "References",
+            "Doe J, Roe K (2020) Cross-domain diagnostics under variable",
+            "conditions. J Vib Control 27:854-864. https://doi.",
+            "org/10.1177/1077546320933793",
+            "Poe A (2019) Permutation entropy. In: Proc. Conf. IEEE pp 1-6",
+        ]
+    )
+    refs = references(chapter, title="2 Methods")
+    assert [r["text"][:6] for r in refs] == ["Doe J,", "Poe A "]
+    assert refs[0]["doi"] == "10.1177/1077546320933793"
