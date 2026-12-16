@@ -26,23 +26,28 @@ depth asks for, then `merge`, `lint` and `emit` fold it in.
 
 ### Functions
 
-| [`add`](#conjure.tools.add)(bundle, source, \*[, title, author, ...])      | Add a source (a book, an article, a folder of them) to an existing bundle, then emit.                                     |
-|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
-| [`brief`](#conjure.tools.brief)(bundle, task_id)                             | The prompt for one task of the plan: what an agent (or `deepen`'s executor) is told.                                      |
-| [`build`](#conjure.tools.build)(sources, \*[, out, title, author, ...])      | Build an expert agent from a book, an author's articles, or a folder of papers.                                           |
-| [`check_release`](#conjure.tools.check_release)(bundle, \*[, allow_text, ...])       | Whether the bundle may be published (see [`conjure.rights`](conjure.rights.html.md#conjure.rights)). |
-| [`consent`](#conjure.tools.consent)(bundle, value)                             | Record the author's consent to a first-person agent: `given` or `deceased`.                                               |
-| [`deepen`](#conjure.tools.deepen)(bundle, \*[, depth, facets, executor, ...]) | Do the planned judgement work, then merge, lint and emit: "go deeper".                                                    |
-| [`emit`](#conjure.tools.emit)(bundle, \*[, targets])                        | Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.                                              |
-| [`install_skills`](#conjure.tools.install_skills)(\*[, target])                       | Link the `conjure` skill and the `conjure-worker` subagent into Claude Code.                                              |
-| [`lint`](#conjure.tools.lint)(bundle)                                       | Check every agent-written layer against the text: anchors, quotes, positions, links.                                      |
-| [`merge`](#conjure.tools.merge)(bundle, \*[, by])                            | Fold the part files agents wrote into the bundle's layers and record them.                                                |
-| [`plan`](#conjure.tools.plan)(bundle, \*[, depth, facets])                  | The tasks that take the bundle to its target depth (or to `depth`/`facets`), with a cost estimate.                        |
-| [`resolve`](#conjure.tools.resolve)(obj)                                       | A callable from itself or from a `"module:attribute"` string (how the CLI names a seam).                                  |
-| [`rights`](#conjure.tools.rights)(bundle, source, value)                      | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                                                        |
-| [`serve`](#conjure.tools.serve)(bundle)                                      | Serve a built agent's corpus as an MCP server over stdio (needs `conjure[mcp]`).                                          |
-| [`status`](#conjure.tools.status)(bundle)                                     | What the bundle holds: sources, parts, depth target, coverage, and the work left.                                         |
-| [`task_prompt`](#conjure.tools.task_prompt)(b, task)                               | The brief for `task`: who, where, what to read, what to write, and the rules.                                             |
+| [`add`](#conjure.tools.add)(bundle, source, \*[, title, author, ...])      | Add a source (a book, an article, a folder of them) to an existing bundle, then emit.                                                                    |
+|-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`brief`](#conjure.tools.brief)(bundle, task_id)                             | The prompt for one task of the plan: what an agent (or `deepen`'s executor) is told.                                                                     |
+| [`build`](#conjure.tools.build)(sources, \*[, out, title, author, ...])      | Build an expert agent from a book, an author's articles, or a folder of papers.                                                                          |
+| [`check_partition`](#conjure.tools.check_partition)(shelf)                             | Re-validate a plan after a person edited it; `ready` once every expert is accepted.                                                                      |
+| [`check_release`](#conjure.tools.check_release)(bundle, \*[, allow_text, ...])       | Whether the bundle may be published (see [`conjure.rights`](conjure.rights.html.md#conjure.rights)).                                |
+| [`consent`](#conjure.tools.consent)(bundle, value)                             | Record the author's consent to a first-person agent: `given` or `deceased`.                                                                              |
+| [`deepen`](#conjure.tools.deepen)(bundle, \*[, depth, facets, executor, ...]) | Do the planned judgement work, then merge, lint and emit: "go deeper".                                                                                   |
+| [`emit`](#conjure.tools.emit)(bundle, \*[, targets])                        | Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.                                                                             |
+| [`install_skills`](#conjure.tools.install_skills)(\*[, target])                       | Link the `conjure` skill and the `conjure-worker` subagent into Claude Code.                                                                             |
+| [`label_chapters`](#conjure.tools.label_chapters)(shelf, \*[, second, executor, ...]) | Have an agent induce the label set and label every chapter (`labels.jsonl`).                                                                             |
+| [`lint`](#conjure.tools.lint)(bundle)                                       | Check every agent-written layer against the text: anchors, quotes, positions, links.                                                                     |
+| [`merge`](#conjure.tools.merge)(bundle, \*[, by])                            | Fold the part files agents wrote into the bundle's layers and record them.                                                                               |
+| [`name_experts`](#conjure.tools.name_experts)(shelf, \*[, executor, model, ...])    | Have an agent name and scope each proposed expert (in `experts.json`) and record merge, split and move proposals; accepting stays the person's decision. |
+| [`partition`](#conjure.tools.partition)(shelf, \*[, k, min_chapters, ...])       | Propose a set of experts from a shelf of chapter notes; writes `plan.json`.                                                                              |
+| [`partition_prompt`](#conjure.tools.partition_prompt)(shelf, step, \*[, out])           | The brief for one agent step over a shelf: what to read, what to write, the rules.                                                                       |
+| [`plan`](#conjure.tools.plan)(bundle, \*[, depth, facets])                  | The tasks that take the bundle to its target depth (or to `depth`/`facets`), with a cost estimate.                                                       |
+| [`resolve`](#conjure.tools.resolve)(obj)                                       | A callable from itself or from a `"module:attribute"` string (how the CLI names a seam).                                                                 |
+| [`rights`](#conjure.tools.rights)(bundle, source, value)                      | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                                                                                       |
+| [`serve`](#conjure.tools.serve)(bundle)                                      | Serve a built agent's corpus as an MCP server over stdio (needs `conjure[mcp]`).                                                                         |
+| [`status`](#conjure.tools.status)(bundle)                                     | What the bundle holds: sources, parts, depth target, coverage, and the work left.                                                                        |
+| [`task_prompt`](#conjure.tools.task_prompt)(b, task)                               | The brief for `task`: who, where, what to read, what to write, and the rules.                                                                            |
 
 ### conjure.tools.QUERY_VERBS *= [<function search>, <function open_part>, <function outline>, <function positions>, <function verify_quote>, <function info>]*
 
@@ -86,6 +91,13 @@ working skill, and returns the plan of the judgement work the depth asks for.
   * **no_text** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Carry no source text in the bundle (paraphrase and short quotes only).
   * **reader** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – A callable `path -> [dn.Section]` replacing the default reader.
   * **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Adapters to emit, comma-separated (`agents`, `claude`).
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.check_partition(shelf)
+
+Re-validate a plan after a person edited it; `ready` once every expert is accepted.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -143,6 +155,20 @@ Link the `conjure` skill and the `conjure-worker` subagent into Claude Code.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### conjure.tools.label_chapters(shelf, `*`, second=False, executor=None, model='', dry_run=False)
+
+Have an agent induce the label set and label every chapter (`labels.jsonl`).
+
+* **Parameters:**
+  * **second** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Write an independent second run (`labels-2.jsonl`), which
+    `partition` compares with the first to measure stability; use
+    another model for it.
+  * **executor** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – As for `deepen`; default headless Claude Code.
+  * **model** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Model tier for the agent (default sonnet).
+  * **dry_run** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Return the agent’s brief only.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### conjure.tools.lint(bundle)
 
 Check every agent-written layer against the text: anchors, quotes, positions, links.
@@ -156,6 +182,40 @@ Fold the part files agents wrote into the bundle’s layers and record them.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.name_experts(shelf, `*`, executor=None, model='', dry_run=False)
+
+Have an agent name and scope each proposed expert (in `experts.json`) and record
+merge, split and move proposals; accepting stays the person’s decision.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.partition(shelf, `*`, k=0, min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0)
+
+Propose a set of experts from a shelf of chapter notes; writes `plan.json`.
+
+A shelf is a folder with `chapters.jsonl` (one row per chapter of several
+books) and, once labelled, `labels.jsonl`. Labels are grouped into experts
+(not one per book); the per-book and per-author cuts are scored as
+baselines. Decisions in `experts.json` are kept. See
+[`conjure.partitioning`](conjure.partitioning.html.md#module-conjure.partitioning); the knobs are [`conjure.partitioning.Params`](conjure.partitioning.html.md#conjure.partitioning.Params).
+
+* **Parameters:**
+  * **k** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The number of experts (0: the largest feasible number).
+  * **min_chapters** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Chapters an expert needs to be feasible.
+  * **max_experts** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Largest number of experts tried.
+  * **max_memberships** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Experts one chapter may belong to.
+  * **min_label_support** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Labels on fewer chapters are left out of grouping.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.partition_prompt(shelf, step, `*`, out='')
+
+The brief for one agent step over a shelf: what to read, what to write, the rules.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### conjure.tools.plan(bundle, `*`, depth='', facets='')
 

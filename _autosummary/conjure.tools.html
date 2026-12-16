@@ -77,6 +77,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="conjure.lint.html">conjure.lint</a></li>
 <li class="toctree-l3"><a class="reference internal" href="conjure.mcp.html">conjure.mcp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="conjure.merge.html">conjure.merge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.partitioning.html">conjure.partitioning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="conjure.rights.html">conjure.rights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="conjure.runtime.html">conjure.runtime</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">conjure.tools</a></li>
@@ -101,13 +102,18 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#conjure.tools.add"><code class="docutils literal notranslate"><span class="pre">add()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.brief"><code class="docutils literal notranslate"><span class="pre">brief()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.build"><code class="docutils literal notranslate"><span class="pre">build()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.check_partition"><code class="docutils literal notranslate"><span class="pre">check_partition()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.check_release"><code class="docutils literal notranslate"><span class="pre">check_release()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.consent"><code class="docutils literal notranslate"><span class="pre">consent()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.deepen"><code class="docutils literal notranslate"><span class="pre">deepen()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.emit"><code class="docutils literal notranslate"><span class="pre">emit()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.install_skills"><code class="docutils literal notranslate"><span class="pre">install_skills()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.label_chapters"><code class="docutils literal notranslate"><span class="pre">label_chapters()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.lint"><code class="docutils literal notranslate"><span class="pre">lint()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.merge"><code class="docutils literal notranslate"><span class="pre">merge()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.name_experts"><code class="docutils literal notranslate"><span class="pre">name_experts()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.partition"><code class="docutils literal notranslate"><span class="pre">partition()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.partition_prompt"><code class="docutils literal notranslate"><span class="pre">partition_prompt()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.plan"><code class="docutils literal notranslate"><span class="pre">plan()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.resolve"><code class="docutils literal notranslate"><span class="pre">resolve()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.rights"><code class="docutils literal notranslate"><span class="pre">rights()</span></code></a></li>
@@ -191,20 +197,26 @@ depth asks for, then <code class="docutils literal notranslate"><span class="pre
 <tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.build" title="conjure.tools.build"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build</span></code></a>(sources, *[, out, title, author, ...])</p></td>
 <td><p>Build an expert agent from a book, an author's articles, or a folder of papers.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.check_release" title="conjure.tools.check_release"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_release</span></code></a>(bundle, *[, allow_text, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.check_partition" title="conjure.tools.check_partition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_partition</span></code></a>(shelf)</p></td>
+<td><p>Re-validate a plan after a person edited it; <code class="docutils literal notranslate"><span class="pre">ready</span></code> once every expert is accepted.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.check_release" title="conjure.tools.check_release"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_release</span></code></a>(bundle, *[, allow_text, ...])</p></td>
 <td><p>Whether the bundle may be published (see <a class="reference internal" href="conjure.rights.html#conjure.rights" title="conjure.rights"><code class="xref py py-mod docutils literal notranslate"><span class="pre">conjure.rights</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.consent" title="conjure.tools.consent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">consent</span></code></a>(bundle, value)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.consent" title="conjure.tools.consent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">consent</span></code></a>(bundle, value)</p></td>
 <td><p>Record the author's consent to a first-person agent: <code class="docutils literal notranslate"><span class="pre">given</span></code> or <code class="docutils literal notranslate"><span class="pre">deceased</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.deepen" title="conjure.tools.deepen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">deepen</span></code></a>(bundle, *[, depth, facets, executor, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.deepen" title="conjure.tools.deepen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">deepen</span></code></a>(bundle, *[, depth, facets, executor, ...])</p></td>
 <td><p>Do the planned judgement work, then merge, lint and emit: &quot;go deeper&quot;.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.emit" title="conjure.tools.emit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">emit</span></code></a>(bundle, *[, targets])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.emit" title="conjure.tools.emit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">emit</span></code></a>(bundle, *[, targets])</p></td>
 <td><p>Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.install_skills" title="conjure.tools.install_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">install_skills</span></code></a>(*[, target])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.install_skills" title="conjure.tools.install_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">install_skills</span></code></a>(*[, target])</p></td>
 <td><p>Link the <code class="code docutils literal notranslate"><span class="pre">conjure</span></code> skill and the <code class="code docutils literal notranslate"><span class="pre">conjure-worker</span></code> subagent into Claude Code.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.label_chapters" title="conjure.tools.label_chapters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">label_chapters</span></code></a>(shelf, *[, second, executor, ...])</p></td>
+<td><p>Have an agent induce the label set and label every chapter (<code class="docutils literal notranslate"><span class="pre">labels.jsonl</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.lint" title="conjure.tools.lint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lint</span></code></a>(bundle)</p></td>
 <td><p>Check every agent-written layer against the text: anchors, quotes, positions, links.</p></td>
@@ -212,22 +224,31 @@ depth asks for, then <code class="docutils literal notranslate"><span class="pre
 <tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.merge" title="conjure.tools.merge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge</span></code></a>(bundle, *[, by])</p></td>
 <td><p>Fold the part files agents wrote into the bundle's layers and record them.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.plan" title="conjure.tools.plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan</span></code></a>(bundle, *[, depth, facets])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.name_experts" title="conjure.tools.name_experts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">name_experts</span></code></a>(shelf, *[, executor, model, ...])</p></td>
+<td><p>Have an agent name and scope each proposed expert (in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>) and record merge, split and move proposals; accepting stays the person's decision.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.partition" title="conjure.tools.partition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partition</span></code></a>(shelf, *[, k, min_chapters, ...])</p></td>
+<td><p>Propose a set of experts from a shelf of chapter notes; writes <code class="docutils literal notranslate"><span class="pre">plan.json</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.partition_prompt" title="conjure.tools.partition_prompt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partition_prompt</span></code></a>(shelf, step, *[, out])</p></td>
+<td><p>The brief for one agent step over a shelf: what to read, what to write, the rules.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.plan" title="conjure.tools.plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan</span></code></a>(bundle, *[, depth, facets])</p></td>
 <td><p>The tasks that take the bundle to its target depth (or to <code class="docutils literal notranslate"><span class="pre">depth</span></code>/<code class="docutils literal notranslate"><span class="pre">facets</span></code>), with a cost estimate.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.resolve" title="conjure.tools.resolve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve</span></code></a>(obj)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.resolve" title="conjure.tools.resolve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve</span></code></a>(obj)</p></td>
 <td><p>A callable from itself or from a <code class="docutils literal notranslate"><span class="pre">&quot;module:attribute&quot;</span></code> string (how the CLI names a seam).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.rights" title="conjure.tools.rights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rights</span></code></a>(bundle, source, value)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.rights" title="conjure.tools.rights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rights</span></code></a>(bundle, source, value)</p></td>
 <td><p>Declare a source's rights (<code class="docutils literal notranslate"><span class="pre">public-domain</span></code>, <code class="docutils literal notranslate"><span class="pre">cc-by</span></code>, <code class="docutils literal notranslate"><span class="pre">own-work</span></code>, .</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.serve" title="conjure.tools.serve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serve</span></code></a>(bundle)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.serve" title="conjure.tools.serve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serve</span></code></a>(bundle)</p></td>
 <td><p>Serve a built agent's corpus as an MCP server over stdio (needs <code class="docutils literal notranslate"><span class="pre">conjure[mcp]</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.status" title="conjure.tools.status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">status</span></code></a>(bundle)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.status" title="conjure.tools.status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">status</span></code></a>(bundle)</p></td>
 <td><p>What the bundle holds: sources, parts, depth target, coverage, and the work left.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.task_prompt" title="conjure.tools.task_prompt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">task_prompt</span></code></a>(b, task)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.task_prompt" title="conjure.tools.task_prompt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">task_prompt</span></code></a>(b, task)</p></td>
 <td><p>The brief for <code class="docutils literal notranslate"><span class="pre">task</span></code>: who, where, what to read, what to write, and the rules.</p></td>
 </tr>
 </tbody>
@@ -290,6 +311,17 @@ working skill, and returns the plan of the judgement work the depth asks for.</p
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.check_partition">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">check_partition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#check_partition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.check_partition" title="Link to this definition">#</a></dt>
+<dd><p>Re-validate a plan after a person edited it; <code class="docutils literal notranslate"><span class="pre">ready</span></code> once every expert is accepted.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -369,6 +401,27 @@ public APIs run on one).</p></li>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.label_chapters">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">label_chapters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">second</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">executor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#label_chapters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.label_chapters" title="Link to this definition">#</a></dt>
+<dd><p>Have an agent induce the label set and label every chapter (<code class="docutils literal notranslate"><span class="pre">labels.jsonl</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>second</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Write an independent second run (<code class="docutils literal notranslate"><span class="pre">labels-2.jsonl</span></code>), which
+<code class="docutils literal notranslate"><span class="pre">partition</span></code> compares with the first to measure stability; use
+another model for it.</p></li>
+<li><p><strong>executor</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>]</span>) – As for <code class="docutils literal notranslate"><span class="pre">deepen</span></code>; default headless Claude Code.</p></li>
+<li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Model tier for the agent (default sonnet).</p></li>
+<li><p><strong>dry_run</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Return the agent’s brief only.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="conjure.tools.lint">
 <span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">lint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#lint"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.lint" title="Link to this definition">#</a></dt>
 <dd><p>Check every agent-written layer against the text: anchors, quotes, positions, links.</p>
@@ -386,6 +439,54 @@ public APIs run on one).</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.name_experts">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">name_experts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">executor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#name_experts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.name_experts" title="Link to this definition">#</a></dt>
+<dd><p>Have an agent name and scope each proposed expert (in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>) and record
+merge, split and move proposals; accepting stays the person’s decision.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.partition">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">partition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_chapters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">6</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_experts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_experts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">12</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_memberships</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_label_support</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">foundations_span</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">near_duplicate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resamples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#partition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.partition" title="Link to this definition">#</a></dt>
+<dd><p>Propose a set of experts from a shelf of chapter notes; writes <code class="docutils literal notranslate"><span class="pre">plan.json</span></code>.</p>
+<p>A shelf is a folder with <code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code> (one row per chapter of several
+books) and, once labelled, <code class="docutils literal notranslate"><span class="pre">labels.jsonl</span></code>. Labels are grouped into experts
+(not one per book); the per-book and per-author cuts are scored as
+baselines. Decisions in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code> are kept. See
+<a class="reference internal" href="conjure.partitioning.html#module-conjure.partitioning" title="conjure.partitioning"><code class="xref py py-mod docutils literal notranslate"><span class="pre">conjure.partitioning</span></code></a>; the knobs are <a class="reference internal" href="conjure.partitioning.html#conjure.partitioning.Params" title="conjure.partitioning.Params"><code class="xref py py-class docutils literal notranslate"><span class="pre">conjure.partitioning.Params</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – The number of experts (0: the largest feasible number).</p></li>
+<li><p><strong>min_chapters</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Chapters an expert needs to be feasible.</p></li>
+<li><p><strong>max_experts</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Largest number of experts tried.</p></li>
+<li><p><strong>max_memberships</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Experts one chapter may belong to.</p></li>
+<li><p><strong>min_label_support</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Labels on fewer chapters are left out of grouping.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.partition_prompt">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">partition_prompt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#partition_prompt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.partition_prompt" title="Link to this definition">#</a></dt>
+<dd><p>The brief for one agent step over a shelf: what to read, what to write, the rules.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>

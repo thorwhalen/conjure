@@ -1,0 +1,44 @@
+conjure.partitioning
+====================
+
+.. automodule:: conjure.partitioning
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      agglomerate
+      assign
+      baseline
+      chapter_id
+      chapters_of
+      check
+      choose_k
+      co_membership_agreement
+      cut
+      dendrogram
+      expert_id
+      foundations
+      jaccard
+      label_report
+      label_similarity
+      labelled
+      metrics
+      normalise_label
+      propose
+      read_chapters
+      read_decisions
+      read_labels
+      read_plan
+      stability
+      supported
+      sweep
+      write_decisions
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Params
+   

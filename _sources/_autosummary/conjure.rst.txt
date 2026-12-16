@@ -21,6 +21,7 @@
    lint
    mcp
    merge
+   partitioning
    rights
    runtime
    tools

@@ -1,4 +1,4 @@
-> built 2026-12-16 09:52 UTC from a53d311 (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-16 14:58 UTC from d8af24e (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -44,6 +44,19 @@ conjure add topic-expert later-article.pdf --year 2021
 ```
 
 Each source keeps its own anchors (`[paper-a §0003]`), and positions are linked across sources (`disagrees-with`), never merged.
+
+## Several books: experts by subject, not by book
+
+When a corpus holds several books on overlapping subjects, one expert per book gives near-duplicates. The partition step proposes experts from the chapters’ subjects instead, in a **shelf** folder holding `chapters.jsonl` (one row per chapter: `source`, `chapter`, `title`, `synopsis`, and optionally `author`, `kind`, `sections` and draft `themes`):
+
+```bash
+conjure label-chapters ./shelf             # an agent induces the labels and labels every chapter
+conjure partition ./shelf                  # code groups the labels into experts: plan.json
+conjure name-experts ./shelf               # an agent names and scopes each expert in experts.json, proposes merges and splits
+conjure check-partition ./shelf            # after you edit experts.json and accept each expert
+```
+
+A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`, which the code never overwrites. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md]().
 
 ## Rights
 
@@ -106,6 +119,7 @@ Imports are light: the line formats in [`conjure.anchors`](_autosummary/conjure.
 | [`lint`](_autosummary/conjure.lint.html.md#conjure.lint)(bundle)                    | Check every agent-written layer against the text: anchors, quotes, positions, links.      |
 | [`mcp`](_autosummary/conjure.mcp.html.md#module-conjure.mcp)                       | A built agent's corpus as an MCP server (`conjure serve <bundle>`; needs `conjure[mcp]`). |
 | [`merge`](_autosummary/conjure.merge.html.md#conjure.merge)(bundle, \*[, by])        | Fold the part files agents wrote into the bundle's layers and record them.                |
+| [`partitioning`](_autosummary/conjure.partitioning.html.md#module-conjure.partitioning)     | Propose a set of experts from the chapter notes of several books: the partition step.     |
 | [`rights`](_autosummary/conjure.rights.html.md#conjure.rights)(bundle, source, value) | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                        |
 | [`runtime`](_autosummary/conjure.runtime.html.md#module-conjure.runtime)               | The built agent's corpus tools: search, open, outline, positions, quote check.            |
 | [`tools`](_autosummary/conjure.tools.html.md#module-conjure.tools)                   | The verbs of `conjure`: the single list every surface is built from.                      |
@@ -693,7 +707,9 @@ Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
 Who does the judgement work of a plan: the `executor=` seam of `conjure deepen`.
 
 An executor takes a **batch** of briefs (`[{"task": task, "prompt": text}]`, all
-of one facet) and the bundle, and returns one result per brief
+of one facet or step) and `bundle`, any object whose `root` is the folder the
+agents work in (a [`Bundle`](_autosummary/conjure.base.html.md#conjure.base.Bundle), or a shelf for the partition
+steps; an executor must use nothing else of it), and returns one result per brief
 (`{"task": id, "returncode": int, "reply": text}`). Its job is to make the part
 files each brief names exist in the bundle; `deepen` then merges, lints and
 emits. Taking a whole batch lets an executor submit it at once (a batch API, a
@@ -976,6 +992,358 @@ Fold the part files agents wrote into the bundle’s layers and record them.
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
+# _autosummary/conjure.partitioning.html.md
+
+# conjure.partitioning
+
+Propose a set of experts from the chapter notes of several books: the partition step.
+
+When a corpus holds several books on overlapping subjects, one expert per book
+gives near-duplicate experts. This step proposes experts from \*\*chapter-level
+multi-label themes\*\* instead, and always computes the per-book and per-author cuts
+as baselines. The method and its evidence are in
+`docs/research/r7-partition-synthesis.md`.
+
+Everything lives in a **shelf** folder, before any expert exists:
+
+- `chapters.jsonl`: one row per chapter (`CHAPTER_FIELDS`), written by
+  whatever took the chapter notes; draft `themes` are optional, primary first.
+- `labels.jsonl` (and `labels-2.jsonl` for a second, independent run): one row
+  per chapter, `{"id", "labels": [primary, secondary...], "evidence": {...}}`,
+  written by an agent (`conjure label-chapters`).
+- `plan.json`: computed, rewritten by every run: the proposed experts, the
+  sweep over their number, the label report and the baselines.
+- `experts.json`: decided, never written by the code: each expert’s name,
+  scope, examples, any chapter moves and its status (`conjure name-experts`,
+  then the person), plus the review proposals. [`read_plan()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.read_plan) lays it over
+  `plan.json`, keyed by stable expert ids ([`expert_id()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.expert_id)).
+
+This module is the deterministic half: it groups **labels** (not chapters) by
+average-link agglomeration on the Jaccard overlap of their chapter sets, sweeps
+the number of experts under constraints (the largest feasible number wins),
+reports stability under bootstrap resampling, gives each chapter one home and
+references elsewhere, and checks the plan as decided. Standard library only.
+The agent steps are verbs in [`conjure.tools`](_autosummary/conjure.tools.html.md#module-conjure.tools).
+
+### Functions
+
+| [`agglomerate`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.agglomerate)(labels, similarity)                   | Average-link agglomeration of `labels`; returns the merges in order.                                            |
+|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| [`assign`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.assign)(groups, labels, \*, max_memberships)       | Experts from label groups: each chapter's home is the group of its primary label.                               |
+| [`baseline`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.baseline)(chapters, labels, key)                   | The metrics of one expert per value of `key` (`source` or `author`).                                            |
+| [`chapter_id`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.chapter_id)(row)                                   | The id of a chapter row: `<source>:<chapter>`.                                                                  |
+| [`chapters_of`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.chapters_of)(labels)                               | `{label: set of chapter ids}`, inverted from `{chapter id: [labels]}`.                                          |
+| [`check`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.check)(shelf)                                      | Re-validate the plan as it now stands: what blocks building the experts.                                        |
+| [`choose_k`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.choose_k)(rows)                                    | The largest feasible k: the most specific experts that still cover every chapter and each have enough material. |
+| [`co_membership_agreement`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.co_membership_agreement)(a, b)                     | How often two labellings agree on whether a pair of chapters shares a label.                                    |
+| [`cut`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.cut)(labels, merges, k)                            | The `k` groups of labels left after replaying merges until `k` remain.                                          |
+| [`dendrogram`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.dendrogram)(labels, \*[, similarity])              | `(label names, merges)`: the labels' agglomeration, computed once per labelling.                                |
+| [`expert_id`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.expert_id)(labels, support)                        | A stable id for a group of labels: its best-supported label (ties: alphabetical).                               |
+| [`foundations`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.foundations)(experts, labels, \*[, params])        | Labels whose chapters sit in `foundations_span` experts or more, with enough material.                          |
+| [`jaccard`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.jaccard)(a, b)                                     | The Jaccard overlap of two sets (0 when both are empty).                                                        |
+| [`label_report`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.label_report)(chapters, labels, \*[, second, ...]) | The mechanical checks of a labelling: what a person or the labeller fixes first.                                |
+| [`label_similarity`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.label_similarity)(members)                         | `{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.                                    |
+| [`labelled`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.labelled)(chapters)                                | The chapters that take part in labelling (front and back matter are left out).                                  |
+| [`metrics`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.metrics)(experts, chapter_ids)                     | Coverage, sizes, memberships and distinctness of a set of experts.                                              |
+| [`normalise_label`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.normalise_label)(label)                            | A label in its canonical form: lower case, words joined by hyphens.                                             |
+| [`propose`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.propose)(shelf, \*[, k, params, similarity])       | Group the labels into experts and write the computed `plan.json`.                                               |
+| [`read_chapters`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.read_chapters)(shelf)                              | The validated chapter rows of a shelf, each with its `id`.                                                      |
+| [`read_decisions`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.read_decisions)(shelf)                             | The shelf's `experts.json`: `{"experts": {id: {field: value}}, "review": [...]}`.                               |
+| [`read_labels`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.read_labels)(shelf, chapters, \*[, file])          | `{chapter id: [primary, secondary, ...]}` from a labels file.                                                   |
+| [`read_plan`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.read_plan)(shelf)                                  | The plan as it now stands: `plan.json` with `experts.json` laid over it.                                        |
+| [`stability`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.stability)(labels, k, \*[, params, similarity])    | How well the `k` label groups survive bootstrap resampling of the chapters.                                     |
+| [`supported`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.supported)(labels, \*[, params])                   | The labelling without rare labels (fewer than `min_label_support` chapters).                                    |
+| [`sweep`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.sweep)(labels, \*[, params, similarity, tree])     | One row per candidate number of experts, with its metrics and feasibility.                                      |
+| [`write_decisions`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.write_decisions)(shelf, decisions)                 | Write `experts.json`, indented so a person can edit and diff it.                                                |
+
+### Classes
+
+| [`Params`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.Params)([min_chapters, min_experts, ...])   | The knobs of the grouping step; every default is a placeholder to tune on real builds.   |
+|---------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
+
+### *class* conjure.partitioning.Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The knobs of the grouping step; every default is a placeholder to tune on real builds.
+
+### conjure.partitioning.agglomerate(labels, similarity)
+
+Average-link agglomeration of `labels`; returns the merges in order.
+
+Each merge is `(i, j)`, the indices of the two clusters joined, where the
+clusters are numbered as in scipy: the labels are `0..n-1` and the cluster
+made by merge `m` is `n + m`. Ties (often at similarity 0, joining
+unrelated groups to reach a small `k`) go to the smaller pair, then the
+smaller indices, so the result is balanced and deterministic. `similarity` maps a sorted label pair to a number
+(absent pairs count as 0).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.partitioning.assign(groups, labels, `*`, max_memberships)
+
+Experts from label groups: each chapter’s home is the group of its primary label.
+
+A chapter is referenced by every other group that holds one of its labels, up
+to `max_memberships` experts in all, in the order of its labels.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.partitioning.baseline(chapters, labels, key)
+
+The metrics of one expert per value of `key` (`source` or `author`).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.chapter_id(row)
+
+The id of a chapter row: `<source>:<chapter>`.
+
+Rows without a chapter number (front matter, an unnumbered appendix) use
+their section range, `<source>:§<sections>`.
+
+```pycon
+>>> chapter_id({"source": "b", "chapter": "3"}), chapter_id({"source": "b", "chapter": "", "sections": "0001-0002"})
+('b:3', 'b:§0001-0002')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.partitioning.chapters_of(labels)
+
+`{label: set of chapter ids}`, inverted from `{chapter id: [labels]}`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.check(shelf)
+
+Re-validate the plan as it now stands: what blocks building the experts.
+
+Recomputes the metrics from the experts with their decisions applied, and
+lists errors (unknown chapter ids, a chapter homed twice, a body chapter in
+no expert, an unknown status, a missing name or scope, decisions for an
+expert the plan no longer has) and what is not yet accepted.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.choose_k(rows)
+
+The largest feasible k: the most specific experts that still cover every chapter
+and each have enough material.
+
+Constraints first (r7b). Stability is reported in the sweep, not used to
+choose: on small shelves it favours too few experts, as r7b warns; the namer
+and the person merge experts from the sweep when it says a smaller k holds
+better. With nothing feasible, the k with the best coverage and minimum size,
+so the person sees the nearest proposal and the plan says it is infeasible.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+### conjure.partitioning.co_membership_agreement(a, b)
+
+How often two labellings agree on whether a pair of chapters shares a label.
+
+Compares which chapters go together, not the label wording, which drifts
+between runs while the themes hold (r7a). 1.0 is full agreement.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### conjure.partitioning.cut(labels, merges, k)
+
+The `k` groups of labels left after replaying merges until `k` remain.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.partitioning.dendrogram(labels, `*`, similarity=None)
+
+`(label names, merges)`: the labels’ agglomeration, computed once per labelling.
+
+`similarity` maps `{label: chapter set}` to `{(a, b): number}`; the
+default is [`label_similarity()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.label_similarity) (Jaccard of chapter sets).
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
+### conjure.partitioning.expert_id(labels, support)
+
+A stable id for a group of labels: its best-supported label (ties: alphabetical).
+
+Stable across reruns as long as that label stays in the group, which is what
+lets the decisions in `experts.json` find their expert again.
+
+```pycon
+>>> expert_id(["b", "a", "c"], {"a": 3, "b": 5, "c": 5})
+'b'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.partitioning.foundations(experts, labels, `*`, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0))
+
+Labels whose chapters sit in `foundations_span` experts or more, with enough material.
+
+These are candidates for a shared foundations expert; the namer and the person
+decide (r7b, r7c: a shared core, by analogy with shared experts in MoE models).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.partitioning.jaccard(a, b)
+
+The Jaccard overlap of two sets (0 when both are empty).
+
+```pycon
+>>> jaccard({1, 2}, {2, 3})
+0.3333333333333333
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### conjure.partitioning.label_report(chapters, labels, `*`, second=None, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0))
+
+The mechanical checks of a labelling: what a person or the labeller fixes first.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.label_similarity(members)
+
+`{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.labelled(chapters)
+
+The chapters that take part in labelling (front and back matter are left out).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.partitioning.metrics(experts, chapter_ids)
+
+Coverage, sizes, memberships and distinctness of a set of experts.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.normalise_label(label)
+
+A label in its canonical form: lower case, words joined by hyphens.
+
+```pycon
+>>> normalise_label(' Bread  Baking ')
+'bread-baking'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.partitioning.propose(shelf, `*`, k=0, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0), similarity=None)
+
+Group the labels into experts and write the computed `plan.json`.
+
+Never touches `experts.json` (the decisions); returns the plan with the
+decisions laid over it, as [`read_plan()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.read_plan) does.
+
+* **Parameters:**
+  * **k** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The number of experts (0: the largest feasible, [`choose_k()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.choose_k)).
+  * **params** ([`Params`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.Params)) – The grouping knobs ([`Params`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.Params)).
+  * **similarity** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – `{label: chapter set} -> {(a, b): number}`; default
+    Jaccard of chapter sets ([`label_similarity()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.label_similarity)).
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.read_chapters(shelf)
+
+The validated chapter rows of a shelf, each with its `id`.
+
+Raises a `ConjureError` naming the first row that lacks a required
+field, has an unknown `kind`, or repeats an id. A chapter without a
+synopsis is accepted; the label report lists it among the unlabelled.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.partitioning.read_decisions(shelf)
+
+The shelf’s `experts.json`: `{"experts": {id: {field: value}}, "review": [...]}`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.read_labels(shelf, chapters, `*`, file='labels.jsonl')
+
+`{chapter id: [primary, secondary, ...]}` from a labels file.
+
+With no labels file, the chapters’ draft `themes` stand in, so the step can
+run on a first draft. Unknown chapter ids raise a `ConjureError`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.read_plan(shelf)
+
+The plan as it now stands: `plan.json` with `experts.json` laid over it.
+
+Each expert gets the decided fields (`DECIDED_FIELDS`) from its entry
+in `experts.json`, `status` defaulting to `proposed`. Decisions for an
+id the computed plan no longer has are listed under `stale_decisions`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.stability(labels, k, `*`, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0), similarity=None)
+
+How well the `k` label groups survive bootstrap resampling of the chapters.
+
+For each resample the labels are regrouped from the resampled chapters; the
+score is the Jaccard overlap of the label pairs grouped together in the
+original and in the resample (over the labels both contain), averaged over
+resamples. Pairs, not best-matching groups, so the score does not rise just
+because `k` does.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### conjure.partitioning.supported(labels, `*`, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0))
+
+The labelling without rare labels (fewer than `min_label_support` chapters).
+
+Chapters left with no label drop out; [`propose()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.propose) lists them as
+`orphans` for the namer and the person to place.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.partitioning.sweep(labels, `*`, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0), similarity=None, tree=())
+
+One row per candidate number of experts, with its metrics and feasibility.
+
+`tree` is a precomputed [`dendrogram()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.dendrogram) of `labels` (computed if empty).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.partitioning.write_decisions(shelf, decisions)
+
+Write `experts.json`, indented so a person can edit and diff it.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+
 # _autosummary/conjure.rights.html.md
 
 # conjure.rights
@@ -1177,23 +1545,28 @@ depth asks for, then `merge`, `lint` and `emit` fold it in.
 
 ### Functions
 
-| [`add`](_autosummary/conjure.tools.html.md#conjure.tools.add)(bundle, source, \*[, title, author, ...])      | Add a source (a book, an article, a folder of them) to an existing bundle, then emit.                                     |
-|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
-| [`brief`](_autosummary/conjure.tools.html.md#conjure.tools.brief)(bundle, task_id)                             | The prompt for one task of the plan: what an agent (or `deepen`'s executor) is told.                                      |
-| [`build`](_autosummary/conjure.tools.html.md#conjure.tools.build)(sources, \*[, out, title, author, ...])      | Build an expert agent from a book, an author's articles, or a folder of papers.                                           |
-| [`check_release`](_autosummary/conjure.tools.html.md#conjure.tools.check_release)(bundle, \*[, allow_text, ...])       | Whether the bundle may be published (see [`conjure.rights`](_autosummary/conjure.rights.html.md#conjure.rights)). |
-| [`consent`](_autosummary/conjure.tools.html.md#conjure.tools.consent)(bundle, value)                             | Record the author's consent to a first-person agent: `given` or `deceased`.                                               |
-| [`deepen`](_autosummary/conjure.tools.html.md#conjure.tools.deepen)(bundle, \*[, depth, facets, executor, ...]) | Do the planned judgement work, then merge, lint and emit: "go deeper".                                                    |
-| [`emit`](_autosummary/conjure.tools.html.md#conjure.tools.emit)(bundle, \*[, targets])                        | Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.                                              |
-| [`install_skills`](_autosummary/conjure.tools.html.md#conjure.tools.install_skills)(\*[, target])                       | Link the `conjure` skill and the `conjure-worker` subagent into Claude Code.                                              |
-| [`lint`](_autosummary/conjure.tools.html.md#conjure.tools.lint)(bundle)                                       | Check every agent-written layer against the text: anchors, quotes, positions, links.                                      |
-| [`merge`](_autosummary/conjure.tools.html.md#conjure.tools.merge)(bundle, \*[, by])                            | Fold the part files agents wrote into the bundle's layers and record them.                                                |
-| [`plan`](_autosummary/conjure.tools.html.md#conjure.tools.plan)(bundle, \*[, depth, facets])                  | The tasks that take the bundle to its target depth (or to `depth`/`facets`), with a cost estimate.                        |
-| [`resolve`](_autosummary/conjure.tools.html.md#conjure.tools.resolve)(obj)                                       | A callable from itself or from a `"module:attribute"` string (how the CLI names a seam).                                  |
-| [`rights`](_autosummary/conjure.tools.html.md#conjure.tools.rights)(bundle, source, value)                      | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                                                        |
-| [`serve`](_autosummary/conjure.tools.html.md#conjure.tools.serve)(bundle)                                      | Serve a built agent's corpus as an MCP server over stdio (needs `conjure[mcp]`).                                          |
-| [`status`](_autosummary/conjure.tools.html.md#conjure.tools.status)(bundle)                                     | What the bundle holds: sources, parts, depth target, coverage, and the work left.                                         |
-| [`task_prompt`](_autosummary/conjure.tools.html.md#conjure.tools.task_prompt)(b, task)                               | The brief for `task`: who, where, what to read, what to write, and the rules.                                             |
+| [`add`](_autosummary/conjure.tools.html.md#conjure.tools.add)(bundle, source, \*[, title, author, ...])      | Add a source (a book, an article, a folder of them) to an existing bundle, then emit.                                                                    |
+|-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`brief`](_autosummary/conjure.tools.html.md#conjure.tools.brief)(bundle, task_id)                             | The prompt for one task of the plan: what an agent (or `deepen`'s executor) is told.                                                                     |
+| [`build`](_autosummary/conjure.tools.html.md#conjure.tools.build)(sources, \*[, out, title, author, ...])      | Build an expert agent from a book, an author's articles, or a folder of papers.                                                                          |
+| [`check_partition`](_autosummary/conjure.tools.html.md#conjure.tools.check_partition)(shelf)                             | Re-validate a plan after a person edited it; `ready` once every expert is accepted.                                                                      |
+| [`check_release`](_autosummary/conjure.tools.html.md#conjure.tools.check_release)(bundle, \*[, allow_text, ...])       | Whether the bundle may be published (see [`conjure.rights`](_autosummary/conjure.rights.html.md#conjure.rights)).                                |
+| [`consent`](_autosummary/conjure.tools.html.md#conjure.tools.consent)(bundle, value)                             | Record the author's consent to a first-person agent: `given` or `deceased`.                                                                              |
+| [`deepen`](_autosummary/conjure.tools.html.md#conjure.tools.deepen)(bundle, \*[, depth, facets, executor, ...]) | Do the planned judgement work, then merge, lint and emit: "go deeper".                                                                                   |
+| [`emit`](_autosummary/conjure.tools.html.md#conjure.tools.emit)(bundle, \*[, targets])                        | Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.                                                                             |
+| [`install_skills`](_autosummary/conjure.tools.html.md#conjure.tools.install_skills)(\*[, target])                       | Link the `conjure` skill and the `conjure-worker` subagent into Claude Code.                                                                             |
+| [`label_chapters`](_autosummary/conjure.tools.html.md#conjure.tools.label_chapters)(shelf, \*[, second, executor, ...]) | Have an agent induce the label set and label every chapter (`labels.jsonl`).                                                                             |
+| [`lint`](_autosummary/conjure.tools.html.md#conjure.tools.lint)(bundle)                                       | Check every agent-written layer against the text: anchors, quotes, positions, links.                                                                     |
+| [`merge`](_autosummary/conjure.tools.html.md#conjure.tools.merge)(bundle, \*[, by])                            | Fold the part files agents wrote into the bundle's layers and record them.                                                                               |
+| [`name_experts`](_autosummary/conjure.tools.html.md#conjure.tools.name_experts)(shelf, \*[, executor, model, ...])    | Have an agent name and scope each proposed expert (in `experts.json`) and record merge, split and move proposals; accepting stays the person's decision. |
+| [`partition`](_autosummary/conjure.tools.html.md#conjure.tools.partition)(shelf, \*[, k, min_chapters, ...])       | Propose a set of experts from a shelf of chapter notes; writes `plan.json`.                                                                              |
+| [`partition_prompt`](_autosummary/conjure.tools.html.md#conjure.tools.partition_prompt)(shelf, step, \*[, out])           | The brief for one agent step over a shelf: what to read, what to write, the rules.                                                                       |
+| [`plan`](_autosummary/conjure.tools.html.md#conjure.tools.plan)(bundle, \*[, depth, facets])                  | The tasks that take the bundle to its target depth (or to `depth`/`facets`), with a cost estimate.                                                       |
+| [`resolve`](_autosummary/conjure.tools.html.md#conjure.tools.resolve)(obj)                                       | A callable from itself or from a `"module:attribute"` string (how the CLI names a seam).                                                                 |
+| [`rights`](_autosummary/conjure.tools.html.md#conjure.tools.rights)(bundle, source, value)                      | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                                                                                       |
+| [`serve`](_autosummary/conjure.tools.html.md#conjure.tools.serve)(bundle)                                      | Serve a built agent's corpus as an MCP server over stdio (needs `conjure[mcp]`).                                                                         |
+| [`status`](_autosummary/conjure.tools.html.md#conjure.tools.status)(bundle)                                     | What the bundle holds: sources, parts, depth target, coverage, and the work left.                                                                        |
+| [`task_prompt`](_autosummary/conjure.tools.html.md#conjure.tools.task_prompt)(b, task)                               | The brief for `task`: who, where, what to read, what to write, and the rules.                                                                            |
 
 ### conjure.tools.QUERY_VERBS *= [<function search>, <function open_part>, <function outline>, <function positions>, <function verify_quote>, <function info>]*
 
@@ -1237,6 +1610,13 @@ working skill, and returns the plan of the judgement work the depth asks for.
   * **no_text** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Carry no source text in the bundle (paraphrase and short quotes only).
   * **reader** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – A callable `path -> [dn.Section]` replacing the default reader.
   * **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Adapters to emit, comma-separated (`agents`, `claude`).
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.check_partition(shelf)
+
+Re-validate a plan after a person edited it; `ready` once every expert is accepted.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -1294,6 +1674,20 @@ Link the `conjure` skill and the `conjure-worker` subagent into Claude Code.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### conjure.tools.label_chapters(shelf, `*`, second=False, executor=None, model='', dry_run=False)
+
+Have an agent induce the label set and label every chapter (`labels.jsonl`).
+
+* **Parameters:**
+  * **second** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Write an independent second run (`labels-2.jsonl`), which
+    `partition` compares with the first to measure stability; use
+    another model for it.
+  * **executor** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – As for `deepen`; default headless Claude Code.
+  * **model** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Model tier for the agent (default sonnet).
+  * **dry_run** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Return the agent’s brief only.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### conjure.tools.lint(bundle)
 
 Check every agent-written layer against the text: anchors, quotes, positions, links.
@@ -1307,6 +1701,40 @@ Fold the part files agents wrote into the bundle’s layers and record them.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.name_experts(shelf, `*`, executor=None, model='', dry_run=False)
+
+Have an agent name and scope each proposed expert (in `experts.json`) and record
+merge, split and move proposals; accepting stays the person’s decision.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.partition(shelf, `*`, k=0, min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0)
+
+Propose a set of experts from a shelf of chapter notes; writes `plan.json`.
+
+A shelf is a folder with `chapters.jsonl` (one row per chapter of several
+books) and, once labelled, `labels.jsonl`. Labels are grouped into experts
+(not one per book); the per-book and per-author cuts are scored as
+baselines. Decisions in `experts.json` are kept. See
+[`conjure.partitioning`](_autosummary/conjure.partitioning.html.md#module-conjure.partitioning); the knobs are [`conjure.partitioning.Params`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.Params).
+
+* **Parameters:**
+  * **k** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The number of experts (0: the largest feasible number).
+  * **min_chapters** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Chapters an expert needs to be feasible.
+  * **max_experts** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Largest number of experts tried.
+  * **max_memberships** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Experts one chapter may belong to.
+  * **min_label_support** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Labels on fewer chapters are left out of grouping.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.partition_prompt(shelf, step, `*`, out='')
+
+The brief for one agent step over a shelf: what to read, what to write, the rules.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### conjure.tools.plan(bundle, `*`, depth='', facets='')
 
@@ -1404,7 +1832,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 09:52 UTC** from commit a53d311 on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-16 14:58 UTC** from commit d8af24e on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -1413,7 +1841,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | a53d3116b6543419dfd7d9c400c4b815440efd28 |
+| Commit              | d8af24e8af945b72afe2a091010b154e731c436c |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -1424,9 +1852,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 49768327969                                                                   |
+| Run          | 49826013778                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | a53d3116b6543419dfd7d9c400c4b815440efd28 (in the history of the built commit) |
+| Event commit | d8af24e8af945b72afe2a091010b154e731c436c (in the history of the built commit) |
 
 ## Tools
 
@@ -1457,7 +1885,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout a53d3116b6543419dfd7d9c400c4b815440efd28
+git checkout d8af24e8af945b72afe2a091010b154e731c436c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

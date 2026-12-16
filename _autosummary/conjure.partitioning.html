@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="jade" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>conjure.partitioning - conjure</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="conjure.rights" href="conjure.rights.html" /><link rel="prev" title="conjure.merge" href="conjure.merge.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="conjure.partitioning"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="conjure.partitioning.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>conjure</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="conjure.html">conjure</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="conjure.anchors.html">conjure.anchors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.base.html">conjure.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.corpus.html">conjure.corpus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.depth.html">conjure.depth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.emit.html">conjure.emit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.executors.html">conjure.executors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.extract.html">conjure.extract</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.ingest.html">conjure.ingest</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.lint.html">conjure.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.mcp.html">conjure.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.merge.html">conjure.merge</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">conjure.partitioning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.rights.html">conjure.rights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.runtime.html">conjure.runtime</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.tools.html">conjure.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#conjure.partitioning.Params"><code class="docutils literal notranslate"><span class="pre">Params</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.agglomerate"><code class="docutils literal notranslate"><span class="pre">agglomerate()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.assign"><code class="docutils literal notranslate"><span class="pre">assign()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.baseline"><code class="docutils literal notranslate"><span class="pre">baseline()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.chapter_id"><code class="docutils literal notranslate"><span class="pre">chapter_id()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.chapters_of"><code class="docutils literal notranslate"><span class="pre">chapters_of()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.check"><code class="docutils literal notranslate"><span class="pre">check()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.choose_k"><code class="docutils literal notranslate"><span class="pre">choose_k()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.co_membership_agreement"><code class="docutils literal notranslate"><span class="pre">co_membership_agreement()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.cut"><code class="docutils literal notranslate"><span class="pre">cut()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.dendrogram"><code class="docutils literal notranslate"><span class="pre">dendrogram()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.expert_id"><code class="docutils literal notranslate"><span class="pre">expert_id()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.foundations"><code class="docutils literal notranslate"><span class="pre">foundations()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.jaccard"><code class="docutils literal notranslate"><span class="pre">jaccard()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.label_report"><code class="docutils literal notranslate"><span class="pre">label_report()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.label_similarity"><code class="docutils literal notranslate"><span class="pre">label_similarity()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.labelled"><code class="docutils literal notranslate"><span class="pre">labelled()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.metrics"><code class="docutils literal notranslate"><span class="pre">metrics()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.normalise_label"><code class="docutils literal notranslate"><span class="pre">normalise_label()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.propose"><code class="docutils literal notranslate"><span class="pre">propose()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.read_chapters"><code class="docutils literal notranslate"><span class="pre">read_chapters()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.read_decisions"><code class="docutils literal notranslate"><span class="pre">read_decisions()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.read_labels"><code class="docutils literal notranslate"><span class="pre">read_labels()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.read_plan"><code class="docutils literal notranslate"><span class="pre">read_plan()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.stability"><code class="docutils literal notranslate"><span class="pre">stability()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.supported"><code class="docutils literal notranslate"><span class="pre">supported()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.sweep"><code class="docutils literal notranslate"><span class="pre">sweep()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.write_decisions"><code class="docutils literal notranslate"><span class="pre">write_decisions()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">conjure</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="conjure.html"><span itemprop="name">conjure</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">conjure.partitioning</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-conjure.partitioning">
+<span id="conjure-partitioning"></span><h1>conjure.partitioning<a class="headerlink" href="#module-conjure.partitioning" title="Link to this heading">#</a></h1>
+<p>Propose a set of experts from the chapter notes of several books: the partition step.</p>
+<p>When a corpus holds several books on overlapping subjects, one expert per book
+gives near-duplicate experts. This step proposes experts from **chapter-level
+multi-label themes** instead, and always computes the per-book and per-author cuts
+as baselines. The method and its evidence are in
+<code class="docutils literal notranslate"><span class="pre">docs/research/r7-partition-synthesis.md</span></code>.</p>
+<p>Everything lives in a <strong>shelf</strong> folder, before any expert exists:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code>: one row per chapter (<code class="xref py py-data docutils literal notranslate"><span class="pre">CHAPTER_FIELDS</span></code>), written by
+whatever took the chapter notes; draft <code class="docutils literal notranslate"><span class="pre">themes</span></code> are optional, primary first.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">labels.jsonl</span></code> (and <code class="docutils literal notranslate"><span class="pre">labels-2.jsonl</span></code> for a second, independent run): one row
+per chapter, <code class="docutils literal notranslate"><span class="pre">{&quot;id&quot;,</span> <span class="pre">&quot;labels&quot;:</span> <span class="pre">[primary,</span> <span class="pre">secondary...],</span> <span class="pre">&quot;evidence&quot;:</span> <span class="pre">{...}}</span></code>,
+written by an agent (<code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">label-chapters</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">plan.json</span></code>: computed, rewritten by every run: the proposed experts, the
+sweep over their number, the label report and the baselines.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">experts.json</span></code>: decided, never written by the code: each expert’s name,
+scope, examples, any chapter moves and its status (<code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">name-experts</span></code>,
+then the person), plus the review proposals. <a class="reference internal" href="#conjure.partitioning.read_plan" title="conjure.partitioning.read_plan"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_plan()</span></code></a> lays it over
+<code class="docutils literal notranslate"><span class="pre">plan.json</span></code>, keyed by stable expert ids (<a class="reference internal" href="#conjure.partitioning.expert_id" title="conjure.partitioning.expert_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">expert_id()</span></code></a>).</p></li>
+</ul>
+<p>This module is the deterministic half: it groups <strong>labels</strong> (not chapters) by
+average-link agglomeration on the Jaccard overlap of their chapter sets, sweeps
+the number of experts under constraints (the largest feasible number wins),
+reports stability under bootstrap resampling, gives each chapter one home and
+references elsewhere, and checks the plan as decided. Standard library only.
+The agent steps are verbs in <a class="reference internal" href="conjure.tools.html#module-conjure.tools" title="conjure.tools"><code class="xref py py-mod docutils literal notranslate"><span class="pre">conjure.tools</span></code></a>.</p>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.agglomerate" title="conjure.partitioning.agglomerate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">agglomerate</span></code></a>(labels, similarity)</p></td>
+<td><p>Average-link agglomeration of <code class="docutils literal notranslate"><span class="pre">labels</span></code>; returns the merges in order.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.assign" title="conjure.partitioning.assign"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assign</span></code></a>(groups, labels, *, max_memberships)</p></td>
+<td><p>Experts from label groups: each chapter's home is the group of its primary label.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.baseline" title="conjure.partitioning.baseline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">baseline</span></code></a>(chapters, labels, key)</p></td>
+<td><p>The metrics of one expert per value of <code class="docutils literal notranslate"><span class="pre">key</span></code> (<code class="docutils literal notranslate"><span class="pre">source</span></code> or <code class="docutils literal notranslate"><span class="pre">author</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.chapter_id" title="conjure.partitioning.chapter_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">chapter_id</span></code></a>(row)</p></td>
+<td><p>The id of a chapter row: <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;:&lt;chapter&gt;</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.chapters_of" title="conjure.partitioning.chapters_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">chapters_of</span></code></a>(labels)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{label:</span> <span class="pre">set</span> <span class="pre">of</span> <span class="pre">chapter</span> <span class="pre">ids}</span></code>, inverted from <code class="docutils literal notranslate"><span class="pre">{chapter</span> <span class="pre">id:</span> <span class="pre">[labels]}</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.check" title="conjure.partitioning.check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check</span></code></a>(shelf)</p></td>
+<td><p>Re-validate the plan as it now stands: what blocks building the experts.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.choose_k" title="conjure.partitioning.choose_k"><code class="xref py py-obj docutils literal notranslate"><span class="pre">choose_k</span></code></a>(rows)</p></td>
+<td><p>The largest feasible k: the most specific experts that still cover every chapter and each have enough material.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.co_membership_agreement" title="conjure.partitioning.co_membership_agreement"><code class="xref py py-obj docutils literal notranslate"><span class="pre">co_membership_agreement</span></code></a>(a, b)</p></td>
+<td><p>How often two labellings agree on whether a pair of chapters shares a label.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.cut" title="conjure.partitioning.cut"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cut</span></code></a>(labels, merges, k)</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">k</span></code> groups of labels left after replaying merges until <code class="docutils literal notranslate"><span class="pre">k</span></code> remain.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.dendrogram" title="conjure.partitioning.dendrogram"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dendrogram</span></code></a>(labels, *[, similarity])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(label</span> <span class="pre">names,</span> <span class="pre">merges)</span></code>: the labels' agglomeration, computed once per labelling.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.expert_id" title="conjure.partitioning.expert_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">expert_id</span></code></a>(labels, support)</p></td>
+<td><p>A stable id for a group of labels: its best-supported label (ties: alphabetical).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.foundations" title="conjure.partitioning.foundations"><code class="xref py py-obj docutils literal notranslate"><span class="pre">foundations</span></code></a>(experts, labels, *[, params])</p></td>
+<td><p>Labels whose chapters sit in <code class="docutils literal notranslate"><span class="pre">foundations_span</span></code> experts or more, with enough material.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.jaccard" title="conjure.partitioning.jaccard"><code class="xref py py-obj docutils literal notranslate"><span class="pre">jaccard</span></code></a>(a, b)</p></td>
+<td><p>The Jaccard overlap of two sets (0 when both are empty).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.label_report" title="conjure.partitioning.label_report"><code class="xref py py-obj docutils literal notranslate"><span class="pre">label_report</span></code></a>(chapters, labels, *[, second, ...])</p></td>
+<td><p>The mechanical checks of a labelling: what a person or the labeller fixes first.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.label_similarity" title="conjure.partitioning.label_similarity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">label_similarity</span></code></a>(members)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{(a,</span> <span class="pre">b):</span> <span class="pre">Jaccard</span> <span class="pre">of</span> <span class="pre">their</span> <span class="pre">chapter</span> <span class="pre">sets}</span></code> for every pair of labels, <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">&lt;</span> <span class="pre">b</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.labelled" title="conjure.partitioning.labelled"><code class="xref py py-obj docutils literal notranslate"><span class="pre">labelled</span></code></a>(chapters)</p></td>
+<td><p>The chapters that take part in labelling (front and back matter are left out).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.metrics" title="conjure.partitioning.metrics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">metrics</span></code></a>(experts, chapter_ids)</p></td>
+<td><p>Coverage, sizes, memberships and distinctness of a set of experts.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.normalise_label" title="conjure.partitioning.normalise_label"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalise_label</span></code></a>(label)</p></td>
+<td><p>A label in its canonical form: lower case, words joined by hyphens.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.propose" title="conjure.partitioning.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>(shelf, *[, k, params, similarity])</p></td>
+<td><p>Group the labels into experts and write the computed <code class="docutils literal notranslate"><span class="pre">plan.json</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.read_chapters" title="conjure.partitioning.read_chapters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_chapters</span></code></a>(shelf)</p></td>
+<td><p>The validated chapter rows of a shelf, each with its <code class="docutils literal notranslate"><span class="pre">id</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.read_decisions" title="conjure.partitioning.read_decisions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_decisions</span></code></a>(shelf)</p></td>
+<td><p>The shelf's <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>: <code class="docutils literal notranslate"><span class="pre">{&quot;experts&quot;:</span> <span class="pre">{id:</span> <span class="pre">{field:</span> <span class="pre">value}},</span> <span class="pre">&quot;review&quot;:</span> <span class="pre">[...]}</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.read_labels" title="conjure.partitioning.read_labels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_labels</span></code></a>(shelf, chapters, *[, file])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{chapter</span> <span class="pre">id:</span> <span class="pre">[primary,</span> <span class="pre">secondary,</span> <span class="pre">...]}</span></code> from a labels file.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.read_plan" title="conjure.partitioning.read_plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_plan</span></code></a>(shelf)</p></td>
+<td><p>The plan as it now stands: <code class="docutils literal notranslate"><span class="pre">plan.json</span></code> with <code class="docutils literal notranslate"><span class="pre">experts.json</span></code> laid over it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.stability" title="conjure.partitioning.stability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stability</span></code></a>(labels, k, *[, params, similarity])</p></td>
+<td><p>How well the <code class="docutils literal notranslate"><span class="pre">k</span></code> label groups survive bootstrap resampling of the chapters.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.supported" title="conjure.partitioning.supported"><code class="xref py py-obj docutils literal notranslate"><span class="pre">supported</span></code></a>(labels, *[, params])</p></td>
+<td><p>The labelling without rare labels (fewer than <code class="docutils literal notranslate"><span class="pre">min_label_support</span></code> chapters).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.sweep" title="conjure.partitioning.sweep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sweep</span></code></a>(labels, *[, params, similarity, tree])</p></td>
+<td><p>One row per candidate number of experts, with its metrics and feasibility.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.write_decisions" title="conjure.partitioning.write_decisions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_decisions</span></code></a>(shelf, decisions)</p></td>
+<td><p>Write <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>, indented so a person can edit and diff it.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.Params" title="conjure.partitioning.Params"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Params</span></code></a>([min_chapters, min_experts, ...])</p></td>
+<td><p>The knobs of the grouping step; every default is a placeholder to tune on real builds.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py class">
+<dt class="sig sig-object py" id="conjure.partitioning.Params">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">Params</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">min_chapters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">6</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_experts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_experts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">12</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_memberships</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_label_support</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">foundations_span</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">near_duplicate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resamples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#Params"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.Params" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>The knobs of the grouping step; every default is a placeholder to tune on real builds.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.agglomerate">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">agglomerate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">similarity</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#agglomerate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.agglomerate" title="Link to this definition">#</a></dt>
+<dd><p>Average-link agglomeration of <code class="docutils literal notranslate"><span class="pre">labels</span></code>; returns the merges in order.</p>
+<p>Each merge is <code class="docutils literal notranslate"><span class="pre">(i,</span> <span class="pre">j)</span></code>, the indices of the two clusters joined, where the
+clusters are numbered as in scipy: the labels are <code class="docutils literal notranslate"><span class="pre">0..n-1</span></code> and the cluster
+made by merge <code class="docutils literal notranslate"><span class="pre">m</span></code> is <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">+</span> <span class="pre">m</span></code>. Ties (often at similarity 0, joining
+unrelated groups to reach a small <code class="docutils literal notranslate"><span class="pre">k</span></code>) go to the smaller pair, then the
+smaller indices, so the result is balanced and deterministic. <code class="docutils literal notranslate"><span class="pre">similarity</span></code> maps a sorted label pair to a number
+(absent pairs count as 0).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.assign">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">assign</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">groups</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_memberships</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#assign"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.assign" title="Link to this definition">#</a></dt>
+<dd><p>Experts from label groups: each chapter’s home is the group of its primary label.</p>
+<p>A chapter is referenced by every other group that holds one of its labels, up
+to <code class="docutils literal notranslate"><span class="pre">max_memberships</span></code> experts in all, in the order of its labels.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.baseline">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">baseline</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">chapters</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#baseline"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.baseline" title="Link to this definition">#</a></dt>
+<dd><p>The metrics of one expert per value of <code class="docutils literal notranslate"><span class="pre">key</span></code> (<code class="docutils literal notranslate"><span class="pre">source</span></code> or <code class="docutils literal notranslate"><span class="pre">author</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.chapter_id">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">chapter_id</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">row</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#chapter_id"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.chapter_id" title="Link to this definition">#</a></dt>
+<dd><p>The id of a chapter row: <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;:&lt;chapter&gt;</span></code>.</p>
+<p>Rows without a chapter number (front matter, an unnumbered appendix) use
+their section range, <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;:§&lt;sections&gt;</span></code>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">chapter_id</span><span class="p">({</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"chapter"</span><span class="p">:</span> <span class="s2">"3"</span><span class="p">}),</span> <span class="n">chapter_id</span><span class="p">({</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"chapter"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"sections"</span><span class="p">:</span> <span class="s2">"0001-0002"</span><span class="p">})</span>
+</span><span data-line="2"><span class="go">('b:3', 'b:§0001-0002')</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.chapters_of">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">chapters_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">labels</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#chapters_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.chapters_of" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{label:</span> <span class="pre">set</span> <span class="pre">of</span> <span class="pre">chapter</span> <span class="pre">ids}</span></code>, inverted from <code class="docutils literal notranslate"><span class="pre">{chapter</span> <span class="pre">id:</span> <span class="pre">[labels]}</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.check">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#check"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.check" title="Link to this definition">#</a></dt>
+<dd><p>Re-validate the plan as it now stands: what blocks building the experts.</p>
+<p>Recomputes the metrics from the experts with their decisions applied, and
+lists errors (unknown chapter ids, a chapter homed twice, a body chapter in
+no expert, an unknown status, a missing name or scope, decisions for an
+expert the plan no longer has) and what is not yet accepted.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.choose_k">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">choose_k</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#choose_k"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.choose_k" title="Link to this definition">#</a></dt>
+<dd><p>The largest feasible k: the most specific experts that still cover every chapter
+and each have enough material.</p>
+<p>Constraints first (r7b). Stability is reported in the sweep, not used to
+choose: on small shelves it favours too few experts, as r7b warns; the namer
+and the person merge experts from the sweep when it says a smaller k holds
+better. With nothing feasible, the k with the best coverage and minimum size,
+so the person sees the nearest proposal and the plan says it is infeasible.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.co_membership_agreement">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">co_membership_agreement</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#co_membership_agreement"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.co_membership_agreement" title="Link to this definition">#</a></dt>
+<dd><p>How often two labellings agree on whether a pair of chapters shares a label.</p>
+<p>Compares which chapters go together, not the label wording, which drifts
+between runs while the themes hold (r7a). 1.0 is full agreement.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.cut">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">cut</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">merges</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#cut"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.cut" title="Link to this definition">#</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">k</span></code> groups of labels left after replaying merges until <code class="docutils literal notranslate"><span class="pre">k</span></code> remain.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.dendrogram">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">dendrogram</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">similarity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#dendrogram"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.dendrogram" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(label</span> <span class="pre">names,</span> <span class="pre">merges)</span></code>: the labels’ agglomeration, computed once per labelling.</p>
+<p><code class="docutils literal notranslate"><span class="pre">similarity</span></code> maps <code class="docutils literal notranslate"><span class="pre">{label:</span> <span class="pre">chapter</span> <span class="pre">set}</span></code> to <code class="docutils literal notranslate"><span class="pre">{(a,</span> <span class="pre">b):</span> <span class="pre">number}</span></code>; the
+default is <a class="reference internal" href="#conjure.partitioning.label_similarity" title="conjure.partitioning.label_similarity"><code class="xref py py-func docutils literal notranslate"><span class="pre">label_similarity()</span></code></a> (Jaccard of chapter sets).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.expert_id">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">expert_id</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">support</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#expert_id"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.expert_id" title="Link to this definition">#</a></dt>
+<dd><p>A stable id for a group of labels: its best-supported label (ties: alphabetical).</p>
+<p>Stable across reruns as long as that label stays in the group, which is what
+lets the decisions in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code> find their expert again.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">expert_id</span><span class="p">([</span><span class="s2">"b"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">],</span> <span class="p">{</span><span class="s2">"a"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">:</span> <span class="mi">5</span><span class="p">})</span>
+</span><span data-line="2"><span class="go">'b'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.foundations">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">foundations</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">experts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Params(min_chapters=6,</span> <span class="pre">min_experts=2,</span> <span class="pre">max_experts=12,</span> <span class="pre">max_memberships=3,</span> <span class="pre">min_label_support=2,</span> <span class="pre">foundations_span=3,</span> <span class="pre">near_duplicate=0.8,</span> <span class="pre">resamples=20,</span> <span class="pre">seed=0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#foundations"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.foundations" title="Link to this definition">#</a></dt>
+<dd><p>Labels whose chapters sit in <code class="docutils literal notranslate"><span class="pre">foundations_span</span></code> experts or more, with enough material.</p>
+<p>These are candidates for a shared foundations expert; the namer and the person
+decide (r7b, r7c: a shared core, by analogy with shared experts in MoE models).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.jaccard">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">jaccard</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#jaccard"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.jaccard" title="Link to this definition">#</a></dt>
+<dd><p>The Jaccard overlap of two sets (0 when both are empty).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">jaccard</span><span class="p">({</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">},</span> <span class="p">{</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">})</span>
+</span><span data-line="2"><span class="go">0.3333333333333333</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.label_report">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">label_report</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">chapters</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">second</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Params(min_chapters=6,</span> <span class="pre">min_experts=2,</span> <span class="pre">max_experts=12,</span> <span class="pre">max_memberships=3,</span> <span class="pre">min_label_support=2,</span> <span class="pre">foundations_span=3,</span> <span class="pre">near_duplicate=0.8,</span> <span class="pre">resamples=20,</span> <span class="pre">seed=0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#label_report"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.label_report" title="Link to this definition">#</a></dt>
+<dd><p>The mechanical checks of a labelling: what a person or the labeller fixes first.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.label_similarity">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">label_similarity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">members</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#label_similarity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.label_similarity" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{(a,</span> <span class="pre">b):</span> <span class="pre">Jaccard</span> <span class="pre">of</span> <span class="pre">their</span> <span class="pre">chapter</span> <span class="pre">sets}</span></code> for every pair of labels, <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">&lt;</span> <span class="pre">b</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.labelled">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">labelled</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">chapters</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#labelled"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.labelled" title="Link to this definition">#</a></dt>
+<dd><p>The chapters that take part in labelling (front and back matter are left out).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.metrics">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">metrics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">experts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chapter_ids</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#metrics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.metrics" title="Link to this definition">#</a></dt>
+<dd><p>Coverage, sizes, memberships and distinctness of a set of experts.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.normalise_label">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">normalise_label</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">label</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#normalise_label"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.normalise_label" title="Link to this definition">#</a></dt>
+<dd><p>A label in its canonical form: lower case, words joined by hyphens.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">normalise_label</span><span class="p">(</span><span class="s1">' Bread  Baking '</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'bread-baking'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.propose">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">propose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Params(min_chapters=6,</span> <span class="pre">min_experts=2,</span> <span class="pre">max_experts=12,</span> <span class="pre">max_memberships=3,</span> <span class="pre">min_label_support=2,</span> <span class="pre">foundations_span=3,</span> <span class="pre">near_duplicate=0.8,</span> <span class="pre">resamples=20,</span> <span class="pre">seed=0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">similarity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#propose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.propose" title="Link to this definition">#</a></dt>
+<dd><p>Group the labels into experts and write the computed <code class="docutils literal notranslate"><span class="pre">plan.json</span></code>.</p>
+<p>Never touches <code class="docutils literal notranslate"><span class="pre">experts.json</span></code> (the decisions); returns the plan with the
+decisions laid over it, as <a class="reference internal" href="#conjure.partitioning.read_plan" title="conjure.partitioning.read_plan"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_plan()</span></code></a> does.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – The number of experts (0: the largest feasible, <a class="reference internal" href="#conjure.partitioning.choose_k" title="conjure.partitioning.choose_k"><code class="xref py py-func docutils literal notranslate"><span class="pre">choose_k()</span></code></a>).</p></li>
+<li><p><strong>params</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#conjure.partitioning.Params" title="conjure.partitioning.Params"><code class="xref py py-class docutils literal notranslate"><span class="pre">Params</span></code></a></span>) – The grouping knobs (<a class="reference internal" href="#conjure.partitioning.Params" title="conjure.partitioning.Params"><code class="xref py py-class docutils literal notranslate"><span class="pre">Params</span></code></a>).</p></li>
+<li><p><strong>similarity</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>]</span>) – <code class="docutils literal notranslate"><span class="pre">{label:</span> <span class="pre">chapter</span> <span class="pre">set}</span> <span class="pre">-&gt;</span> <span class="pre">{(a,</span> <span class="pre">b):</span> <span class="pre">number}</span></code>; default
+Jaccard of chapter sets (<a class="reference internal" href="#conjure.partitioning.label_similarity" title="conjure.partitioning.label_similarity"><code class="xref py py-func docutils literal notranslate"><span class="pre">label_similarity()</span></code></a>).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.read_chapters">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">read_chapters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#read_chapters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.read_chapters" title="Link to this definition">#</a></dt>
+<dd><p>The validated chapter rows of a shelf, each with its <code class="docutils literal notranslate"><span class="pre">id</span></code>.</p>
+<p>Raises a <code class="xref py py-class docutils literal notranslate"><span class="pre">ConjureError</span></code> naming the first row that lacks a required
+field, has an unknown <code class="docutils literal notranslate"><span class="pre">kind</span></code>, or repeats an id. A chapter without a
+synopsis is accepted; the label report lists it among the unlabelled.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.read_decisions">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">read_decisions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#read_decisions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.read_decisions" title="Link to this definition">#</a></dt>
+<dd><p>The shelf’s <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>: <code class="docutils literal notranslate"><span class="pre">{&quot;experts&quot;:</span> <span class="pre">{id:</span> <span class="pre">{field:</span> <span class="pre">value}},</span> <span class="pre">&quot;review&quot;:</span> <span class="pre">[...]}</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.read_labels">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">read_labels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chapters</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'labels.jsonl'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#read_labels"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.read_labels" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{chapter</span> <span class="pre">id:</span> <span class="pre">[primary,</span> <span class="pre">secondary,</span> <span class="pre">...]}</span></code> from a labels file.</p>
+<p>With no labels file, the chapters’ draft <code class="docutils literal notranslate"><span class="pre">themes</span></code> stand in, so the step can
+run on a first draft. Unknown chapter ids raise a <code class="xref py py-class docutils literal notranslate"><span class="pre">ConjureError</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.read_plan">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">read_plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#read_plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.read_plan" title="Link to this definition">#</a></dt>
+<dd><p>The plan as it now stands: <code class="docutils literal notranslate"><span class="pre">plan.json</span></code> with <code class="docutils literal notranslate"><span class="pre">experts.json</span></code> laid over it.</p>
+<p>Each expert gets the decided fields (<code class="xref py py-data docutils literal notranslate"><span class="pre">DECIDED_FIELDS</span></code>) from its entry
+in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>, <code class="docutils literal notranslate"><span class="pre">status</span></code> defaulting to <code class="docutils literal notranslate"><span class="pre">proposed</span></code>. Decisions for an
+id the computed plan no longer has are listed under <code class="docutils literal notranslate"><span class="pre">stale_decisions</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.stability">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">stability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Params(min_chapters=6,</span> <span class="pre">min_experts=2,</span> <span class="pre">max_experts=12,</span> <span class="pre">max_memberships=3,</span> <span class="pre">min_label_support=2,</span> <span class="pre">foundations_span=3,</span> <span class="pre">near_duplicate=0.8,</span> <span class="pre">resamples=20,</span> <span class="pre">seed=0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">similarity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#stability"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.stability" title="Link to this definition">#</a></dt>
+<dd><p>How well the <code class="docutils literal notranslate"><span class="pre">k</span></code> label groups survive bootstrap resampling of the chapters.</p>
+<p>For each resample the labels are regrouped from the resampled chapters; the
+score is the Jaccard overlap of the label pairs grouped together in the
+original and in the resample (over the labels both contain), averaged over
+resamples. Pairs, not best-matching groups, so the score does not rise just
+because <code class="docutils literal notranslate"><span class="pre">k</span></code> does.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.supported">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">supported</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Params(min_chapters=6,</span> <span class="pre">min_experts=2,</span> <span class="pre">max_experts=12,</span> <span class="pre">max_memberships=3,</span> <span class="pre">min_label_support=2,</span> <span class="pre">foundations_span=3,</span> <span class="pre">near_duplicate=0.8,</span> <span class="pre">resamples=20,</span> <span class="pre">seed=0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#supported"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.supported" title="Link to this definition">#</a></dt>
+<dd><p>The labelling without rare labels (fewer than <code class="docutils literal notranslate"><span class="pre">min_label_support</span></code> chapters).</p>
+<p>Chapters left with no label drop out; <a class="reference internal" href="#conjure.partitioning.propose" title="conjure.partitioning.propose"><code class="xref py py-func docutils literal notranslate"><span class="pre">propose()</span></code></a> lists them as
+<code class="docutils literal notranslate"><span class="pre">orphans</span></code> for the namer and the person to place.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.sweep">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">sweep</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Params(min_chapters=6,</span> <span class="pre">min_experts=2,</span> <span class="pre">max_experts=12,</span> <span class="pre">max_memberships=3,</span> <span class="pre">min_label_support=2,</span> <span class="pre">foundations_span=3,</span> <span class="pre">near_duplicate=0.8,</span> <span class="pre">resamples=20,</span> <span class="pre">seed=0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">similarity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#sweep"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.sweep" title="Link to this definition">#</a></dt>
+<dd><p>One row per candidate number of experts, with its metrics and feasibility.</p>
+<p><code class="docutils literal notranslate"><span class="pre">tree</span></code> is a precomputed <a class="reference internal" href="#conjure.partitioning.dendrogram" title="conjure.partitioning.dendrogram"><code class="xref py py-func docutils literal notranslate"><span class="pre">dendrogram()</span></code></a> of <code class="docutils literal notranslate"><span class="pre">labels</span></code> (computed if empty).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.write_decisions">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">write_decisions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decisions</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#write_decisions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.write_decisions" title="Link to this definition">#</a></dt>
+<dd><p>Write <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>, indented so a person can edit and diff it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="conjure.merge.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">conjure.merge</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="conjure.rights.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">conjure.rights</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

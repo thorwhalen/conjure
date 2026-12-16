@@ -17,13 +17,18 @@ conjure.tools
       add
       brief
       build
+      check_partition
       check_release
       consent
       deepen
       emit
       install_skills
+      label_chapters
       lint
       merge
+      name_experts
+      partition
+      partition_prompt
       plan
       resolve
       rights
