@@ -2,7 +2,9 @@
 """Who does the judgement work of a plan: the ``executor=`` seam of ``conjure deepen``.
 
 An executor takes a **batch** of briefs (``[{"task": task, "prompt": text}]``, all
-of one facet) and the bundle, and returns one result per brief
+of one facet or step) and ``bundle``, any object whose ``root`` is the folder the
+agents work in (a :class:`~conjure.base.Bundle`, or a shelf for the partition
+steps; an executor must use nothing else of it), and returns one result per brief
 (``{"task": id, "returncode": int, "reply": text}``). Its job is to make the part
 files each brief names exist in the bundle; ``deepen`` then merges, lints and
 emits. Taking a whole batch lets an executor submit it at once (a batch API, a

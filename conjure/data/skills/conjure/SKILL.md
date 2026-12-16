@@ -34,6 +34,19 @@ or run it yourself, task by task, with subagents:
 2. For each task, `conjure brief <bundle> <task-id>` prints its prompt; give it to a `conjure-worker` subagent (model from the task). Run a facet's tasks in parallel; finish one facet before the next (positions before persona, everything before exam).
 3. `conjure merge <bundle>`, then `conjure lint <bundle>`. Fix what the lint names (usually a quote that does not occur in its part, or a missing hedge), then `conjure emit <bundle>`.
 
+## Several books: decide the experts first
+
+When the user has several books on overlapping subjects, do not build one expert per book by default. Put one row per chapter in `<shelf>/chapters.jsonl` (`source`, `chapter`, `title`, `synopsis`, and `author`, `kind`, draft `themes` when known), then:
+
+```bash
+conjure label-chapters <shelf>     # agent: labels.jsonl (add --second, on another model, for a stability check)
+conjure partition <shelf>          # code: plan.json, with the per-book and per-author baselines
+conjure name-experts <shelf>       # agent: experts.json with names, scopes, merge and split proposals
+conjure check-partition <shelf>    # after the user edits experts.json and accepts each expert
+```
+
+Show the user the plan (experts, their chapters, the baselines, the review proposals). Accepting an expert is the user's decision; never set `"status": "accepted"` in `experts.json` yourself.
+
 ## Use a built agent
 
 ```bash

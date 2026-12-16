@@ -16,6 +16,7 @@ Public repository: mechanism only. No one's books, private corpora, built bundle
 | `conjure/lint.py` | Mechanical checks of agent-written layers |
 | `conjure/emit.py` | Generate skill, AGENTS.md, NOTICE.md, adapters (`targets=`) |
 | `conjure/rights.py` | Release hold (text rights, first-person consent) and the NOTICE.md content |
+| `conjure/partitioning.py` | The partition step: a shelf of chapter notes (`chapters.jsonl`, `labels.jsonl`) to a proposed, reviewable set of experts (`plan.json`); stdlib only; agent steps follow `data/partition/*.md` |
 | `conjure/executors.py` | `executor=` seam: who runs a batch of plan tasks (default headless `claude -p`) |
 | `conjure/runtime.py` | Stdlib search runtime, copied verbatim into every built skill as `scripts/corpus.py`; `VERBS` is the one list of query verbs (script commands, MCP tools, conjure verbs) |
 | `conjure/mcp.py` | MCP server over the runtime (`[mcp]` extra) |

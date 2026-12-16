@@ -46,6 +46,10 @@ Not seams yet: `layout=` (how one skill's `references/` is laid out; one skill p
 
 Surfaces: the command line (`cw` over `conjure.tools`), the shipped `conjure` skill and its `conjure-worker` subagent for the agent doing the building, and in each built bundle a standard-library script plus `conjure serve` for MCP. HTTP and a frontend: not needed.
 
+## Several books: the partition step
+
+`conjure.partitioning` proposes a set of experts from a **shelf** of chapter notes, before any bundle is built: an agent labels every chapter (one primary and at most two secondary subjects, with evidence), code groups the labels (not the chapters) by average-link agglomeration on the Jaccard overlap of their chapter sets, takes the largest number of experts that still covers every chapter with enough material each, gives each chapter one home and references elsewhere, and scores the per-book and per-author cuts as baselines; an agent names and scopes the experts, and a person accepts them in `experts.json` (decisions), which is kept apart from the computed `plan.json` so a rerun never loses them. The agent steps run through the same `executor=` seam as `deepen`. Research: [r7 synthesis](research/r7-partition-synthesis.md), with [r7a](research/r7a-chapter-labelling-taxonomy.md), [r7b](research/r7b-grouping-into-experts.md) and [r7c](research/r7c-specialist-agents-routing.md).
+
 ## Rights
 
 A bundle carries the source's extracted text by default, because answers are better when the agent reads the text. `conjure check-release` refuses a bundle that carries text whose rights are not declared open (public domain, CC0, CC BY, CC BY-SA, own work), and names the three ways out: declare the rights, rebuild with `--no-text`, or pass `--allow-text` and take responsibility. It never strips text silently. It also holds a bundle whose agent speaks as the author (`voice=first`) until the author's consent, or their death, is recorded (`conjure consent`). `NOTICE.md` lists every source with its rights, the attribution, licence link and note of changes that Creative Commons sources require, and the voice.
