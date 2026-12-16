@@ -75,3 +75,41 @@ All 41 REFERENCES entries carry a mark ((read), (abstract) or (secondary)); none
 - [34] MT-Bench: confirmed (position, verbosity, self-enhancement; >80% agreement matching human-human).
 - [8] Chain of Density (random pick): confirmed.
 
+
+# Reference check 2026-12-16 (r7a–r7c)
+
+## r7a-chapter-labelling-taxonomy.md
+
+- [1] TnT-LLM arXiv:2403.12173: confirmed (minibatch size 200 and 10 trials in section 5.2.2; GPT-4 "more liberal than humans", low precision and high recall, much lower agreement than human-human, section 5.3.2; coverage above 99.5%). Mark text expanded to say what was opened.
+- [2] TopicGPT arXiv:2311.01449: confirmed (NAACL 2024; purity 0.74 vs 0.64 LDA vs 0.58 BERTopic on 279-label Wikipedia; 30.3% vs 62.4% misaligned; cosine 0.5 merge threshold; quote per assignment; second level in Appendix A). Corrected: the correction step re-prompts on invalid or hallucinated assignments, not on "assignments not in the list". Read the first 100k of 121k characters.
+- [5] GoalEx arXiv:2305.13749: corrected (abstract says "more accurate and goal-related explanations than prior methods"; it names no goal-blind baseline, so "beats goal-blind clustering" was reworded). Goal as free-form description and ILP subset selection confirmed.
+- [10] Summary point 4 cited [10] for "wording drifts while themes hold"; the body attributes that to [10b] (MOSAIC). Corrected the citation to [10b]; both remain secondary (search summary), not opened.
+- Not opened this round (unchanged marks): [2b], [3]-[4], [6]-[9b], [10]-[17] other than above.
+- Marks: all REFERENCES entries carry a mark; none missing.
+- Totals: 3 opened for load-bearing claims, 1 confirmed, 3 corrected, 0 dropped.
+
+## r7b-grouping-into-experts.md
+
+- [1] Xie, Kelley, Szymanski arXiv:1110.5813: confirmed (14 algorithms; overlapping nodes "typically less than 30%", each in "only 2 or 3 communities"). Corrected: "largely unsolved" reworded to the abstract's "still not yet fully resolved" for high overlapping density and diversity.
+- [2] Fortunato and Barthélemy arXiv:physics/0607100: confirmed (modules smaller than a scale, of order sqrt(2L) internal links or smaller).
+- [4] DeepSeekMoE arXiv:2401.06066: corrected (abstract describes shared experts for common knowledge and less redundancy, but mentions no ablation; "the authors' own ablations support it" reworded). Mark changed from (abstract, via search summary) to (abstract).
+- [5] networkx / [17] LICENSE.txt: confirmed BSD-3-Clause ("distributed with the 3-clause BSD license"). New reference [17]; table and mark updated.
+- [9] scikit-learn / [19] COPYING: confirmed BSD 3-Clause. New reference [19]; table and mark updated.
+- Renumbered from [1] in order of first citation (old [3] to [1], [6] to [2], [9] to [3], [12] to [4], [10] to [5], [4] to [6], [5] to [7], [7] to [8], [11] to [9], [11b] to [9b], [13] to [10], [14] to [11], [15] to [12], [8] to [13], [16] to [14], [17] to [15], [18] to [16], [19] to [18], [20] to [20]; new [17] and [19]); text and REFERENCES consistent. Removed the "Numbers [1] and [2] are not used" sentence and the networkx and scikit-learn items from the "Not verified" line.
+- Not opened this round (unchanged marks): [3] stability and [13] gap statistic (search summary), others as before.
+- Marks: all REFERENCES entries carry a mark; none missing.
+- Totals: 5 opened, 3 confirmed, 2 corrected, 0 dropped.
+
+## r7c-specialist-agents-routing.md
+
+- [1] Anthropic multi-agent research system: confirmed (90.2% over single-agent Claude Opus 4 on the internal research eval; about 15x tokens vs chats; agents about 4x vs chat; token usage explains 80% of BrowseComp variance; detailed task descriptions needed or agents duplicate work and leave gaps). Corrected: the post does not say "poor fit"; it says domains with shared context or many dependencies are "not a good fit"; table row reworded.
+- [2] arXiv:2512.08296: confirmed (260 configurations, six benchmarks; +80.8% to -70.0%; tool-heavy overhead; no central verification propagates errors).
+- [3] arXiv:2505.18286: confirmed (benefits of MAS over SAS diminish as LLMs improve; cascading 1.1-12% accuracy, up to 20% cost reduction).
+- [4] MAST arXiv:2503.13657: confirmed (14 modes in 3 categories, 1600+ annotated traces, taxonomy built from 150).
+- [6] Skills overview: confirmed (about 100 tokens per skill at level 1, always loaded; description max 1,024 characters).
+- [7] Skill best practices: confirmed (always third person; what it does and when to use it; maximum 1,024 characters; "potentially 100+ available Skills").
+- [10] DeepSeekMoE arXiv:2401.06066: confirmed (shared experts for common knowledge and less redundancy; fine-grained segmentation).
+- Marks: all REFERENCES entries carry a mark; none missing.
+- Totals: 7 opened, 6 confirmed, 1 corrected, 0 dropped.
+
+Marks: all three reports' REFERENCES entries carry (read), (abstract) or (secondary). No finding changes a recommendation.

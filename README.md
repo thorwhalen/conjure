@@ -41,6 +41,19 @@ conjure add topic-expert later-article.pdf --year 2021
 
 Each source keeps its own anchors (`[paper-a §0003]`), and positions are linked across sources (`disagrees-with`), never merged.
 
+## Several books: experts by subject, not by book
+
+When a corpus holds several books on overlapping subjects, one expert per book gives near-duplicates. The partition step proposes experts from the chapters' subjects instead, in a **shelf** folder holding `chapters.jsonl` (one row per chapter: `source`, `chapter`, `title`, `synopsis`, and optionally `author`, `kind`, `sections` and draft `themes`):
+
+```bash
+conjure label-chapters ./shelf             # an agent induces the labels and labels every chapter
+conjure partition ./shelf                  # code groups the labels into experts: plan.json
+conjure name-experts ./shelf               # an agent names and scopes each expert in experts.json, proposes merges and splits
+conjure check-partition ./shelf            # after you edit experts.json and accept each expert
+```
+
+A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`, which the code never overwrites. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
+
 ## Rights
 
 A bundle carries the source's text unless you build it with `--no-text`. Before you share one, run `conjure check-release book-expert`: it refuses a bundle that carries text whose rights are not declared open, and says how to proceed (`conjure rights book-expert <source> public-domain`, a rebuild with `--no-text`, or `--allow-text` to take responsibility). It also holds a bundle built with `--voice first` until you record the author's consent (`conjure consent book-expert given`). Whether you may share a bundle built from someone else's book is your call; conjure does not strip text silently.

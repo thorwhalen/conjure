@@ -1,0 +1,99 @@
+# LLM-assisted thematic labelling of chapters and taxonomy induction — research
+
+*2026-12-16 · scope: inducing a label set from 100–400 chapter synopses, multi-label assignment, label sets, seeding taxonomies, libraries · requested for: conjure's partition step (corpus → set of experts)*
+
+## Summary and recommendation
+
+1. At 100–400 chapter synopses the whole input fits in a few LLM prompts, so the induction step should be an agent following written instructions, not a clustering library. The closest published recipe is TnT-LLM's: summarise, then build the taxonomy over minibatches (200 summaries per batch in their experiments) with initial, update and review prompts, then assign labels [1]. At this scale that is one or two batches.
+2. Put the goal in the prompt. GoalEx shows that clustering driven by a stated goal, with a free-text description per cluster, produces more accurate and goal-related explanations than prior methods [5] (its abstract names no goal-blind baseline). For conjure the goal is "a topic a reader would bring to one expert", not "a topic the text is about".
+3. Assign with a primary label plus at most two secondary labels, each with a supporting quote or takeaway reference. TopicGPT attaches a quote to every assignment and re-prompts on invalid or hallucinated assignments [2]; TnT-LLM found that GPT-4 over-applied labels on multi-label assignment (high recall, low precision) [1]. A hard cap on label count and a written threshold in the instructions is therefore needed, not optional.
+4. Check with code, not trust: coverage, label-count histogram, size and overlap of each label, near-duplicate label pairs, a book-concentration check. Check stability by running the assignment twice (ideally on two models) and comparing which chapters share a label, not the label wording; wording drifts while themes hold [10b]. Add a human spot-check of the borderline chapters, which is where annotators and models disagree [1].
+5. Keep it flat with an optional second level. Two levels is enough; the induction prompt can be re-run on one label's chapters to split it (TnT-LLM and TopicGPT both do this) [1][2]. Control granularity with a target range for the number of labels and a minimum number of chapters per label, stated in the instructions.
+6. Standard subject schemes (DDC, LCSH, UDC, MSC, ACM CCS) are useful as a vocabulary check and a naming aid, not as the seed. I found no study of seeding versus not seeding for this task (search not run on that exact question; see Open questions). MSC is CC BY-NC-SA, which is a licence problem for a public package that ships it [11]; UDC Summary is CC BY-SA [13]; DDC is OCLC-owned [12].
+7. Dependencies: default is no new dependency. BERTopic is an optional extra (it pulls in embeddings, UMAP and HDBSCAN [8]); study it, do not depend on it. Verdicts in the table below.
+
+## Terminology
+
+The task goes under several names; searching for the right one matters. "Taxonomy generation" or "taxonomy induction" (build the label set) followed by "label assignment" or "LLM annotation" (apply it) is TnT-LLM's phase split [1]. "Concept induction" is LLooM's name for high-level concepts with explicit inclusion criteria [4]. "Topic modelling" is the classical name; "prompt-based topic modelling" is TopicGPT's [2]. "Goal-driven clustering" [5]. Multi-label classification, with "label cardinality" (mean labels per item) as the standard measure, and "soft" or "overlapping" clustering for the unsupervised version (memory, unverified). In library science the same decisions are "classification" (one main place) versus "subject indexing" (several headings) (memory, unverified). Clio's pipeline (facet extraction, embedding, k-means base clusters, LLM-written titles and summaries, a recursively built hierarchy) is the closest large-scale analogue for naming and nesting [3].
+
+## 1. Inducing the label set
+
+- **TnT-LLM** (Microsoft; arXiv 2403.12173). Phase 1 summarises each document briefly (it can use a cheaper model), then builds the taxonomy over equal minibatches in an SGD-inspired loop: initial generation, update (the model finds issues in the current taxonomy and revises), final review; a separate prompt picks the best of 10 trials on a validation set; hierarchy comes from re-running on subgroups. Phase 2 labels a larger sample with a primary label and all applicable labels, and trains cheap classifiers on those pseudo-labels [1] (read, via html summary; the PDF could not be decoded). The second phase is irrelevant at 400 chapters: label them all directly.
+- **TopicGPT** (NAACL 2024). Generate (the model assigns each sampled document to an existing topic or proposes a new one, as short label plus one-sentence description), refine (embedding similarity of at least 0.5 flags near-duplicates for the LLM to merge; rare topics dropped), assign (with quote), correct. On Wikipedia with 279 low-level human labels it reached harmonic-mean purity 0.74 versus 0.64 for LDA and 0.58 for BERTopic at the same topic count; manual analysis judged 30.3% of its refined topics misaligned versus 62.4% for LDA. Stochasticity is acknowledged. Costs were about $88 and $155 on 15,000–32,000 documents, so cost at conjure's scale is negligible [2] (read, via html summary; the last 20k characters were not read). The paper's corpora are 14k–33k documents, far above conjure's size.
+- **Clio** (Anthropic). Facets, embeddings with k-means, LLM-written cluster titles, and a multi-level hierarchy built by combining k-means with prompting. It reconstructed ground-truth categories of a synthetic 19,476-transcript set with 94% accuracy [3] (read, first half of the paper only). Useful as a naming and hierarchy pattern; it is a one-label-per-conversation design at million scale.
+- **LLooM** concept induction. Iteratively synthesises concepts of increasing generality from sampled text, each with an inclusion criterion; the authors report better quality and coverage than topic models, with one example where BERTopic gave "women, power, female" and LLooM gave "Criticism of traditional gender roles" [4] (abstract). The inclusion-criterion idea is worth stealing: each expert's scope description should say what a chapter must contain to belong.
+- **GoalEx.** A model brainstorms candidate cluster descriptions given the goal; a classifier tests every sample against every description; an integer linear program selects the subset that covers most samples with least overlap [5] (abstract). That coverage-versus-overlap objective is exactly what conjure's partition needs (cover chapters, but allow a controlled overlap), and the selection could be a small deterministic step in code.
+- **Classical models.** LDA and BERTopic return keyword lists or c-TF-IDF terms that need interpretation [4]. BERTopic's own FAQ says a small corpus leaves little data, and advises lowering `min_topic_size` or UMAP `n_neighbors`; UMAP is stochastic, so fix `random_state` for repeatability [7] (read). A study of QAnon posts found BERTopic far more stable across runs (ARI 0.87) than LDA (0.14) or an LLM pipeline (0.53) at k = 50, but the corpus size was not clear from the snippet [9] (abstract, via search summary). A small-data paper proposes LLM-generated preliminary topics then consolidation for exactly this regime [9b] (abstract, via search summary). I did not find a measurement of how LDA or BERTopic degrade at a few hundred documents (search negative).
+
+Judgement: with chapter synopses already written by LLM agents in plain language, the cheap step is to ask an agent to read all of them and propose labels, and to use embeddings only as an independent second opinion (optional extra) for the stability check. The documented weakness of the LLM route is run-to-run variation [2][9]; the mitigations are the deterministic checks below and keeping the human edit step.
+
+## 2. Multi-label assignment and evaluating it without gold labels
+
+- **Cardinality and thresholds.** In TnT-LLM, human agreement on exact-match multi-label assignment was only moderate, GPT-4 agreed with humans much less, over-applied labels (high recall, low precision), and disagreements clustered at boundaries between similar categories [1] (read). Another study found that lowering the threshold raised recall and lowered precision, and at its best-F1 threshold the model assigned more than twice the ground-truth labels per instance [14] (abstract, via search summary). So: instruct "at most one primary and two secondary, secondary only if the chapter would be cited by that expert's answers" (my proposal, untested), and report the label-count histogram.
+- **Primary versus secondary.** TnT-LLM collects both a primary label and all applicable labels [1]. Primary alone gives a partition (one home per chapter); secondaries give the overlap. A chapter's secondary labels are what let an expert draw on another expert's chapter without the experts collapsing into one.
+- **No-gold evaluation.** (a) Coverage: share assigned to "Other"; TnT-LLM reports it and got above 99.5% coverage [1]. (b) Pairwise label accuracy: rater picks the assigned label over a random label; LLM raters were reliable on such pairwise tasks and weaker on subjective multiple choice, with position bias reduced by shuffling [1]. (c) LLM judging of coherence, repetitiveness, diversity and topic-document alignment has been proposed, with no head-to-head against coherence metrics in the abstract [15] (abstract). (d) Coherence of word lists is a weak proxy: models with better held-out likelihood can give less meaningful topics to humans [16] (abstract). (e) Inter-run agreement: a label-agnostic stability measure using sibling pairs across runs, with a consensus taxonomy of recurring groupings, has been proposed for LLM taxonomies [10] (abstract, via search summary; PDF not decoded). Repeated labelling of the same topics changed wording but kept themes in one study [10b]. Stability is not quality: a run-to-run study warns that repeatability can preserve a systematic error [10c]. (f) LLM annotators can beat crowd workers on zero-shot annotation and are more self-consistent, at under $0.003 an item [17] (read, abstract), but on tweets, not on chapters.
+- **Practical suite for conjure** (my proposal): run assignment twice; compute pair agreement (do two chapters share a label in both runs); list chapters whose primary label changed; send only those to a person. This costs two calls and gives the reviewer a short list.
+
+## 3. Flat or hierarchical, granularity, merging, naming
+
+TnT-LLM adds hierarchy by re-running taxonomy generation on subgroups [1]; TopicGPT has level-1 and optional level-2 generation, plus a refine step that merges near-duplicates by embedding similarity and drops rare topics [2]; Clio builds a tree recursively [3]. For conjure: induce level 1 targeting a stated range (my suggestion: 6–15 labels for 100–400 chapters, an estimate, not a sourced figure), then split a label only if it holds more chapters than one expert can reasonably carry. Near-duplicate merging is cheap deterministic code: flag label pairs whose member sets overlap above a threshold (Jaccard) or whose names share tokens, and give the pairs to the agent to merge or keep. The same check naturally finds the deliberate overlaps the user wants to see. Naming: a short name plus a one-sentence scope with an inclusion test (the LLooM and TopicGPT pattern [2][4]) becomes the expert's speciality name and scope description.
+
+## 4. Chapter or section level; front matter, appendices, problem sets
+
+I found no source on this exact decision (search not run; judgement). Label at chapter level, because chapter notes are the input and assignments must be reviewable by a person. Keep section-level multi-labelling as a second pass only for chapters labelled with two or more strong labels: split the chapter's sections between experts rather than the chapter whole, and mark the result as derived. Give every chapter a kind (body, front matter, back matter, exercises, appendix, index, bibliography) before labelling. Exclude front matter, indexes, bibliographies and pure problem sets from induction (they distort labels with "preface" or "exercises" topics) and attach them to their book rather than to any expert; appendices and exercise chapters with real subject content are labelled normally but flagged as lower-weight. The chapter's kind comes from the existing chapter notes, so this is a cheap deterministic filter.
+
+## 5. Standard subject taxonomies
+
+| Scheme | Size and structure | Licence (as found) | Verdict for conjure |
+|---|---|---|---|
+| DDC | ten main classes, hundred divisions (structure from memory, unverified) | all copyright owned by OCLC; a base set of linked data is open, full data needs WebDewey [12] (read) | Check only: cite a class in the rationale if useful; do not bundle |
+| LCSH / LC Classification | very large heading list; LC outline (memory) | id.loc.gov returned HTTP 403 to my fetch; US government status is from memory, unverified | Check only: could not verify licence |
+| UDC Summary | about 2,600 classes, 50 languages [13] | CC BY-SA 3.0 per the consortium FAQ via a search summary; reuse requires a credit statement [13] (abstract) | Possible optional seed; share-alike is a risk for a bundled file |
+| MSC2020 | 63 two-digit, 529 three-digit, 6,022 five-digit classes | CC BY-NC-SA 4.0 [11] (read) | Do not bundle (non-commercial clause); fine as a user-supplied seed in mathematics |
+| ACM CCS 2012 | computing hierarchy (memory) | page returned HTTP 403; not verified | Not verified; user-supplied only |
+| Domain bodies of knowledge | domain-specific | varies | User-supplied seed per corpus |
+
+Does seeding help? I did not find an evaluation. Reasoning (judgement): an induced taxonomy reflects the corpus; a library scheme reflects shelving, so seeding would tend to give labels that mirror the book's catalogue class rather than the overlap between books, which is the very thing conjure needs to see. Recommended: induce first; optionally show the nearest scheme heading beside each induced label as a vocabulary check; accept a user-supplied seed list as one argument (a "seed labels" input to the instructions) because TopicGPT shows that user-supplied constraints and edited topics need no retraining [2].
+
+## 6. Libraries
+
+| Library | Licence | What it gives | Verdict |
+|---|---|---|---|
+| BERTopic | MIT [8] (read) | embeddings, UMAP, HDBSCAN, c-TF-IDF, hierarchical topics, approximate topic distributions per document, LLM-written labels from keywords and a few documents [8][6] | Study; optional extra at most. Heavy default pipeline; HDBSCAN leaves outliers; a flat partition does not match conjure's need for primary plus secondary |
+| TopicGPT (`topicgpt_python`) | MIT [2b] (read) | generate, refine, assign with quote, correct, optional level 2; needs an OpenAI-, Vertex-, Azure- or Gemini-style API or vLLM [2b] | Study and borrow the stages and the correct step; avoid depending on it because it fixes its own LLM backends, and conjure already has an `executor=` seam |
+| LLooM | licence not verified | concept induction tool [4] | Study the inclusion-criterion idea; do not depend |
+| scikit-learn, umap-learn, hdbscan, sentence-transformers | BSD / Apache (memory, unverified) | k-means, embeddings for a stability check | Optional extra only: a "second opinion" run; never core |
+| Core code | stdlib | label-count histogram, Jaccard overlap, coverage, pair agreement between runs | Write: these are a few dozen lines |
+
+## Open questions
+
+- Whether TnT-LLM's minibatch update loop beats a single pass at 100–400 synopses: not tested in sources; the original used minibatches of 200 and 10 trials [1].
+- Seeded versus unseeded induction: no study found; one search on it was not run.
+- Chapter versus section labelling and treatment of front matter: no source found, recommendations above are judgement.
+- LCSH, DDC summary and ACM CCS licences: fetches refused (403) or silent; verify before bundling anything.
+- The stability and LLM-judge papers [10][14][15] were seen through search summaries or abstracts only.
+- A pilot is the real test: run induction twice on an invented corpus of ten books and measure pair agreement; choose the label cap from that.
+
+## REFERENCES
+
+[1] [TnT-LLM: Text Mining at Scale with Large Language Models, Wan et al., arXiv:2403.12173](https://arxiv.org/abs/2403.12173) (read: abstract page and html; 200 per minibatch, 10 trials, GPT-4 over-application with high recall and low precision, and above 99.5% coverage checked against sections 5.2 and 5.3; the PDF was not decoded)
+[2] [TopicGPT: A Prompt-based Topic Modeling Framework, Pham et al., arXiv:2311.01449](https://arxiv.org/abs/2311.01449) (read: abstract and html, first 100k of 121k characters; the 0.74/0.64/0.58 purity, 30.3%/62.4% misalignment, 279 labels, 0.5 similarity threshold, per-assignment quote and correction step all checked there)
+[2b] [topicGPT repository](https://github.com/chtmp223/topicGPT) (read)
+[3] [Clio: Privacy-Preserving Insights into Real-World AI Use, Tamkin et al., arXiv:2412.13678](https://arxiv.org/html/2412.13678v1) (read: first half of the html)
+[4] [Concept Induction: Analyzing Unstructured Text with High-Level Concepts Using LLooM, Lam et al., arXiv:2404.12259](https://arxiv.org/abs/2404.12259) (abstract)
+[5] [Goal-Driven Explainable Clustering via Language Descriptions, Wang, Shang, Zhong, arXiv:2305.13749](https://arxiv.org/abs/2305.13749) (abstract)
+[6] [BERTopic LLM representation docs](https://maartengr.github.io/BERTopic/getting_started/representation/llm.html) (read)
+[7] [BERTopic FAQ](https://maartengr.github.io/BERTopic/faq.html) (read)
+[8] [BERTopic repository and arXiv:2203.05794](https://github.com/MaartenGr/BERTopic) (read: repository page; the paper only as abstract at [arXiv](https://arxiv.org/abs/2203.05794))
+[9] [Moving Beyond LDA: unsupervised topic modelling for qualitative data analysis of online communities / QAnon study results as summarised by search, arXiv:2412.14486 and arXiv:2601.17658](https://arxiv.org/pdf/2601.17658) (abstract, via search summary; which of the two papers carries the ARI figures is unconfirmed)
+[9b] [Topic Modeling for Small Data using Generative LLMs, BNAIC 2024](https://bnaic2024.sites.uu.nl/wp-content/uploads/sites/986/2024/10/Topic-Modeling-for-Small-Data-using-Generative-LLMs.pdf) (abstract, via search summary)
+[10] [Run-to-run stability of LLM taxonomies, Yearsley and Kurteva, CEUR-WS vol. 4293 paper 38](https://ceur-ws.org/Vol-4293/paper38.pdf) (secondary: via search summary; PDF not decodable)
+[10b] [MOSAIC, arXiv:2502.18318](https://arxiv.org/pdf/2502.18318) (secondary: via search summary)
+[10c] [Same Feedback, Different Answer, arXiv:2610.08036](https://arxiv.org/pdf/2610.08036) (secondary: via search summary)
+[11] [MSC2020](https://msc2020.org/) (read)
+[12] [OCLC Dewey summaries page](https://www.oclc.org/en/dewey/resources/summaries.html) (read: copyright statement only; the page is silent on summary licensing)
+[13] [UDC Summary: UDCC FAQ and EU catalogue entry](https://udcc.org/index.php/faq/7) (secondary: via search summary)
+[14] [MLMC: Interactive multi-label multi-classifier evaluation, arXiv:2501.14460](https://arxiv.org/pdf/2501.14460) (secondary: via search summary)
+[15] [Bridging the Evaluation Gap: LLMs for Topic Model Evaluation, Tan and D'Souza, arXiv:2502.07352](https://arxiv.org/abs/2502.07352) (abstract)
+[16] [Reading Tea Leaves: How Humans Interpret Topic Models, Chang et al., NIPS 2009](https://papers.nips.cc/paper/2009/hash/f92586a25bb3145facd64ab20fd554ff-Abstract.html) (abstract)
+[17] [ChatGPT Outperforms Crowd-Workers for Text-Annotation Tasks, Gilardi et al., arXiv:2303.15056](https://arxiv.org/abs/2303.15056) (abstract)
