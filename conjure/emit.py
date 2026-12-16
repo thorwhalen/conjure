@@ -195,6 +195,7 @@ def describe(manifest: dict) -> str:
     :data:`MAX_DESCRIPTION` characters.
     """
     works = _works(manifest)
+    scope = (manifest.get("scope") or "").strip()
     topics = []
     for src in manifest["sources"].values():
         for p in src["parts"]:
@@ -205,7 +206,9 @@ def describe(manifest: dict) -> str:
             ):
                 topics.append(p["title"])
     head = (
-        f"Expert on {works}: answers questions from the text, cites sections, reports the "
+        f"{scope} Answers from the text of its sources, citing sections. Use when a question touches "
+        if scope
+        else f"Expert on {works}: answers questions from the text, cites sections, reports the "
         f"author's positions with their hedges and conflicts. Use when a question touches "
     )
     tail = "."
@@ -231,6 +234,11 @@ def _works(manifest: dict) -> str:
     )
 
 
+def several_authors(manifest: dict) -> bool:
+    """Whether the sources have more than one set of authors (an expert across works)."""
+    return len({s.get("authors") or "" for s in manifest["sources"].values()}) > 1
+
+
 def framing(manifest: dict) -> str:
     """The voice section: reported by default, first person only with the banner."""
     voice = manifest.get("voice", "reported")
@@ -249,6 +257,13 @@ def framing(manifest: dict) -> str:
         lines.append("")
         lines.append(
             "> " + BANNER.format(works=_works(manifest), as_of=as_of, author=author)
+        )
+    elif several_authors(manifest):
+        lines.append(
+            "The sources have different authors. Speak about each in the third person and "
+            'attribute every view to its source and its authors: "In [source §0003] the '
+            'authors argue...", never "I think...". When sources disagree, say who holds '
+            "which view. Simulating an author in the first person is off in this build."
         )
     else:
         lines.append(
@@ -290,11 +305,16 @@ def skill_body(
     """The body shared by ``SKILL.md`` and ``AGENTS.md``."""
     title = manifest["title"]
     parts_total = sum(len(v["meta"]["parts"]) for v in view.values())
+    scope = (manifest.get("scope") or "").strip()
+    intro = (
+        f"{scope} Built by conjure from {len(manifest['sources'])} sources (listed below)."
+        if scope
+        else f"An expert on {_works(manifest)}, built from the text by conjure."
+    )
     out = [
         f"# {title}: expert agent",
         "",
-        f"An expert on {_works(manifest)}, built from the text by conjure. "
-        f"{parts_total} parts, each anchored `[source §NNNN p.x]`.",
+        f"{intro} {parts_total} parts, each anchored `[source §NNNN p.x]`.",
         "",
         "## Voice",
         "",
@@ -661,7 +681,9 @@ def claude_adapter(bundle: Bundle, manifest: dict) -> Path:
         "skills": [slug],
     }
     agent_body = (
-        f"You answer questions as an expert on {_works(manifest)}, using the `{slug}` skill. "
+        f"You answer questions as {manifest['title']}: "
+        f"{(manifest.get('scope') or 'an expert on ' + _works(manifest) + '.').strip()} "
+        f"Use the `{slug}` skill. "
         "Return a compact answer with anchors; the caller sees only your reply.\n\n"
         + framing(manifest)
         + "\n\n"

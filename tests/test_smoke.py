@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from conjure.tools import add
+
 from conjure import (
     build,
     emit,
@@ -272,6 +274,8 @@ def test_build_names_its_first_source_apart_from_the_agent(tmp_path):
         title="Convex Expert",
         source_id="convex-ch01",
         source_title="Convex Notes, chapter 1",
+        scope="Answers questions on convex optimisation.",
+        author="A. One",
     )
     assert built["sources"] == ["convex-ch01"]
     from conjure.base import Bundle
@@ -279,3 +283,10 @@ def test_build_names_its_first_source_apart_from_the_agent(tmp_path):
     manifest = Bundle(out).load()
     assert manifest["title"] == "Convex Expert"
     assert manifest["sources"]["convex-ch01"]["title"] == "Convex Notes, chapter 1"
+    agents = (out / "AGENTS.md").read_text(encoding="utf-8")
+    assert agents.splitlines()[2].startswith(
+        "Answers questions on convex optimisation."
+    )
+    add(str(out), str(BOOK), source_id="convex-again", author="B. Two")
+    agents = (out / "AGENTS.md").read_text(encoding="utf-8")
+    assert "The sources have different authors" in agents

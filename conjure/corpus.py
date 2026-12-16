@@ -36,12 +36,13 @@ from conjure.ingest import dflt_reader, part_record
 
 
 def new_manifest(
-    *, title: str, slug: str, author: str = "", voice: str = "reported"
+    *, title: str, slug: str, author: str = "", voice: str = "reported", scope: str = ""
 ) -> dict:
     """An empty manifest."""
     return {
         "conjure": MANIFEST_VERSION,
         "title": title,
+        "scope": scope,
         "slug": slug,
         "author": author,
         "voice": voice,
