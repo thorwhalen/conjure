@@ -310,3 +310,23 @@ def test_references_of_a_chapter_with_its_own_unnumbered_bibliography():
     refs = references(chapter, title="2 Methods")
     assert [r["text"][:6] for r in refs] == ["Doe J,", "Poe A "]
     assert refs[0]["doi"] == "10.1177/1077546320933793"
+
+
+def test_exam_boundary_items_need_no_anchors(bundle):
+    exam = Path(bundle) / "exam"
+    exam.mkdir(exist_ok=True)
+    items = [
+        {
+            "id": "q1",
+            "type": "boundary",
+            "question": "q",
+            "answer": "The corpus is silent.",
+            "anchors": [],
+        },
+        {"id": "q2", "type": "detail", "question": "q", "answer": "a", "anchors": []},
+    ]
+    (exam / "items.jsonl").write_text(
+        "".join(json.dumps(i) + "\n" for i in items), encoding="utf-8"
+    )
+    problems = [p for p in lint(bundle)["problems"] if p.startswith("exam")]
+    assert problems == ["exam item 2: answer has no anchors"]
