@@ -98,7 +98,7 @@ def ranges_from_table(rows, *, source: str = "", n_pages: int = 0) -> list:
     page, where one chapter ends and the next begins on it.
 
     >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
-    [{'title': 'One', 'first': 3, 'last': 9}]
+    [{'title': 'One', 'first': 3, 'last': 9, 'id': None}]
     """
     out = []
     for row in rows:
@@ -122,6 +122,7 @@ def ranges_from_table(rows, *, source: str = "", n_pages: int = 0) -> list:
                     "title": row.get("title") or f"pages {first}-{last}",
                     "first": first,
                     "last": last,
+                    "id": row.get("id") or _row_id(row),
                 }
             )
     if not out:
@@ -144,24 +145,68 @@ def _uncovered(files: list, n_pages: int) -> list:
     return runs
 
 
-def _write_pages(reader, first: int, last: int) -> bytes:
+def _row_id(row: dict):
+    """The chapter id of a table row, as :func:`conjure.partitioning.chapter_id` makes it."""
+    from conjure.partitioning import chapter_id
+
+    try:
+        return chapter_id(row)
+    except (ConjureError, KeyError):
+        return None
+
+
+def _write_pages(reader, first: int, last: int, *, keep: tuple = ()) -> bytes:
+    """The pages ``first..last`` as a PDF that keeps what the book gave them.
+
+    Each page keeps the book's page label (the printed number, or the physical
+    number when the book declares none), so a reader of the chapter file cites
+    the book's pages. ``keep`` is the book's outline as ``(level, title, page)``;
+    the bookmarks inside the range are kept, nested as in the book.
+    """
     from pypdf import PdfWriter
 
     writer = PdfWriter()
     for i in range(first - 1, last):
         writer.add_page(reader.pages[i])
+    labels = _labels(reader)
+    for i in range(first - 1, last):
+        writer.set_page_label(i - first + 1, i - first + 1, prefix=labels[i])
+    parents = {}
+    for lvl, title, page in keep:
+        if first <= page <= last:
+            parent = parents.get(lvl - 1)
+            parents[lvl] = writer.add_outline_item(title, page - first, parent=parent)
+            for deeper in [x for x in parents if x > lvl]:
+                del parents[deeper]
     buf = io.BytesIO()
     writer.write(buf)
     return buf.getvalue()
 
 
-def capped(reader, first: int, last: int, *, max_bytes: int) -> list:
+def _labels(reader) -> list:
+    """The page labels of ``reader``, one string per page (cached on the reader)."""
+    if not hasattr(reader, "_conjure_labels"):
+        try:
+            reader._conjure_labels = list(reader.page_labels)
+        except Exception:  # a broken /PageLabels tree: fall back to physical numbers
+            reader._conjure_labels = [str(i + 1) for i in range(len(reader.pages))]
+    return reader._conjure_labels
+
+
+def book_outline(pdf) -> tuple:
+    """The book's bookmarks as ``(level, title, page)``; empty when it has none."""
+    from dn.sections import pdf_outline
+
+    return tuple((e.level, e.title, e.page) for e in pdf_outline(str(pdf)))
+
+
+def capped(reader, first: int, last: int, *, max_bytes: int, keep: tuple = ()) -> list:
     """``[(first, last, bytes)]`` covering the pages, each file at most ``max_bytes``.
 
     Writes the range whole when it fits, else halves it, recursively. A single
     page over the cap raises a :class:`ConjureError`.
     """
-    data = _write_pages(reader, first, last)
+    data = _write_pages(reader, first, last, keep=keep)
     if len(data) <= max_bytes:
         return [(first, last, data)]
     if first == last:
@@ -169,8 +214,8 @@ def capped(reader, first: int, last: int, *, max_bytes: int) -> list:
             f"Page {first} alone is {len(data)} bytes, over the cap of {max_bytes}."
         )
     mid = (first + last) // 2
-    return capped(reader, first, mid, max_bytes=max_bytes) + capped(
-        reader, mid + 1, last, max_bytes=max_bytes
+    return capped(reader, first, mid, max_bytes=max_bytes, keep=keep) + capped(
+        reader, mid + 1, last, max_bytes=max_bytes, keep=keep
     )
 
 
@@ -221,11 +266,12 @@ def split_pdf(
             [{"title": stem or pdf.stem, "first": 1, "last": n_pages}],
             "size",
         )
+    keep = book_outline(outline_from or pdf)
     out.mkdir(parents=True, exist_ok=True)
     files = []
     width = max(2, len(str(len(ranges))))
     for n, r in enumerate(ranges):
-        pieces = capped(reader, r["first"], r["last"], max_bytes=max_bytes)
+        pieces = capped(reader, r["first"], r["last"], max_bytes=max_bytes, keep=keep)
         base = (
             f"{n:0{width}d}-{slugify(r['title'])}"
             if by == "chapters"
@@ -240,6 +286,7 @@ def split_pdf(
                     "file": name,
                     "title": r["title"],
                     "chapter": n if by == "chapters" else None,
+                    "id": r.get("id"),
                     "part": k if len(pieces) > 1 else None,
                     "pages": [first, last],
                     "bytes": len(data),

@@ -600,7 +600,33 @@ def write_agents_md(bundle: Bundle, manifest: dict) -> Path:
         scripts=f"skills/{slug}/scripts",
         refs=f"skills/{slug}/references",
     )
-    return write_text(bundle.root / "AGENTS.md", body)
+    return write_text(bundle.root / "AGENTS.md", body + release_section(manifest))
+
+
+def release_section(manifest: dict) -> str:
+    """The "before publishing" rules of ``AGENTS.md``, when the bundle may not be published as is.
+
+    A bundle carrying text whose rights are not declared open (or an agent
+    speaking as the author without consent) gets a section every agent reads
+    before making the bundle, or a repository holding it, public. Empty otherwise.
+    """
+    held = rights.check_release(manifest)
+    if held["ok"]:
+        return ""
+    lines = [
+        "",
+        "## Before this bundle is made public",
+        "",
+        "Never make this bundle, or a repository holding it, public as it is: "
+        "`conjure check-release` holds it. First remove every copyrighted file: the source "
+        "files themselves (PDFs, ebooks), the extracted text (`corpus/*/text/`, the skill's "
+        "`references/parts/`, `assets/index.sqlite`) and any long extracts; or rebuild with "
+        "`--no-text`. Then run `conjure check-release` again. Making it public is the owner's "
+        "decision, never an agent's.",
+        "",
+    ]
+    lines += [f"- {problem}" for problem in held["problems"]]
+    return "\n".join(lines) + "\n"
 
 
 def write_notice(bundle: Bundle, manifest: dict) -> Path:
