@@ -160,8 +160,12 @@ def test_lint_catches_a_quote_not_in_the_text(bundle):
 def test_release_is_held_until_rights_are_open(bundle):
     with pytest.raises(ConjureError):
         check_release(bundle)
+    agents = (Path(bundle) / "AGENTS.md").read_text(encoding="utf-8")
+    assert "## Before this bundle is made public" in agents
     rights(bundle, "convex-notes", "own-work")
     assert check_release(bundle)["ok"]
+    agents = (Path(bundle) / "AGENTS.md").read_text(encoding="utf-8")
+    assert "Before this bundle is made public" not in agents  # rights() re-emits
 
 
 def test_deepen_with_a_fake_executor(bundle):

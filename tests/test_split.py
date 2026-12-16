@@ -107,3 +107,23 @@ def test_ranges_from_a_chapter_table(tmp_path):
     assert m["uncovered_pages"] == [[8, 10]]
     with pytest.raises(ConjureError, match="first-last"):
         S.ranges_from_table([{"title": "x", "pages": "iv-x"}])
+
+
+def test_chapter_files_keep_page_labels_and_inner_bookmarks(tmp_path):
+    writer = pypdf.PdfWriter()
+    for _ in range(8):
+        writer.add_blank_page(width=200, height=200)
+    writer.set_page_label(0, 1, style="/r")  # i, ii
+    writer.set_page_label(2, 7, style="/D", start=1)  # 1..6
+    one = writer.add_outline_item("Chapter One", 2)
+    writer.add_outline_item("1.1 First section", 3, parent=one)
+    writer.add_outline_item("Chapter Two", 5)
+    with open(tmp_path / "b.pdf", "wb") as f:
+        writer.write(f)
+    m = S.split_pdf(tmp_path / "b.pdf", tmp_path / "out")
+    chapter_one = pypdf.PdfReader(str(tmp_path / "out" / m["files"][1]["file"]))
+    assert list(chapter_one.page_labels) == ["1", "2", "3"]
+    assert [o.title for o in chapter_one.outline if not isinstance(o, list)] == [
+        "Chapter One"
+    ]
+    assert chapter_one.outline[1][0].title == "1.1 First section"

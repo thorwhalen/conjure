@@ -400,6 +400,7 @@ def rights(bundle: str, source: str, value: str) -> dict:
     log_event(manifest, f"rights of {source}: {value}")
     b.save(manifest)
     _emit.write_notice(b, manifest)
+    _emit.write_agents_md(b, manifest)  # its release section follows the rights
     return {"source": source, "rights": value, "open": value in _rights.OPEN_RIGHTS}
 
 
@@ -413,6 +414,7 @@ def consent(bundle: str, value: str) -> dict:
     log_event(manifest, f"author consent: {value}")
     b.save(manifest)
     _emit.write_notice(b, manifest)
+    _emit.write_agents_md(b, manifest)  # its release section follows the rights
     return {"consent": value}
 
 
