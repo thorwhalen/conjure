@@ -53,6 +53,11 @@ DOI = re.compile(r"\b10\.\d{4,9}/[^\s\"<>\])]+[^\s\"<>\]).,;]", re.IGNORECASE)
 ARXIV = re.compile(r"\barXiv:\s?(?P<id>\d{4}\.\d{4,5}(?:v\d+)?)", re.IGNORECASE)
 URL = re.compile(r"https?://[^\s<>\")\]]+[^\s<>\")\].,;]")
 _ENTRY_START = re.compile(r"^\s*(?:\[\d+\]|\d+\.\s|[-*]\s)")
+# An unnumbered author-year entry: "Surname X, ... (2020)" or "Surname, X. (2014)"
+_AUTHOR_YEAR = re.compile(
+    r"^\s*[A-Z][\w'’\-]+,?\s?[A-Z].{0,160}?\((?:1[89]|20)\d\d[a-z]?\)"
+)
+_COMMENT = re.compile(r"<!--.*?-->")
 
 
 @lru_cache(maxsize=1)
@@ -164,13 +169,21 @@ def references(markdown: str, *, title: str = "") -> list:
     >>> [(r['doi'], r['arxiv']) for r in references(md, title='References')]
     [('10.1000/xyz123', ''), ('', '2101.00001')]
     """
-    if is_reference_part(title):
-        entries = _entries(markdown)
-    else:
-        entries = [
-            (n, line)
-            for n, line in enumerate(markdown.splitlines(), 1)
+    lines = markdown.splitlines()
+    start = 0 if is_reference_part(title) else _bibliography_start(lines)
+
+    def cited(chunk, offset):
+        return [
+            (offset + n, line)
+            for n, line in enumerate(chunk, 1)
             if DOI.search(line) or ARXIV.search(line) or URL.search(line)
+        ]
+
+    if start is None:
+        entries = cited(lines, 0)
+    else:
+        entries = cited(lines[:start], 0) + [
+            (start + n, text) for n, text in _entries("\n".join(lines[start:]))
         ]
     out = []
     for line_no, text in entries:
@@ -187,17 +200,43 @@ def references(markdown: str, *, title: str = "") -> list:
     return out
 
 
+def _bibliography_start(lines: list):
+    """Index of the line after the last bibliography heading in a part, or None.
+
+    A chapter that is one part often ends with its own "References" list.
+
+    >>> _bibliography_start(['# 3 Methods', 'Text.', 'References', 'Doe J (2020) A. B'])
+    3
+    """
+    found = None
+    for i, line in enumerate(lines):
+        bare = _COMMENT.sub("", line).strip().lstrip("#").strip()
+        if bare and REFERENCE_TITLES.match(bare) and len(bare.split()) <= 3:
+            found = i + 1
+    return found
+
+
 def _entries(markdown: str) -> list:
     """Split a bibliography into ``(first line number, entry text)`` pairs.
 
-    Entries start with ``[n]``, ``n.`` or a list bullet; without such markers,
-    each paragraph is an entry.
+    Entries start with ``[n]``, ``n.`` or a list bullet; failing that, with an
+    author and a year (``Doe J, Roe K (2020) ...``, as PDF text gives them, one
+    entry over several lines); failing that, each paragraph is an entry.
+    Headings, page comments and a repeated "References" line are dropped.
+
+    >>> [t for _, t in _entries('References\\nDoe J, Roe K (2020) A long\\ntitle. J X 1:2\\nPoe A (2019) Another. Proc\\n')]
+    ['Doe J, Roe K (2020) A long title. J X 1:2', 'Poe A (2019) Another. Proc']
     """
-    lines = markdown.splitlines()
-    marked = any(_ENTRY_START.match(line) for line in lines)
+    lines = [_COMMENT.sub("", line) for line in markdown.splitlines()]
+    if any(_ENTRY_START.match(line) for line in lines):
+        starts = _ENTRY_START.match
+    elif sum(bool(_AUTHOR_YEAR.match(line)) for line in lines) >= 2:
+        starts = _AUTHOR_YEAR.match
+    else:
+        starts = None
     out, current, start = [], [], 0
     for n, line in enumerate(lines, 1):
-        boundary = _ENTRY_START.match(line) if marked else not line.strip()
+        boundary = starts(line) if starts else not line.strip()
         if boundary and current:
             out.append((start, " ".join(current)))
             current = []
@@ -207,7 +246,7 @@ def _entries(markdown: str) -> list:
             current.append(line.strip())
     if current:
         out.append((start, " ".join(current)))
-    return out
+    return [(n, t) for n, t in out if not REFERENCE_TITLES.fullmatch(t.strip())]
 
 
 _MARKUP = re.compile(r"\$\$.*?\$\$|```.*?```|<!--.*?-->|\\\[.*?\\\]", re.DOTALL)
