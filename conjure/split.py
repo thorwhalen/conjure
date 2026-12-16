@@ -1,0 +1,263 @@
+# SPDX-License-Identifier: MIT
+"""Split a book's PDF into one PDF per chapter, each under a size cap.
+
+An expert's repository stores its sources as one file per chapter, and no file
+over the host's limit (GitHub refuses files over 100 MB), so a whole book never
+has to go through large-file storage. :func:`split_pdf` cuts a PDF at its
+chapter bookmarks (read by ``dn``), writes ``<NN>-<slug>.pdf`` per chapter, and
+splits any chapter still over ``max_bytes`` into ``-partK`` files by page range.
+``by="size"`` splits a whole book into parts under the cap instead.
+
+Where the chapters come from, in order of preference:
+
+- the PDF's own bookmarks, at ``level`` (default: the shallowest level with at
+  least two bookmarks, so a single bookmark wrapping the whole book is skipped);
+- ``outline_from``: another PDF with the same pages whose bookmarks to use (an
+  OCR copy often loses them);
+- ``ranges``: page ranges given by the caller, such as the ``pages`` of the rows
+  of a chapter table (:func:`ranges_from_table`), for a PDF with no bookmarks.
+
+Every run writes ``parts.json`` beside the files: for each file its title, page
+range, size and SHA-256, the source's page count and hash, and the pages no file
+holds (``uncovered_pages``: gaps between given ranges), so a later step can map
+chapters (``chapters.jsonl``) to files and nothing is lost unnoticed.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+from typing import Optional
+
+from conjure.base import ConjureError, now, sha256_file, slugify, write_text
+
+# Extraction candidate: the page-range and size-cap mechanism (split_pdf
+# without chapters) could move to a PDF package once a second consumer appears.
+GITHUB_FILE_LIMIT = 100 * 1000 * 1000  # bytes; GitHub blocks pushes of larger files
+DFLT_MAX_BYTES = 95 * 1000 * 1000  # a margin under the limit
+MANIFEST_FILE = "parts.json"
+FRONT_TITLE = "Front matter"
+
+
+def chapter_ranges(pdf, *, level: int = 0, outline_from=None) -> list:
+    """``[{"title", "first", "last"}]`` (1-based pages) for the bookmarks at ``level``.
+
+    ``level`` 0 means the shallowest level holding at least two bookmarks.
+
+    Pages before the first bookmark become a front-matter range. Bookmarks that
+    start on the same page share it (their titles are joined); a bookmark that
+    goes backwards is dropped. Raises a :class:`ConjureError` when the outline
+    has no bookmark at ``level``.
+    """
+    from dn.sections import pdf_outline
+    from pypdf import PdfReader
+
+    n_pages = len(PdfReader(str(pdf)).pages)
+    source = outline_from or pdf
+    if outline_from is not None:
+        other = len(PdfReader(str(outline_from)).pages)
+        if other != n_pages:
+            raise ConjureError(
+                f"{outline_from} has {other} pages and {pdf} has {n_pages}: "
+                "the outline can only be borrowed from a copy with the same pages."
+            )
+    outline = pdf_outline(str(source))
+    if not level:
+        counts = {}
+        for entry in outline:
+            counts[entry.level] = counts.get(entry.level, 0) + 1
+        level = min((lv for lv, n in counts.items() if n >= 2), default=1)
+    starts = []
+    for entry in outline:
+        if entry.level != level:
+            continue
+        if starts and entry.page == starts[-1][0]:
+            starts[-1][1].append(entry.title)
+        elif not starts or entry.page > starts[-1][0]:
+            starts.append((entry.page, [entry.title]))
+    if not starts:
+        raise ConjureError(
+            f"{source} has no bookmarks at level {level}: pass outline_from= a copy "
+            "that has them, ranges from a chapter table, or split by size."
+        )
+    ranges = []
+    if starts[0][0] > 1:
+        ranges.append({"title": FRONT_TITLE, "first": 1, "last": starts[0][0] - 1})
+    for (first, titles), nxt in zip(starts, starts[1:] + [(n_pages + 1, [])]):
+        ranges.append({"title": " / ".join(titles), "first": first, "last": nxt[0] - 1})
+    return ranges
+
+
+def ranges_from_table(rows, *, source: str = "", n_pages: int = 0) -> list:
+    """Page ranges from chapter-table rows (``chapters.jsonl``) that give ``pages``.
+
+    Keeps the rows of ``source`` (all rows if empty) whose ``pages`` read
+    ``"first-last"`` (physical, 1-based) or a single page, in order; ranges
+    beyond ``n_pages`` (when given) are clipped. Neighbouring ranges may share a
+    page, where one chapter ends and the next begins on it.
+
+    >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
+    [{'title': 'One', 'first': 3, 'last': 9}]
+    """
+    out = []
+    for row in rows:
+        if source and row.get("source") != source:
+            continue
+        pages = str(row.get("pages") or "").replace("–", "-").strip()
+        if not pages:
+            continue
+        first, _, last = pages.partition("-")
+        try:
+            first, last = int(first), int(last or first)
+        except ValueError as e:
+            raise ConjureError(
+                f"Row {row.get('title')!r}: pages {pages!r} are not 'first-last'."
+            ) from e
+        if n_pages:
+            last = min(last, n_pages)
+        if first <= last:
+            out.append(
+                {
+                    "title": row.get("title") or f"pages {first}-{last}",
+                    "first": first,
+                    "last": last,
+                }
+            )
+    if not out:
+        raise ConjureError(
+            f"No rows with pages{' for source ' + source if source else ''}."
+        )
+    return out
+
+
+def _uncovered(files: list, n_pages: int) -> list:
+    """Page runs no file holds, as ``[first, last]`` (gaps a chapter table left)."""
+    held = {p for f in files for p in range(f["pages"][0], f["pages"][1] + 1)}
+    runs, start = [], None
+    for page in range(1, n_pages + 2):
+        if page <= n_pages and page not in held:
+            start = page if start is None else start
+        elif start is not None:
+            runs.append([start, page - 1])
+            start = None
+    return runs
+
+
+def _write_pages(reader, first: int, last: int) -> bytes:
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    for i in range(first - 1, last):
+        writer.add_page(reader.pages[i])
+    buf = io.BytesIO()
+    writer.write(buf)
+    return buf.getvalue()
+
+
+def capped(reader, first: int, last: int, *, max_bytes: int) -> list:
+    """``[(first, last, bytes)]`` covering the pages, each file at most ``max_bytes``.
+
+    Writes the range whole when it fits, else halves it, recursively. A single
+    page over the cap raises a :class:`ConjureError`.
+    """
+    data = _write_pages(reader, first, last)
+    if len(data) <= max_bytes:
+        return [(first, last, data)]
+    if first == last:
+        raise ConjureError(
+            f"Page {first} alone is {len(data)} bytes, over the cap of {max_bytes}."
+        )
+    mid = (first + last) // 2
+    return capped(reader, first, mid, max_bytes=max_bytes) + capped(
+        reader, mid + 1, last, max_bytes=max_bytes
+    )
+
+
+def split_pdf(
+    pdf,
+    out_dir,
+    *,
+    by: str = "chapters",
+    level: int = 0,
+    max_bytes: int = DFLT_MAX_BYTES,
+    outline_from=None,
+    ranges: Optional[list] = None,
+    stem: Optional[str] = None,
+) -> dict:
+    """Write one PDF per chapter (``by="chapters"``) or per size part (``by="size"``).
+
+    Args:
+        pdf: The book's PDF.
+        out_dir: Folder for the files and ``parts.json`` (created).
+        by: ``"chapters"`` cuts at the bookmarks of ``level``; ``"size"`` only
+            keeps each file under the cap.
+        level: Outline depth of a chapter (0: the shallowest with two or more).
+        max_bytes: The largest file written (default 95 MB, under GitHub's 100 MB).
+        outline_from: A PDF with the same pages whose bookmarks to use (for an
+            OCR copy that lost them).
+        ranges: ``[{"title", "first", "last"}]`` to cut at instead of
+            bookmarks (see :func:`ranges_from_table`).
+        stem: File-name stem for ``by="size"`` (default: the PDF's stem).
+
+    Returns the manifest written to ``parts.json``.
+    """
+    from pypdf import PdfReader
+
+    pdf, out = Path(pdf), Path(out_dir)
+    if by not in ("chapters", "size"):
+        raise ConjureError(f"by={by!r}: split by 'chapters' or 'size'.")
+    reader = PdfReader(str(pdf))
+    n_pages = len(reader.pages)
+    if ranges:
+        ranges, cut_at = [dict(r) for r in ranges], "given ranges"
+    elif by == "chapters":
+        ranges = chapter_ranges(pdf, level=level, outline_from=outline_from)
+        cut_at = "bookmarks of " + (
+            Path(outline_from).name if outline_from else "the PDF"
+        )
+    else:
+        ranges, cut_at = (
+            [{"title": stem or pdf.stem, "first": 1, "last": n_pages}],
+            "size",
+        )
+    out.mkdir(parents=True, exist_ok=True)
+    files = []
+    width = max(2, len(str(len(ranges))))
+    for n, r in enumerate(ranges):
+        pieces = capped(reader, r["first"], r["last"], max_bytes=max_bytes)
+        base = (
+            f"{n:0{width}d}-{slugify(r['title'])}"
+            if by == "chapters"
+            else slugify(stem or pdf.stem)
+        )
+        for k, (first, last, data) in enumerate(pieces, 1):
+            name = f"{base}-part{k}.pdf" if len(pieces) > 1 else f"{base}.pdf"
+            path = out / name
+            path.write_bytes(data)
+            files.append(
+                {
+                    "file": name,
+                    "title": r["title"],
+                    "chapter": n if by == "chapters" else None,
+                    "part": k if len(pieces) > 1 else None,
+                    "pages": [first, last],
+                    "bytes": len(data),
+                    "sha256": sha256_file(path),
+                }
+            )
+    manifest = {
+        "made": now(),
+        "source": pdf.name,
+        "source_sha256": sha256_file(pdf),
+        "pages": n_pages,
+        "by": by,
+        "cut_at": cut_at,
+        "max_bytes": max_bytes,
+        "uncovered_pages": _uncovered(files, n_pages),
+        "files": files,
+    }
+    write_text(
+        out / MANIFEST_FILE, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+    )
+    return manifest

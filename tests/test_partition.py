@@ -27,7 +27,9 @@ def shelf(tmp_path):
 def test_chapters_validated(shelf):
     rows = P.read_chapters(shelf)
     assert rows[0]["id"] == "bread-ferments:0"
-    (shelf / P.CHAPTERS_FILE).write_text('{"source": "a", "chapter": "1"}\n', encoding="utf-8")
+    (shelf / P.CHAPTERS_FILE).write_text(
+        '{"source": "a", "chapter": "1"}\n', encoding="utf-8"
+    )
     with pytest.raises(ConjureError, match="title"):
         P.read_chapters(shelf)
     rows = '{"source": "a", "chapter": "", "sections": "0001-0002", "title": "Preface", "kind": "front"}\n'
@@ -40,15 +42,23 @@ def test_propose_covers_every_body_chapter(shelf):
     body = {c["id"] for c in P.labelled(P.read_chapters(shelf))}
     placed = {c for e in plan["experts"] for c in e["home"] + e["ref"]}
     assert placed == body
-    assert plan["unplaced"] == ["bread-ferments:0", "bread-ferments:10"]  # preface, index
-    assert plan["chosen_feasible"] and plan["metrics"]["min_size"] >= PARAMS.min_chapters
+    assert plan["unplaced"] == [
+        "bread-ferments:0",
+        "bread-ferments:10",
+    ]  # preface, index
+    assert (
+        plan["chosen_feasible"] and plan["metrics"]["min_size"] >= PARAMS.min_chapters
+    )
     # each chapter has exactly one home
     homes = [c for e in plan["experts"] for c in e["home"]]
     assert len(homes) == len(set(homes))
     # the theme cut crosses books: some expert draws on more than one source
     assert any(len(e["sources"]) > 1 for e in plan["experts"])
     assert set(plan["baselines"]) == {"per_source", "per_author"}
-    assert json.loads((shelf / P.PLAN_FILE).read_text(encoding="utf-8"))["chosen_k"] == plan["chosen_k"]
+    assert (
+        json.loads((shelf / P.PLAN_FILE).read_text(encoding="utf-8"))["chosen_k"]
+        == plan["chosen_k"]
+    )
     assert not (shelf / P.DECISIONS_FILE).exists()  # the code never writes decisions
 
 
@@ -66,16 +76,26 @@ def test_labels_file_wins_over_draft_themes_and_runs_are_compared(shelf):
     rows = P.labelled(P.read_chapters(shelf))
     one = [{"id": c["id"], "labels": [c["source"].upper()]} for c in rows]
     P.write_text(shelf / P.LABELS_FILE, "".join(json.dumps(r) + "\n" for r in one))
-    P.write_text(shelf / P.SECOND_LABELS_FILE, "".join(json.dumps(r) + "\n" for r in one))
+    P.write_text(
+        shelf / P.SECOND_LABELS_FILE, "".join(json.dumps(r) + "\n" for r in one)
+    )
     plan = P.propose(shelf, params=PARAMS)
     assert plan["labels_from"] == P.LABELS_FILE
-    assert sorted(plan["label_report"]["support"]) == ["bread-ferments", "kitchen-garden", "preserving"]
+    assert sorted(plan["label_report"]["support"]) == [
+        "bread-ferments",
+        "kitchen-garden",
+        "preserving",
+    ]
     assert plan["label_report"]["agreement_between_runs"] == 1.0
 
 
 def test_label_report_flags(shelf):
     chapters = P.read_chapters(shelf)
-    labels = {"bread-ferments:1": ["a", "b"], "bread-ferments:2": ["a", "b"], "bread-ferments:3": ["c"]}
+    labels = {
+        "bread-ferments:1": ["a", "b"],
+        "bread-ferments:2": ["a", "b"],
+        "bread-ferments:3": ["c"],
+    }
     report = P.label_report(chapters, labels)
     assert ["a", "b", 1.0] in report["near_duplicates"]
     assert report["rare"] == ["c"]
@@ -86,7 +106,11 @@ def test_review_cycle_keeps_decisions_across_reruns(shelf):
     plan = P.propose(shelf, params=PARAMS)
     assert not P.check(shelf)["ok"]  # no names yet
     decided = {
-        e["id"]: {"name": f"Expert on {e['id']}", "scope": "Answers questions on it.", "status": "accepted"}
+        e["id"]: {
+            "name": f"Expert on {e['id']}",
+            "scope": "Answers questions on it.",
+            "status": "accepted",
+        }
         for e in plan["experts"]
     }
     P.write_decisions(shelf, {"experts": decided})
@@ -127,18 +151,28 @@ def test_agglomerate_and_cut():
 def test_agent_steps_through_the_executor_seam(shelf):
     prompt = tools.label_chapters(str(shelf), dry_run=True)["prompt"]
     assert "labels.md" in prompt and P.LABELS_FILE in prompt
-    assert P.SECOND_LABELS_FILE in tools.label_chapters(str(shelf), second=True, dry_run=True)["prompt"]
+    assert (
+        P.SECOND_LABELS_FILE
+        in tools.label_chapters(str(shelf), second=True, dry_run=True)["prompt"]
+    )
 
     def fake(briefs, *, bundle, workers):
         assert workers == 1 and Path(bundle.root) == shelf.resolve()
         rows = P.labelled(P.read_chapters(bundle.root))
         P.write_text(
             Path(bundle.root) / P.LABELS_FILE,
-            "".join(json.dumps({"id": c["id"], "labels": c["themes"]}) + "\n" for c in rows),
+            "".join(
+                json.dumps({"id": c["id"], "labels": c["themes"]}) + "\n" for c in rows
+            ),
         )
-        return [{"task": b["task"]["id"], "returncode": 0, "reply": "ok"} for b in briefs]
+        return [
+            {"task": b["task"]["id"], "returncode": 0, "reply": "ok"} for b in briefs
+        ]
 
-    assert tools.label_chapters(str(shelf), executor=fake)["ran"][0]["task"] == "partition-labels"
+    assert (
+        tools.label_chapters(str(shelf), executor=fake)["ran"][0]["task"]
+        == "partition-labels"
+    )
     out = tools.partition(str(shelf), min_chapters=4)
     assert out["feasible"] and out["chosen_k"] >= 2
     assert P.DECISIONS_FILE in tools.name_experts(str(shelf), dry_run=True)["prompt"]
@@ -159,4 +193,6 @@ def test_rare_labels_are_left_out_of_grouping_and_their_chapters_reported(shelf)
     assert plan["orphans"] == [labels[0]["id"]]
     assert plan["chosen_feasible"]  # one rare label no longer blocks every k
     assert "a-subject-no-one-else-has" in plan["label_report"]["rare"]
-    assert any(labels[0]["id"] in e for e in P.check(shelf)["errors"])  # still to be placed
+    assert any(
+        labels[0]["id"] in e for e in P.check(shelf)["errors"]
+    )  # still to be placed

@@ -54,6 +54,19 @@ conjure check-partition ./shelf            # after you edit experts.json and acc
 
 A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`, which the code never overwrites. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
 
+## One file per chapter
+
+To store a book's sources as one PDF per chapter, each under a size cap (GitHub refuses files over 100 MB):
+
+```bash
+conjure split-chapters book.pdf --out book-chapters                    # at the bookmarks
+conjure split-chapters scan-ocr.pdf --outline-from book.pdf            # an OCR copy that lost them
+conjure split-chapters scan.pdf --chapters chapters.jsonl --source b1  # no bookmarks: pages from a chapter table
+conjure split-chapters book.pdf --by size --max-mb 95                  # whole book in parts under the cap
+```
+
+A chapter over the cap becomes `-part1`, `-part2` files; `parts.json` maps chapters and pages to files and lists any pages no file holds.
+
 ## Rights
 
 A bundle carries the source's text unless you build it with `--no-text`. Before you share one, run `conjure check-release book-expert`: it refuses a bundle that carries text whose rights are not declared open, and says how to proceed (`conjure rights book-expert <source> public-domain`, a rebuild with `--no-text`, or `--allow-text` to take responsibility). It also holds a bundle built with `--voice first` until you record the author's consent (`conjure consent book-expert given`). Whether you may share a bundle built from someone else's book is your call; conjure does not strip text silently.

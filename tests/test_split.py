@@ -1,0 +1,109 @@
+"""Splitting a book's PDF into one file per chapter under a size cap."""
+
+import json
+
+import pytest
+
+pypdf = pytest.importorskip("pypdf")
+
+from conjure import split as S  # noqa: E402
+from conjure.base import ConjureError  # noqa: E402
+
+
+def _book(
+    path,
+    n_pages=10,
+    chapters=((3, "Chapter One"), (6, "Chapter Two"), (9, "Appendix")),
+    text=True,
+):
+    writer = pypdf.PdfWriter()
+    for _ in range(n_pages):
+        writer.add_blank_page(width=200, height=200)
+    for page, title in chapters:
+        writer.add_outline_item(title, page - 1)
+    with open(path, "wb") as f:
+        writer.write(f)
+    return path
+
+
+def test_one_file_per_chapter_with_front_matter(tmp_path):
+    book = _book(tmp_path / "book.pdf")
+    m = S.split_pdf(book, tmp_path / "out")
+    assert [(f["title"], f["pages"]) for f in m["files"]] == [
+        ("Front matter", [1, 2]),
+        ("Chapter One", [3, 5]),
+        ("Chapter Two", [6, 8]),
+        ("Appendix", [9, 10]),
+    ]
+    assert [f["file"] for f in m["files"]][1] == "01-chapter-one.pdf"
+    for f in m["files"]:
+        back = pypdf.PdfReader(str(tmp_path / "out" / f["file"]))
+        assert len(back.pages) == f["pages"][1] - f["pages"][0] + 1
+    assert (
+        json.loads((tmp_path / "out" / S.MANIFEST_FILE).read_text(encoding="utf-8"))[
+            "pages"
+        ]
+        == 10
+    )
+    assert m["uncovered_pages"] == []
+
+
+def test_size_cap_splits_a_chapter_into_parts(tmp_path):
+    book = _book(tmp_path / "book.pdf", n_pages=12, chapters=((1, "Only"),))
+    one_page = len(S._write_pages(pypdf.PdfReader(str(book)), 1, 1))
+    cap = one_page * 3
+    m = S.split_pdf(book, tmp_path / "out", max_bytes=cap)
+    assert len(m["files"]) > 1 and all(f["bytes"] <= cap for f in m["files"])
+    assert m["files"][0]["file"] == "00-only-part1.pdf"
+    pages = [p for f in m["files"] for p in range(f["pages"][0], f["pages"][1] + 1)]
+    assert pages == list(range(1, 13))
+    with pytest.raises(ConjureError, match="alone"):
+        S.split_pdf(book, tmp_path / "out2", max_bytes=10)
+
+
+def test_split_by_size_and_borrowed_outline(tmp_path):
+    book = _book(tmp_path / "book.pdf")
+    bare = _book(tmp_path / "scan.pdf", chapters=())
+    with pytest.raises(ConjureError, match="outline_from"):
+        S.split_pdf(bare, tmp_path / "x")
+    m = S.split_pdf(bare, tmp_path / "ocr", outline_from=book)
+    assert [f["title"] for f in m["files"]][1] == "Chapter One"
+    short = _book(tmp_path / "short.pdf", n_pages=4)
+    with pytest.raises(ConjureError, match="same pages"):
+        S.split_pdf(bare, tmp_path / "y", outline_from=short)
+    whole = S.split_pdf(book, tmp_path / "whole", by="size")
+    assert [f["file"] for f in whole["files"]] == ["book.pdf"]
+
+
+def test_auto_level_skips_a_bookmark_wrapping_the_book(tmp_path):
+    writer = pypdf.PdfWriter()
+    for _ in range(6):
+        writer.add_blank_page(width=200, height=200)
+    top = writer.add_outline_item("The Whole Book", 0)
+    writer.add_outline_item("Part A", 1, parent=top)
+    writer.add_outline_item("Part B", 4, parent=top)
+    with open(tmp_path / "b.pdf", "wb") as f:
+        writer.write(f)
+    m = S.split_pdf(tmp_path / "b.pdf", tmp_path / "out")
+    assert [f["title"] for f in m["files"]] == ["Front matter", "Part A", "Part B"]
+
+
+def test_ranges_from_a_chapter_table(tmp_path):
+    bare = _book(tmp_path / "scan.pdf", chapters=())
+    rows = [
+        {"source": "scan", "title": "Preface", "pages": "1-3"},
+        {"source": "scan", "title": "Chapter 1", "pages": "3-7"},  # shares page 3
+        {"source": "scan", "title": "Index", "pages": ""},
+        {"source": "other", "title": "Elsewhere", "pages": "1-2"},
+    ]
+    m = S.split_pdf(
+        bare, tmp_path / "out", ranges=S.ranges_from_table(rows, source="scan")
+    )
+    assert [(f["title"], f["pages"]) for f in m["files"]] == [
+        ("Preface", [1, 3]),
+        ("Chapter 1", [3, 7]),
+    ]
+    assert m["cut_at"] == "given ranges"
+    assert m["uncovered_pages"] == [[8, 10]]
+    with pytest.raises(ConjureError, match="first-last"):
+        S.ranges_from_table([{"title": "x", "pages": "iv-x"}])
