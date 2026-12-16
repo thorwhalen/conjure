@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-15 21:50 UTC** from commit <a href="https://github.com/thorwhalen/conjure/commit/fc138d5555d306a963802c2090e8206236a4fd6c"><code>fc138d5</code></a> on branch <code>main</code>, for **conjure 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-16 09:52 UTC** from commit <a href="https://github.com/thorwhalen/conjure/commit/a53d3116b6543419dfd7d9c400c4b815440efd28"><code>a53d311</code></a> on branch <code>main</code>, for **conjure 0.0.1** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/conjure/commit/fc138d5555d306a963802c2090e8206236a4fd6c"><code>fc138d5555d306a963802c2090e8206236a4fd6c</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/conjure/commit/a53d3116b6543419dfd7d9c400c4b815440efd28"><code>a53d3116b6543419dfd7d9c400c4b815440efd28</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>thorwhalen/conjure</code> |
-| Run | <a href="https://github.com/thorwhalen/conjure/actions/runs/49655744572">49655744572</a> |
+| Run | <a href="https://github.com/thorwhalen/conjure/actions/runs/49768327969">49768327969</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>fc138d5555d306a963802c2090e8206236a4fd6c</code> (in the history of the built commit) |
+| Event commit | <code>a53d3116b6543419dfd7d9c400c4b815440efd28</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -59,7 +59,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout fc138d5555d306a963802c2090e8206236a4fd6c
+git checkout a53d3116b6543419dfd7d9c400c4b815440efd28
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

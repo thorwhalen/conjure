@@ -22,7 +22,7 @@
 - [conjure.runtime](_autosummary/conjure.runtime.html.md): The built agent’s corpus tools: search, open, outline, positions, quote check.
 - [conjure.tools](_autosummary/conjure.tools.html.md): The verbs of conjure: the single list every surface is built from.
 - [For AI agents](ai-agents.html.md): conjure ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-15 21:50 UTC from commit fc138d5 on branch main, for conjure...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-16 09:52 UTC from commit a53d311 on branch main, for conjure...
 
 ## Optional
 
