@@ -32,6 +32,8 @@ from typing import Optional
 
 from conjure.base import ConjureError, now, sha256_file, slugify, write_text
 
+# Extraction candidate: the page-range and size-cap mechanism (split_pdf
+# without chapters) could move to a PDF package once a second consumer appears.
 GITHUB_FILE_LIMIT = 100 * 1000 * 1000  # bytes; GitHub blocks pushes of larger files
 DFLT_MAX_BYTES = 95 * 1000 * 1000  # a margin under the limit
 MANIFEST_FILE = "parts.json"
