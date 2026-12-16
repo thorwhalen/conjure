@@ -1,4 +1,4 @@
-> built 2026-12-16 15:20 UTC from a16f314 (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-16 15:26 UTC from 1d5fa9b (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -533,7 +533,7 @@ has text to anchor to.
 
 | [`add_source`](_autosummary/conjure.corpus.html.md#conjure.corpus.add_source)(bundle, manifest, path, \*[, ...])   | Read `path` into `bundle` as a source; returns its id.   |
 |--------------------------------------------------------------------------------------------------|----------------------------------------------------------|
-| [`new_manifest`](_autosummary/conjure.corpus.html.md#conjure.corpus.new_manifest)(\*, title, slug[, author, voice])  | An empty manifest.                                       |
+| [`new_manifest`](_autosummary/conjure.corpus.html.md#conjure.corpus.new_manifest)(\*, title, slug[, author, ...])    | An empty manifest.                                       |
 
 ### conjure.corpus.add_source(bundle, manifest, path, `*`, source_id=None, title='', authors='', year='', edition='', identifier='', rights='unknown', reader=None)
 
@@ -545,7 +545,7 @@ Writes `corpus/<id>/text/<key>.md` per part, `map.md` and `map.json`,
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### conjure.corpus.new_manifest(`*`, title, slug, author='', voice='reported')
+### conjure.corpus.new_manifest(`*`, title, slug, author='', voice='reported', scope='')
 
 An empty manifest.
 
@@ -1720,7 +1720,7 @@ The prompt for one task of the plan: what an agent (or `deepen`’s executor) is
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude', source_id='', source_title='')
+### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude', source_id='', source_title='', scope='')
 
 Build an expert agent from a book, an author’s articles, or a folder of papers.
 
@@ -1748,6 +1748,10 @@ working skill, and returns the plan of the judgement work the depth asks for.
     name); with `source_title`, lets the agent’s title differ from the
     first source’s, as when an expert is built source by source.
   * **source_title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The source’s title, when it is not the agent’s.
+  * **scope** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – One or two sentences on what the agent answers, in the third
+    person (“Answers questions on …”): the opening of its skill
+    description and of `AGENTS.md`, in place of the list of works.
+    Use it for an expert built across works.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -1994,7 +1998,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 15:20 UTC** from commit a16f314 on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-16 15:26 UTC** from commit 1d5fa9b on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2003,7 +2007,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | a16f3145dc9237c701ebf38e8da9cbfe957a5ab7 |
+| Commit              | 1d5fa9bfe38d9b1101ad8179cde8bce845082793 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2014,9 +2018,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 49831021077                                                                   |
+| Run          | 49832188449                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | a16f3145dc9237c701ebf38e8da9cbfe957a5ab7 (in the history of the built commit) |
+| Event commit | 1d5fa9bfe38d9b1101ad8179cde8bce845082793 (in the history of the built commit) |
 
 ## Tools
 
@@ -2047,7 +2051,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout a16f3145dc9237c701ebf38e8da9cbfe957a5ab7
+git checkout 1d5fa9bfe38d9b1101ad8179cde8bce845082793
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

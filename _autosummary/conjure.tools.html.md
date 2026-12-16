@@ -68,7 +68,7 @@ The prompt for one task of the plan: what an agent (or `deepen`’s executor) is
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude', source_id='', source_title='')
+### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude', source_id='', source_title='', scope='')
 
 Build an expert agent from a book, an author’s articles, or a folder of papers.
 
@@ -96,6 +96,10 @@ working skill, and returns the plan of the judgement work the depth asks for.
     name); with `source_title`, lets the agent’s title differ from the
     first source’s, as when an expert is built source by source.
   * **source_title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The source’s title, when it is not the agent’s.
+  * **scope** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – One or two sentences on what the agent answers, in the third
+    person (“Answers questions on …”): the opening of its skill
+    description and of `AGENTS.md`, in place of the list of works.
+    Use it for an expert built across works.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 

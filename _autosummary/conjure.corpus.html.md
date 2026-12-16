@@ -10,7 +10,7 @@ has text to anchor to.
 
 | [`add_source`](#conjure.corpus.add_source)(bundle, manifest, path, \*[, ...])   | Read `path` into `bundle` as a source; returns its id.   |
 |--------------------------------------------------------------------------------------------------|----------------------------------------------------------|
-| [`new_manifest`](#conjure.corpus.new_manifest)(\*, title, slug[, author, voice])  | An empty manifest.                                       |
+| [`new_manifest`](#conjure.corpus.new_manifest)(\*, title, slug[, author, ...])    | An empty manifest.                                       |
 
 ### conjure.corpus.add_source(bundle, manifest, path, `*`, source_id=None, title='', authors='', year='', edition='', identifier='', rights='unknown', reader=None)
 
@@ -22,7 +22,7 @@ Writes `corpus/<id>/text/<key>.md` per part, `map.md` and `map.json`,
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### conjure.corpus.new_manifest(`*`, title, slug, author='', voice='reported')
+### conjure.corpus.new_manifest(`*`, title, slug, author='', voice='reported', scope='')
 
 An empty manifest.
 
