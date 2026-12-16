@@ -8,6 +8,7 @@ conjure.split
 
    .. autosummary::
    
+      book_outline
       capped
       chapter_ranges
       ranges_from_table

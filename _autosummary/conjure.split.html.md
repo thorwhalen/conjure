@@ -25,13 +25,21 @@ chapters (`chapters.jsonl`) to files and nothing is lost unnoticed.
 
 ### Functions
 
-| [`capped`](#conjure.split.capped)(reader, first, last, \*, max_bytes)     | `[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.   |
-|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| [`chapter_ranges`](#conjure.split.chapter_ranges)(pdf, \*[, level, outline_from]) | `[{"title", "first", "last"}]` (1-based pages) for the bookmarks at `level`.  |
-| [`ranges_from_table`](#conjure.split.ranges_from_table)(rows, \*[, source, n_pages]) | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.     |
-| [`split_pdf`](#conjure.split.split_pdf)(pdf, out_dir, \*[, by, level, ...])  | Write one PDF per chapter (`by="chapters"`) or per size part (`by="size"`).   |
+| [`book_outline`](#conjure.split.book_outline)(pdf)                                  | The book's bookmarks as `(level, title, page)`; empty when it has none.      |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`capped`](#conjure.split.capped)(reader, first, last, \*, max_bytes[, keep]) | `[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.  |
+| [`chapter_ranges`](#conjure.split.chapter_ranges)(pdf, \*[, level, outline_from])     | `[{"title", "first", "last"}]` (1-based pages) for the bookmarks at `level`. |
+| [`ranges_from_table`](#conjure.split.ranges_from_table)(rows, \*[, source, n_pages])     | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.    |
+| [`split_pdf`](#conjure.split.split_pdf)(pdf, out_dir, \*[, by, level, ...])      | Write one PDF per chapter (`by="chapters"`) or per size part (`by="size"`).  |
 
-### conjure.split.capped(reader, first, last, `*`, max_bytes)
+### conjure.split.book_outline(pdf)
+
+The book’s bookmarks as `(level, title, page)`; empty when it has none.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
+### conjure.split.capped(reader, first, last, `*`, max_bytes, keep=())
 
 `[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.
 
@@ -66,7 +74,7 @@ page, where one chapter ends and the next begins on it.
 
 ```pycon
 >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
-[{'title': 'One', 'first': 3, 'last': 9}]
+[{'title': 'One', 'first': 3, 'last': 9, 'id': None}]
 ```
 
 * **Return type:**

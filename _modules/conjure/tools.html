@@ -566,364 +566,366 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="400">    <span class="n">log_event</span><span class="p">(</span><span class="n">manifest</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"rights of </span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span><span data-line="401">    <span class="n">b</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">manifest</span><span class="p">)</span>
 </span><span data-line="402">    <span class="n">_emit</span><span class="o">.</span><span class="n">write_notice</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">manifest</span><span class="p">)</span>
-</span><span data-line="403">    <span class="k">return</span> <span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="n">source</span><span class="p">,</span> <span class="s2">"rights"</span><span class="p">:</span> <span class="n">value</span><span class="p">,</span> <span class="s2">"open"</span><span class="p">:</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">_rights</span><span class="o">.</span><span class="n">OPEN_RIGHTS</span><span class="p">}</span></div>
+</span><span data-line="403">    <span class="n">_emit</span><span class="o">.</span><span class="n">write_agents_md</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">manifest</span><span class="p">)</span>  <span class="c1"># its release section follows the rights</span>
+</span><span data-line="404">    <span class="k">return</span> <span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="n">source</span><span class="p">,</span> <span class="s2">"rights"</span><span class="p">:</span> <span class="n">value</span><span class="p">,</span> <span class="s2">"open"</span><span class="p">:</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">_rights</span><span class="o">.</span><span class="n">OPEN_RIGHTS</span><span class="p">}</span></div>
 
-</span><span data-line="404">
 </span><span data-line="405">
+</span><span data-line="406">
 <div class="viewcode-block" id="consent">
 <a class="viewcode-back" href="../../_autosummary/conjure.tools.html#conjure.consent">[docs]</a>
-</span><span data-line="406"><span class="k">def</span><span class="w"> </span><span class="nf">consent</span><span class="p">(</span><span class="n">bundle</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="407"><span class="w">    </span><span class="sd">"""Record the author's consent to a first-person agent: ``given`` or ``deceased``."""</span>
-</span><span data-line="408">    <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_rights</span><span class="o">.</span><span class="n">CONSENTS</span><span class="p">:</span>
-</span><span data-line="409">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Use one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_rights</span><span class="o">.</span><span class="n">CONSENTS</span><span class="p">)</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
-</span><span data-line="410">    <span class="n">b</span> <span class="o">=</span> <span class="n">_bundle</span><span class="p">(</span><span class="n">bundle</span><span class="p">)</span>
-</span><span data-line="411">    <span class="n">manifest</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
-</span><span data-line="412">    <span class="n">manifest</span><span class="p">[</span><span class="s2">"consent"</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
-</span><span data-line="413">    <span class="n">log_event</span><span class="p">(</span><span class="n">manifest</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"author consent: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="414">    <span class="n">b</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">manifest</span><span class="p">)</span>
-</span><span data-line="415">    <span class="n">_emit</span><span class="o">.</span><span class="n">write_notice</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">manifest</span><span class="p">)</span>
-</span><span data-line="416">    <span class="k">return</span> <span class="p">{</span><span class="s2">"consent"</span><span class="p">:</span> <span class="n">value</span><span class="p">}</span></div>
+</span><span data-line="407"><span class="k">def</span><span class="w"> </span><span class="nf">consent</span><span class="p">(</span><span class="n">bundle</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="408"><span class="w">    </span><span class="sd">"""Record the author's consent to a first-person agent: ``given`` or ``deceased``."""</span>
+</span><span data-line="409">    <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_rights</span><span class="o">.</span><span class="n">CONSENTS</span><span class="p">:</span>
+</span><span data-line="410">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Use one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_rights</span><span class="o">.</span><span class="n">CONSENTS</span><span class="p">)</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+</span><span data-line="411">    <span class="n">b</span> <span class="o">=</span> <span class="n">_bundle</span><span class="p">(</span><span class="n">bundle</span><span class="p">)</span>
+</span><span data-line="412">    <span class="n">manifest</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
+</span><span data-line="413">    <span class="n">manifest</span><span class="p">[</span><span class="s2">"consent"</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+</span><span data-line="414">    <span class="n">log_event</span><span class="p">(</span><span class="n">manifest</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"author consent: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="415">    <span class="n">b</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">manifest</span><span class="p">)</span>
+</span><span data-line="416">    <span class="n">_emit</span><span class="o">.</span><span class="n">write_notice</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">manifest</span><span class="p">)</span>
+</span><span data-line="417">    <span class="n">_emit</span><span class="o">.</span><span class="n">write_agents_md</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">manifest</span><span class="p">)</span>  <span class="c1"># its release section follows the rights</span>
+</span><span data-line="418">    <span class="k">return</span> <span class="p">{</span><span class="s2">"consent"</span><span class="p">:</span> <span class="n">value</span><span class="p">}</span></div>
 
-</span><span data-line="417">
-</span><span data-line="418">
+</span><span data-line="419">
+</span><span data-line="420">
 <div class="viewcode-block" id="check_release">
 <a class="viewcode-back" href="../../_autosummary/conjure.tools.html#conjure.check_release">[docs]</a>
-</span><span data-line="419"><span class="k">def</span><span class="w"> </span><span class="nf">check_release</span><span class="p">(</span>
-</span><span data-line="420">    <span class="n">bundle</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">allow_text</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">allow_first_person</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span data-line="421"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="422"><span class="w">    </span><span class="sd">"""Whether the bundle may be published (see :mod:`conjure.rights`).</span>
-</span><span data-line="423">
-</span><span data-line="424"><span class="sd">    Holds source text whose rights are not declared open, and a first-person</span>
-</span><span data-line="425"><span class="sd">    voice without recorded consent. Raises (the command line exits non-zero) when</span>
-</span><span data-line="426"><span class="sd">    it holds.</span>
-</span><span data-line="427"><span class="sd">    """</span>
-</span><span data-line="428">    <span class="n">report</span> <span class="o">=</span> <span class="n">_rights</span><span class="o">.</span><span class="n">check_release</span><span class="p">(</span>
-</span><span data-line="429">        <span class="n">_bundle</span><span class="p">(</span><span class="n">bundle</span><span class="p">)</span><span class="o">.</span><span class="n">load</span><span class="p">(),</span>
-</span><span data-line="430">        <span class="n">allow_text</span><span class="o">=</span><span class="n">allow_text</span><span class="p">,</span>
-</span><span data-line="431">        <span class="n">allow_first_person</span><span class="o">=</span><span class="n">allow_first_person</span><span class="p">,</span>
-</span><span data-line="432">    <span class="p">)</span>
-</span><span data-line="433">    <span class="k">if</span> <span class="ow">not</span> <span class="n">report</span><span class="p">[</span><span class="s2">"ok"</span><span class="p">]:</span>
-</span><span data-line="434">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">"problems"</span><span class="p">]))</span>
-</span><span data-line="435">    <span class="k">return</span> <span class="n">report</span></div>
+</span><span data-line="421"><span class="k">def</span><span class="w"> </span><span class="nf">check_release</span><span class="p">(</span>
+</span><span data-line="422">    <span class="n">bundle</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">allow_text</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">allow_first_person</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="423"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="424"><span class="w">    </span><span class="sd">"""Whether the bundle may be published (see :mod:`conjure.rights`).</span>
+</span><span data-line="425">
+</span><span data-line="426"><span class="sd">    Holds source text whose rights are not declared open, and a first-person</span>
+</span><span data-line="427"><span class="sd">    voice without recorded consent. Raises (the command line exits non-zero) when</span>
+</span><span data-line="428"><span class="sd">    it holds.</span>
+</span><span data-line="429"><span class="sd">    """</span>
+</span><span data-line="430">    <span class="n">report</span> <span class="o">=</span> <span class="n">_rights</span><span class="o">.</span><span class="n">check_release</span><span class="p">(</span>
+</span><span data-line="431">        <span class="n">_bundle</span><span class="p">(</span><span class="n">bundle</span><span class="p">)</span><span class="o">.</span><span class="n">load</span><span class="p">(),</span>
+</span><span data-line="432">        <span class="n">allow_text</span><span class="o">=</span><span class="n">allow_text</span><span class="p">,</span>
+</span><span data-line="433">        <span class="n">allow_first_person</span><span class="o">=</span><span class="n">allow_first_person</span><span class="p">,</span>
+</span><span data-line="434">    <span class="p">)</span>
+</span><span data-line="435">    <span class="k">if</span> <span class="ow">not</span> <span class="n">report</span><span class="p">[</span><span class="s2">"ok"</span><span class="p">]:</span>
+</span><span data-line="436">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">"problems"</span><span class="p">]))</span>
+</span><span data-line="437">    <span class="k">return</span> <span class="n">report</span></div>
 
-</span><span data-line="436">
-</span><span data-line="437">
-</span><span data-line="438"><span class="c1"># --------------------------------------------------------------------------------------</span>
-</span><span data-line="439"><span class="c1"># using a built agent (the same functions the skill's script and the MCP server run)</span>
-</span><span data-line="440">
-</span><span data-line="441">
-</span><span data-line="442"><span class="k">def</span><span class="w"> </span><span class="nf">_over_bundle</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">fn</span><span class="p">):</span>
-</span><span data-line="443"><span class="w">    </span><span class="sd">"""``fn(index, ...)`` as a verb taking a bundle (or a skill folder, or an index) first."""</span>
-</span><span data-line="444">    <span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
-</span><span data-line="445">    <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
-</span><span data-line="446">
-</span><span data-line="447">    <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span>
-</span><span data-line="448">    <span class="k">def</span><span class="w"> </span><span class="nf">verb</span><span class="p">(</span><span class="n">bundle</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span data-line="449">        <span class="k">return</span> <span class="n">fn</span><span class="p">(</span><span class="n">_index</span><span class="p">(</span><span class="n">bundle</span><span class="p">),</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span data-line="450">
-</span><span data-line="451">    <span class="n">sig</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span>
-</span><span data-line="452">    <span class="n">first</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span>
-</span><span data-line="453">        <span class="s2">"bundle"</span><span class="p">,</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">POSITIONAL_OR_KEYWORD</span><span class="p">,</span> <span class="n">annotation</span><span class="o">=</span><span class="nb">str</span>
-</span><span data-line="454">    <span class="p">)</span>
-</span><span data-line="455">    <span class="n">verb</span><span class="o">.</span><span class="n">__signature__</span> <span class="o">=</span> <span class="n">sig</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
-</span><span data-line="456">        <span class="n">parameters</span><span class="o">=</span><span class="p">[</span><span class="n">first</span><span class="p">,</span> <span class="o">*</span><span class="nb">list</span><span class="p">(</span><span class="n">sig</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">values</span><span class="p">())[</span><span class="mi">1</span><span class="p">:]]</span>
-</span><span data-line="457">    <span class="p">)</span>
-</span><span data-line="458">    <span class="n">verb</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">=</span> <span class="n">name</span>
-</span><span data-line="459">    <span class="k">return</span> <span class="n">verb</span>
-</span><span data-line="460">
-</span><span data-line="461">
-</span><span data-line="462"><span class="c1">#: The query verbs over a bundle, made from :data:`conjure.runtime.VERBS` (the one list).</span>
-</span><span data-line="463"><span class="n">QUERY_VERBS</span> <span class="o">=</span> <span class="p">[</span><span class="n">_over_bundle</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">fn</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">runtime</span><span class="o">.</span><span class="n">VERBS</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
-</span><span data-line="464"><span class="n">search</span><span class="p">,</span> <span class="n">open_part</span><span class="p">,</span> <span class="n">outline</span><span class="p">,</span> <span class="n">positions</span><span class="p">,</span> <span class="n">verify_quote</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">QUERY_VERBS</span>
-</span><span data-line="465">
-</span><span data-line="466">
+</span><span data-line="438">
+</span><span data-line="439">
+</span><span data-line="440"><span class="c1"># --------------------------------------------------------------------------------------</span>
+</span><span data-line="441"><span class="c1"># using a built agent (the same functions the skill's script and the MCP server run)</span>
+</span><span data-line="442">
+</span><span data-line="443">
+</span><span data-line="444"><span class="k">def</span><span class="w"> </span><span class="nf">_over_bundle</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">fn</span><span class="p">):</span>
+</span><span data-line="445"><span class="w">    </span><span class="sd">"""``fn(index, ...)`` as a verb taking a bundle (or a skill folder, or an index) first."""</span>
+</span><span data-line="446">    <span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
+</span><span data-line="447">    <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+</span><span data-line="448">
+</span><span data-line="449">    <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span>
+</span><span data-line="450">    <span class="k">def</span><span class="w"> </span><span class="nf">verb</span><span class="p">(</span><span class="n">bundle</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span data-line="451">        <span class="k">return</span> <span class="n">fn</span><span class="p">(</span><span class="n">_index</span><span class="p">(</span><span class="n">bundle</span><span class="p">),</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="452">
+</span><span data-line="453">    <span class="n">sig</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span>
+</span><span data-line="454">    <span class="n">first</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span>
+</span><span data-line="455">        <span class="s2">"bundle"</span><span class="p">,</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">POSITIONAL_OR_KEYWORD</span><span class="p">,</span> <span class="n">annotation</span><span class="o">=</span><span class="nb">str</span>
+</span><span data-line="456">    <span class="p">)</span>
+</span><span data-line="457">    <span class="n">verb</span><span class="o">.</span><span class="n">__signature__</span> <span class="o">=</span> <span class="n">sig</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+</span><span data-line="458">        <span class="n">parameters</span><span class="o">=</span><span class="p">[</span><span class="n">first</span><span class="p">,</span> <span class="o">*</span><span class="nb">list</span><span class="p">(</span><span class="n">sig</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">values</span><span class="p">())[</span><span class="mi">1</span><span class="p">:]]</span>
+</span><span data-line="459">    <span class="p">)</span>
+</span><span data-line="460">    <span class="n">verb</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">=</span> <span class="n">name</span>
+</span><span data-line="461">    <span class="k">return</span> <span class="n">verb</span>
+</span><span data-line="462">
+</span><span data-line="463">
+</span><span data-line="464"><span class="c1">#: The query verbs over a bundle, made from :data:`conjure.runtime.VERBS` (the one list).</span>
+</span><span data-line="465"><span class="n">QUERY_VERBS</span> <span class="o">=</span> <span class="p">[</span><span class="n">_over_bundle</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">fn</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">runtime</span><span class="o">.</span><span class="n">VERBS</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
+</span><span data-line="466"><span class="n">search</span><span class="p">,</span> <span class="n">open_part</span><span class="p">,</span> <span class="n">outline</span><span class="p">,</span> <span class="n">positions</span><span class="p">,</span> <span class="n">verify_quote</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">QUERY_VERBS</span>
+</span><span data-line="467">
+</span><span data-line="468">
 <div class="viewcode-block" id="serve">
 <a class="viewcode-back" href="../../_autosummary/conjure.tools.html#conjure.serve">[docs]</a>
-</span><span data-line="467"><span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="n">bundle</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="468"><span class="w">    </span><span class="sd">"""Serve a built agent's corpus as an MCP server over stdio (needs ``conjure[mcp]``)."""</span>
-</span><span data-line="469">    <span class="kn">from</span><span class="w"> </span><span class="nn">conjure.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">serve</span> <span class="k">as</span> <span class="n">_serve</span>
-</span><span data-line="470">
-</span><span data-line="471">    <span class="n">_serve</span><span class="p">(</span><span class="n">_index</span><span class="p">(</span><span class="n">bundle</span><span class="p">))</span>
-</span><span data-line="472">    <span class="k">return</span> <span class="p">{</span><span class="s2">"served"</span><span class="p">:</span> <span class="n">bundle</span><span class="p">}</span></div>
+</span><span data-line="469"><span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="n">bundle</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="470"><span class="w">    </span><span class="sd">"""Serve a built agent's corpus as an MCP server over stdio (needs ``conjure[mcp]``)."""</span>
+</span><span data-line="471">    <span class="kn">from</span><span class="w"> </span><span class="nn">conjure.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">serve</span> <span class="k">as</span> <span class="n">_serve</span>
+</span><span data-line="472">
+</span><span data-line="473">    <span class="n">_serve</span><span class="p">(</span><span class="n">_index</span><span class="p">(</span><span class="n">bundle</span><span class="p">))</span>
+</span><span data-line="474">    <span class="k">return</span> <span class="p">{</span><span class="s2">"served"</span><span class="p">:</span> <span class="n">bundle</span><span class="p">}</span></div>
 
-</span><span data-line="473">
-</span><span data-line="474">
+</span><span data-line="475">
+</span><span data-line="476">
 <div class="viewcode-block" id="install_skills">
 <a class="viewcode-back" href="../../_autosummary/conjure.tools.html#conjure.install_skills">[docs]</a>
-</span><span data-line="475"><span class="k">def</span><span class="w"> </span><span class="nf">install_skills</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"~/.claude"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="476"><span class="w">    </span><span class="sd">"""Link the `conjure` skill and the `conjure-worker` subagent into Claude Code."""</span>
-</span><span data-line="477">    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
-</span><span data-line="478">    <span class="n">done</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="479">    <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"skills"</span><span class="p">,</span> <span class="s2">"conjure"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"agents"</span><span class="p">,</span> <span class="s2">"conjure-worker.md"</span><span class="p">)):</span>
-</span><span data-line="480">        <span class="n">src</span> <span class="o">=</span> <span class="n">DATA_DIR</span> <span class="o">/</span> <span class="n">kind</span> <span class="o">/</span> <span class="n">name</span>
-</span><span data-line="481">        <span class="n">dst</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="n">kind</span> <span class="o">/</span> <span class="n">name</span>
-</span><span data-line="482">        <span class="n">dst</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="483">        <span class="k">if</span> <span class="n">dst</span><span class="o">.</span><span class="n">is_symlink</span><span class="p">()</span> <span class="ow">or</span> <span class="n">dst</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="484">            <span class="k">if</span> <span class="n">dst</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="o">==</span> <span class="n">src</span><span class="o">.</span><span class="n">resolve</span><span class="p">():</span>
-</span><span data-line="485">                <span class="n">done</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dst</span><span class="si">}</span><span class="s2"> (already linked)"</span><span class="p">)</span>
-</span><span data-line="486">                <span class="k">continue</span>
-</span><span data-line="487">            <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span>
-</span><span data-line="488">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dst</span><span class="si">}</span><span class="s2"> exists and is not conjure's; move it away first."</span>
-</span><span data-line="489">            <span class="p">)</span>
-</span><span data-line="490">        <span class="n">dst</span><span class="o">.</span><span class="n">symlink_to</span><span class="p">(</span><span class="n">src</span><span class="p">)</span>
-</span><span data-line="491">        <span class="n">done</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">dst</span><span class="p">))</span>
-</span><span data-line="492">    <span class="k">return</span> <span class="p">{</span><span class="s2">"linked"</span><span class="p">:</span> <span class="n">done</span><span class="p">}</span></div>
+</span><span data-line="477"><span class="k">def</span><span class="w"> </span><span class="nf">install_skills</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"~/.claude"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="478"><span class="w">    </span><span class="sd">"""Link the `conjure` skill and the `conjure-worker` subagent into Claude Code."""</span>
+</span><span data-line="479">    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
+</span><span data-line="480">    <span class="n">done</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="481">    <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"skills"</span><span class="p">,</span> <span class="s2">"conjure"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"agents"</span><span class="p">,</span> <span class="s2">"conjure-worker.md"</span><span class="p">)):</span>
+</span><span data-line="482">        <span class="n">src</span> <span class="o">=</span> <span class="n">DATA_DIR</span> <span class="o">/</span> <span class="n">kind</span> <span class="o">/</span> <span class="n">name</span>
+</span><span data-line="483">        <span class="n">dst</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="n">kind</span> <span class="o">/</span> <span class="n">name</span>
+</span><span data-line="484">        <span class="n">dst</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="485">        <span class="k">if</span> <span class="n">dst</span><span class="o">.</span><span class="n">is_symlink</span><span class="p">()</span> <span class="ow">or</span> <span class="n">dst</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="486">            <span class="k">if</span> <span class="n">dst</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="o">==</span> <span class="n">src</span><span class="o">.</span><span class="n">resolve</span><span class="p">():</span>
+</span><span data-line="487">                <span class="n">done</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dst</span><span class="si">}</span><span class="s2"> (already linked)"</span><span class="p">)</span>
+</span><span data-line="488">                <span class="k">continue</span>
+</span><span data-line="489">            <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span>
+</span><span data-line="490">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dst</span><span class="si">}</span><span class="s2"> exists and is not conjure's; move it away first."</span>
+</span><span data-line="491">            <span class="p">)</span>
+</span><span data-line="492">        <span class="n">dst</span><span class="o">.</span><span class="n">symlink_to</span><span class="p">(</span><span class="n">src</span><span class="p">)</span>
+</span><span data-line="493">        <span class="n">done</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">dst</span><span class="p">))</span>
+</span><span data-line="494">    <span class="k">return</span> <span class="p">{</span><span class="s2">"linked"</span><span class="p">:</span> <span class="n">done</span><span class="p">}</span></div>
 
-</span><span data-line="493">
-</span><span data-line="494">
-</span><span data-line="495"><span class="c1"># --------------------------------------------------------------------------- partition</span>
-</span><span data-line="496"><span class="c1"># Shelf steps (over a folder of several books' chapter notes), not bundle facets:</span>
-</span><span data-line="497"><span class="c1"># their instructions are files in data/partition/. The routing test of a</span>
-</span><span data-line="498"><span class="c1"># partition (r7c) will be one more step here, since it spans a shelf.</span>
-</span><span data-line="499">
-</span><span data-line="500"><span class="n">PARTITION_STEPS</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="501">    <span class="s2">"labels"</span><span class="p">:</span> <span class="p">{</span>
-</span><span data-line="502">        <span class="s2">"instructions"</span><span class="p">:</span> <span class="s2">"labels.md"</span><span class="p">,</span>
-</span><span data-line="503">        <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"sonnet"</span><span class="p">,</span>
-</span><span data-line="504">        <span class="s2">"writes"</span><span class="p">:</span> <span class="n">_partition</span><span class="o">.</span><span class="n">LABELS_FILE</span><span class="p">,</span>
-</span><span data-line="505">    <span class="p">},</span>
-</span><span data-line="506">    <span class="s2">"experts"</span><span class="p">:</span> <span class="p">{</span>
-</span><span data-line="507">        <span class="s2">"instructions"</span><span class="p">:</span> <span class="s2">"experts.md"</span><span class="p">,</span>
-</span><span data-line="508">        <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"opus"</span><span class="p">,</span>
-</span><span data-line="509">        <span class="s2">"writes"</span><span class="p">:</span> <span class="n">_partition</span><span class="o">.</span><span class="n">DECISIONS_FILE</span><span class="p">,</span>
-</span><span data-line="510">    <span class="p">},</span>
-</span><span data-line="511"><span class="p">}</span>
-</span><span data-line="512">
-</span><span data-line="513">
+</span><span data-line="495">
+</span><span data-line="496">
+</span><span data-line="497"><span class="c1"># --------------------------------------------------------------------------- partition</span>
+</span><span data-line="498"><span class="c1"># Shelf steps (over a folder of several books' chapter notes), not bundle facets:</span>
+</span><span data-line="499"><span class="c1"># their instructions are files in data/partition/. The routing test of a</span>
+</span><span data-line="500"><span class="c1"># partition (r7c) will be one more step here, since it spans a shelf.</span>
+</span><span data-line="501">
+</span><span data-line="502"><span class="n">PARTITION_STEPS</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="503">    <span class="s2">"labels"</span><span class="p">:</span> <span class="p">{</span>
+</span><span data-line="504">        <span class="s2">"instructions"</span><span class="p">:</span> <span class="s2">"labels.md"</span><span class="p">,</span>
+</span><span data-line="505">        <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"sonnet"</span><span class="p">,</span>
+</span><span data-line="506">        <span class="s2">"writes"</span><span class="p">:</span> <span class="n">_partition</span><span class="o">.</span><span class="n">LABELS_FILE</span><span class="p">,</span>
+</span><span data-line="507">    <span class="p">},</span>
+</span><span data-line="508">    <span class="s2">"experts"</span><span class="p">:</span> <span class="p">{</span>
+</span><span data-line="509">        <span class="s2">"instructions"</span><span class="p">:</span> <span class="s2">"experts.md"</span><span class="p">,</span>
+</span><span data-line="510">        <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"opus"</span><span class="p">,</span>
+</span><span data-line="511">        <span class="s2">"writes"</span><span class="p">:</span> <span class="n">_partition</span><span class="o">.</span><span class="n">DECISIONS_FILE</span><span class="p">,</span>
+</span><span data-line="512">    <span class="p">},</span>
+</span><span data-line="513"><span class="p">}</span>
+</span><span data-line="514">
+</span><span data-line="515">
 <div class="viewcode-block" id="partition">
 <a class="viewcode-back" href="../../_autosummary/conjure.tools.html#conjure.partition">[docs]</a>
-</span><span data-line="514"><span class="k">def</span><span class="w"> </span><span class="nf">partition</span><span class="p">(</span>
-</span><span data-line="515">    <span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="516">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="517">    <span class="n">k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="518">    <span class="n">min_chapters</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">min_chapters</span><span class="p">,</span>
-</span><span data-line="519">    <span class="n">min_experts</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">min_experts</span><span class="p">,</span>
-</span><span data-line="520">    <span class="n">max_experts</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">max_experts</span><span class="p">,</span>
-</span><span data-line="521">    <span class="n">max_memberships</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">max_memberships</span><span class="p">,</span>
-</span><span data-line="522">    <span class="n">min_label_support</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">min_label_support</span><span class="p">,</span>
-</span><span data-line="523">    <span class="n">foundations_span</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">foundations_span</span><span class="p">,</span>
-</span><span data-line="524">    <span class="n">near_duplicate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">near_duplicate</span><span class="p">,</span>
-</span><span data-line="525">    <span class="n">resamples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">resamples</span><span class="p">,</span>
-</span><span data-line="526">    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">seed</span><span class="p">,</span>
-</span><span data-line="527"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="528"><span class="w">    </span><span class="sd">"""Propose a set of experts from a shelf of chapter notes; writes ``plan.json``.</span>
-</span><span data-line="529">
-</span><span data-line="530"><span class="sd">    A shelf is a folder with ``chapters.jsonl`` (one row per chapter of several</span>
-</span><span data-line="531"><span class="sd">    books) and, once labelled, ``labels.jsonl``. Labels are grouped into experts</span>
-</span><span data-line="532"><span class="sd">    (not one per book); the per-book and per-author cuts are scored as</span>
-</span><span data-line="533"><span class="sd">    baselines. Decisions in ``experts.json`` are kept. See</span>
-</span><span data-line="534"><span class="sd">    :mod:`conjure.partitioning`; the knobs are :class:`conjure.partitioning.Params`.</span>
-</span><span data-line="535">
-</span><span data-line="536"><span class="sd">    Args:</span>
-</span><span data-line="537"><span class="sd">        k: The number of experts (0: the largest feasible number).</span>
-</span><span data-line="538"><span class="sd">        min_chapters: Chapters an expert needs to be feasible.</span>
-</span><span data-line="539"><span class="sd">        max_experts: Largest number of experts tried.</span>
-</span><span data-line="540"><span class="sd">        max_memberships: Experts one chapter may belong to.</span>
-</span><span data-line="541"><span class="sd">        min_label_support: Labels on fewer chapters are left out of grouping.</span>
-</span><span data-line="542"><span class="sd">    """</span>
-</span><span data-line="543">    <span class="n">params</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="p">(</span>
-</span><span data-line="544">        <span class="n">min_chapters</span><span class="o">=</span><span class="n">min_chapters</span><span class="p">,</span>
-</span><span data-line="545">        <span class="n">min_experts</span><span class="o">=</span><span class="n">min_experts</span><span class="p">,</span>
-</span><span data-line="546">        <span class="n">max_experts</span><span class="o">=</span><span class="n">max_experts</span><span class="p">,</span>
-</span><span data-line="547">        <span class="n">max_memberships</span><span class="o">=</span><span class="n">max_memberships</span><span class="p">,</span>
-</span><span data-line="548">        <span class="n">min_label_support</span><span class="o">=</span><span class="n">min_label_support</span><span class="p">,</span>
-</span><span data-line="549">        <span class="n">foundations_span</span><span class="o">=</span><span class="n">foundations_span</span><span class="p">,</span>
-</span><span data-line="550">        <span class="n">near_duplicate</span><span class="o">=</span><span class="n">near_duplicate</span><span class="p">,</span>
-</span><span data-line="551">        <span class="n">resamples</span><span class="o">=</span><span class="n">resamples</span><span class="p">,</span>
-</span><span data-line="552">        <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
-</span><span data-line="553">    <span class="p">)</span>
-</span><span data-line="554">    <span class="n">plan</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">propose</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">shelf</span><span class="p">),</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
-</span><span data-line="555">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="556">        <span class="s2">"plan"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">shelf</span><span class="p">)</span> <span class="o">/</span> <span class="n">_partition</span><span class="o">.</span><span class="n">PLAN_FILE</span><span class="p">),</span>
-</span><span data-line="557">        <span class="s2">"chosen_k"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"chosen_k"</span><span class="p">],</span>
-</span><span data-line="558">        <span class="s2">"feasible"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"chosen_feasible"</span><span class="p">],</span>
-</span><span data-line="559">        <span class="s2">"metrics"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"metrics"</span><span class="p">],</span>
-</span><span data-line="560">        <span class="s2">"baselines"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"baselines"</span><span class="p">],</span>
-</span><span data-line="561">        <span class="s2">"foundations"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"foundations"</span><span class="p">],</span>
-</span><span data-line="562">        <span class="s2">"orphans"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"orphans"</span><span class="p">],</span>
-</span><span data-line="563">        <span class="s2">"experts"</span><span class="p">:</span> <span class="p">[</span>
-</span><span data-line="564">            <span class="p">{</span><span class="n">x</span><span class="p">:</span> <span class="n">e</span><span class="p">[</span><span class="n">x</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="s2">"labels"</span><span class="p">)}</span>
-</span><span data-line="565">            <span class="o">|</span> <span class="p">{</span><span class="s2">"chapters"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">"home"</span><span class="p">]</span> <span class="o">+</span> <span class="n">e</span><span class="p">[</span><span class="s2">"ref"</span><span class="p">])}</span>
-</span><span data-line="566">            <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"experts"</span><span class="p">]</span>
-</span><span data-line="567">        <span class="p">],</span>
-</span><span data-line="568">        <span class="s2">"label_report"</span><span class="p">:</span> <span class="p">{</span>
-</span><span data-line="569">            <span class="n">x</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"label_report"</span><span class="p">][</span><span class="n">x</span><span class="p">]</span>
-</span><span data-line="570">            <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"chapters"</span><span class="p">,</span> <span class="s2">"labels"</span><span class="p">,</span> <span class="s2">"unlabelled"</span><span class="p">,</span> <span class="s2">"rare"</span><span class="p">,</span> <span class="s2">"near_duplicates"</span><span class="p">)</span>
-</span><span data-line="571">        <span class="p">},</span>
-</span><span data-line="572">    <span class="p">}</span></div>
+</span><span data-line="516"><span class="k">def</span><span class="w"> </span><span class="nf">partition</span><span class="p">(</span>
+</span><span data-line="517">    <span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="518">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="519">    <span class="n">k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="520">    <span class="n">min_chapters</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">min_chapters</span><span class="p">,</span>
+</span><span data-line="521">    <span class="n">min_experts</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">min_experts</span><span class="p">,</span>
+</span><span data-line="522">    <span class="n">max_experts</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">max_experts</span><span class="p">,</span>
+</span><span data-line="523">    <span class="n">max_memberships</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">max_memberships</span><span class="p">,</span>
+</span><span data-line="524">    <span class="n">min_label_support</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">min_label_support</span><span class="p">,</span>
+</span><span data-line="525">    <span class="n">foundations_span</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">foundations_span</span><span class="p">,</span>
+</span><span data-line="526">    <span class="n">near_duplicate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">near_duplicate</span><span class="p">,</span>
+</span><span data-line="527">    <span class="n">resamples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">resamples</span><span class="p">,</span>
+</span><span data-line="528">    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="o">.</span><span class="n">seed</span><span class="p">,</span>
+</span><span data-line="529"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="530"><span class="w">    </span><span class="sd">"""Propose a set of experts from a shelf of chapter notes; writes ``plan.json``.</span>
+</span><span data-line="531">
+</span><span data-line="532"><span class="sd">    A shelf is a folder with ``chapters.jsonl`` (one row per chapter of several</span>
+</span><span data-line="533"><span class="sd">    books) and, once labelled, ``labels.jsonl``. Labels are grouped into experts</span>
+</span><span data-line="534"><span class="sd">    (not one per book); the per-book and per-author cuts are scored as</span>
+</span><span data-line="535"><span class="sd">    baselines. Decisions in ``experts.json`` are kept. See</span>
+</span><span data-line="536"><span class="sd">    :mod:`conjure.partitioning`; the knobs are :class:`conjure.partitioning.Params`.</span>
+</span><span data-line="537">
+</span><span data-line="538"><span class="sd">    Args:</span>
+</span><span data-line="539"><span class="sd">        k: The number of experts (0: the largest feasible number).</span>
+</span><span data-line="540"><span class="sd">        min_chapters: Chapters an expert needs to be feasible.</span>
+</span><span data-line="541"><span class="sd">        max_experts: Largest number of experts tried.</span>
+</span><span data-line="542"><span class="sd">        max_memberships: Experts one chapter may belong to.</span>
+</span><span data-line="543"><span class="sd">        min_label_support: Labels on fewer chapters are left out of grouping.</span>
+</span><span data-line="544"><span class="sd">    """</span>
+</span><span data-line="545">    <span class="n">params</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">Params</span><span class="p">(</span>
+</span><span data-line="546">        <span class="n">min_chapters</span><span class="o">=</span><span class="n">min_chapters</span><span class="p">,</span>
+</span><span data-line="547">        <span class="n">min_experts</span><span class="o">=</span><span class="n">min_experts</span><span class="p">,</span>
+</span><span data-line="548">        <span class="n">max_experts</span><span class="o">=</span><span class="n">max_experts</span><span class="p">,</span>
+</span><span data-line="549">        <span class="n">max_memberships</span><span class="o">=</span><span class="n">max_memberships</span><span class="p">,</span>
+</span><span data-line="550">        <span class="n">min_label_support</span><span class="o">=</span><span class="n">min_label_support</span><span class="p">,</span>
+</span><span data-line="551">        <span class="n">foundations_span</span><span class="o">=</span><span class="n">foundations_span</span><span class="p">,</span>
+</span><span data-line="552">        <span class="n">near_duplicate</span><span class="o">=</span><span class="n">near_duplicate</span><span class="p">,</span>
+</span><span data-line="553">        <span class="n">resamples</span><span class="o">=</span><span class="n">resamples</span><span class="p">,</span>
+</span><span data-line="554">        <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
+</span><span data-line="555">    <span class="p">)</span>
+</span><span data-line="556">    <span class="n">plan</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">propose</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">shelf</span><span class="p">),</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
+</span><span data-line="557">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="558">        <span class="s2">"plan"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">shelf</span><span class="p">)</span> <span class="o">/</span> <span class="n">_partition</span><span class="o">.</span><span class="n">PLAN_FILE</span><span class="p">),</span>
+</span><span data-line="559">        <span class="s2">"chosen_k"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"chosen_k"</span><span class="p">],</span>
+</span><span data-line="560">        <span class="s2">"feasible"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"chosen_feasible"</span><span class="p">],</span>
+</span><span data-line="561">        <span class="s2">"metrics"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"metrics"</span><span class="p">],</span>
+</span><span data-line="562">        <span class="s2">"baselines"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"baselines"</span><span class="p">],</span>
+</span><span data-line="563">        <span class="s2">"foundations"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"foundations"</span><span class="p">],</span>
+</span><span data-line="564">        <span class="s2">"orphans"</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"orphans"</span><span class="p">],</span>
+</span><span data-line="565">        <span class="s2">"experts"</span><span class="p">:</span> <span class="p">[</span>
+</span><span data-line="566">            <span class="p">{</span><span class="n">x</span><span class="p">:</span> <span class="n">e</span><span class="p">[</span><span class="n">x</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="s2">"labels"</span><span class="p">)}</span>
+</span><span data-line="567">            <span class="o">|</span> <span class="p">{</span><span class="s2">"chapters"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">"home"</span><span class="p">]</span> <span class="o">+</span> <span class="n">e</span><span class="p">[</span><span class="s2">"ref"</span><span class="p">])}</span>
+</span><span data-line="568">            <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"experts"</span><span class="p">]</span>
+</span><span data-line="569">        <span class="p">],</span>
+</span><span data-line="570">        <span class="s2">"label_report"</span><span class="p">:</span> <span class="p">{</span>
+</span><span data-line="571">            <span class="n">x</span><span class="p">:</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"label_report"</span><span class="p">][</span><span class="n">x</span><span class="p">]</span>
+</span><span data-line="572">            <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"chapters"</span><span class="p">,</span> <span class="s2">"labels"</span><span class="p">,</span> <span class="s2">"unlabelled"</span><span class="p">,</span> <span class="s2">"rare"</span><span class="p">,</span> <span class="s2">"near_duplicates"</span><span class="p">)</span>
+</span><span data-line="573">        <span class="p">},</span>
+</span><span data-line="574">    <span class="p">}</span></div>
 
-</span><span data-line="573">
-</span><span data-line="574">
+</span><span data-line="575">
+</span><span data-line="576">
 <div class="viewcode-block" id="partition_prompt">
 <a class="viewcode-back" href="../../_autosummary/conjure.tools.html#conjure.partition_prompt">[docs]</a>
-</span><span data-line="575"><span class="k">def</span><span class="w"> </span><span class="nf">partition_prompt</span><span class="p">(</span><span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">out</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="576"><span class="w">    </span><span class="sd">"""The brief for one agent step over a shelf: what to read, what to write, the rules."""</span>
-</span><span data-line="577">    <span class="k">if</span> <span class="n">step</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PARTITION_STEPS</span><span class="p">:</span>
-</span><span data-line="578">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span>
-</span><span data-line="579">            <span class="sa">f</span><span class="s2">"Unknown partition step </span><span class="si">{</span><span class="n">step</span><span class="si">!r}</span><span class="s2">; one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">PARTITION_STEPS</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
-</span><span data-line="580">        <span class="p">)</span>
-</span><span data-line="581">    <span class="n">spec</span> <span class="o">=</span> <span class="n">PARTITION_STEPS</span><span class="p">[</span><span class="n">step</span><span class="p">]</span>
-</span><span data-line="582">    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">shelf</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-</span><span data-line="583">    <span class="k">return</span> <span class="p">(</span>
-</span><span data-line="584">        <span class="sa">f</span><span class="s2">"You are doing one step of a conjure partition, in the shelf folder </span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">.</span><span class="se">\n\n</span><span class="s2">"</span>
-</span><span data-line="585">        <span class="sa">f</span><span class="s2">"Step **</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">**. First read the instructions and follow them exactly: "</span>
-</span><span data-line="586">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">PARTITION_DIR</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">spec</span><span class="p">[</span><span class="s1">'instructions'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
-</span><span data-line="587">        <span class="sa">f</span><span class="s2">"Write `</span><span class="si">{</span><span class="n">out</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">spec</span><span class="p">[</span><span class="s1">'writes'</span><span class="p">]</span><span class="si">}</span><span class="s2">` in the shelf folder and nothing else.</span><span class="se">\n\n</span><span class="s2">"</span>
-</span><span data-line="588">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">AGENT_RULES</span><span class="si">}</span><span class="s2"> Do not run `conjure partition` yourself: the caller does that.</span><span class="se">\n\n</span><span class="s2">"</span>
-</span><span data-line="589">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">AGENT_REPLY</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="590">    <span class="p">)</span></div>
+</span><span data-line="577"><span class="k">def</span><span class="w"> </span><span class="nf">partition_prompt</span><span class="p">(</span><span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">out</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="578"><span class="w">    </span><span class="sd">"""The brief for one agent step over a shelf: what to read, what to write, the rules."""</span>
+</span><span data-line="579">    <span class="k">if</span> <span class="n">step</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PARTITION_STEPS</span><span class="p">:</span>
+</span><span data-line="580">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span>
+</span><span data-line="581">            <span class="sa">f</span><span class="s2">"Unknown partition step </span><span class="si">{</span><span class="n">step</span><span class="si">!r}</span><span class="s2">; one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">PARTITION_STEPS</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+</span><span data-line="582">        <span class="p">)</span>
+</span><span data-line="583">    <span class="n">spec</span> <span class="o">=</span> <span class="n">PARTITION_STEPS</span><span class="p">[</span><span class="n">step</span><span class="p">]</span>
+</span><span data-line="584">    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">shelf</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+</span><span data-line="585">    <span class="k">return</span> <span class="p">(</span>
+</span><span data-line="586">        <span class="sa">f</span><span class="s2">"You are doing one step of a conjure partition, in the shelf folder </span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">.</span><span class="se">\n\n</span><span class="s2">"</span>
+</span><span data-line="587">        <span class="sa">f</span><span class="s2">"Step **</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">**. First read the instructions and follow them exactly: "</span>
+</span><span data-line="588">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">PARTITION_DIR</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">spec</span><span class="p">[</span><span class="s1">'instructions'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+</span><span data-line="589">        <span class="sa">f</span><span class="s2">"Write `</span><span class="si">{</span><span class="n">out</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">spec</span><span class="p">[</span><span class="s1">'writes'</span><span class="p">]</span><span class="si">}</span><span class="s2">` in the shelf folder and nothing else.</span><span class="se">\n\n</span><span class="s2">"</span>
+</span><span data-line="590">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">AGENT_RULES</span><span class="si">}</span><span class="s2"> Do not run `conjure partition` yourself: the caller does that.</span><span class="se">\n\n</span><span class="s2">"</span>
+</span><span data-line="591">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">AGENT_REPLY</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="592">    <span class="p">)</span></div>
 
-</span><span data-line="591">
-</span><span data-line="592">
-</span><span data-line="593"><span class="k">def</span><span class="w"> </span><span class="nf">_partition_step</span><span class="p">(</span>
-</span><span data-line="594">    <span class="n">step</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">out</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">executor</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">dry_run</span><span class="p">:</span> <span class="nb">bool</span>
-</span><span data-line="595"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="596">    <span class="n">prompt</span> <span class="o">=</span> <span class="n">partition_prompt</span><span class="p">(</span><span class="n">shelf</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="n">out</span><span class="p">)</span>
-</span><span data-line="597">    <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
-</span><span data-line="598">        <span class="k">return</span> <span class="p">{</span><span class="s2">"prompt"</span><span class="p">:</span> <span class="n">prompt</span><span class="p">}</span>
-</span><span data-line="599">    <span class="n">task</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"partition-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span> <span class="ow">or</span> <span class="n">PARTITION_STEPS</span><span class="p">[</span><span class="n">step</span><span class="p">][</span><span class="s2">"model"</span><span class="p">]}</span>
-</span><span data-line="600">    <span class="n">where</span> <span class="o">=</span> <span class="n">SimpleNamespace</span><span class="p">(</span>
-</span><span data-line="601">        <span class="n">root</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">shelf</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-</span><span data-line="602">    <span class="p">)</span>  <span class="c1"># the executor needs only ``root``</span>
-</span><span data-line="603">    <span class="n">run</span> <span class="o">=</span> <span class="p">(</span><span class="n">resolve</span><span class="p">(</span><span class="n">executor</span><span class="p">)</span> <span class="ow">or</span> <span class="n">executors</span><span class="o">.</span><span class="n">claude_code</span><span class="p">)(</span>
-</span><span data-line="604">        <span class="p">[{</span><span class="s2">"task"</span><span class="p">:</span> <span class="n">task</span><span class="p">,</span> <span class="s2">"prompt"</span><span class="p">:</span> <span class="n">prompt</span><span class="p">}],</span> <span class="n">bundle</span><span class="o">=</span><span class="n">where</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="mi">1</span>
-</span><span data-line="605">    <span class="p">)</span>
-</span><span data-line="606">    <span class="k">return</span> <span class="p">{</span><span class="s2">"ran"</span><span class="p">:</span> <span class="n">run</span><span class="p">}</span>
-</span><span data-line="607">
-</span><span data-line="608">
+</span><span data-line="593">
+</span><span data-line="594">
+</span><span data-line="595"><span class="k">def</span><span class="w"> </span><span class="nf">_partition_step</span><span class="p">(</span>
+</span><span data-line="596">    <span class="n">step</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">out</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">executor</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">dry_run</span><span class="p">:</span> <span class="nb">bool</span>
+</span><span data-line="597"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="598">    <span class="n">prompt</span> <span class="o">=</span> <span class="n">partition_prompt</span><span class="p">(</span><span class="n">shelf</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="n">out</span><span class="p">)</span>
+</span><span data-line="599">    <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
+</span><span data-line="600">        <span class="k">return</span> <span class="p">{</span><span class="s2">"prompt"</span><span class="p">:</span> <span class="n">prompt</span><span class="p">}</span>
+</span><span data-line="601">    <span class="n">task</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"partition-</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span> <span class="ow">or</span> <span class="n">PARTITION_STEPS</span><span class="p">[</span><span class="n">step</span><span class="p">][</span><span class="s2">"model"</span><span class="p">]}</span>
+</span><span data-line="602">    <span class="n">where</span> <span class="o">=</span> <span class="n">SimpleNamespace</span><span class="p">(</span>
+</span><span data-line="603">        <span class="n">root</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">shelf</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+</span><span data-line="604">    <span class="p">)</span>  <span class="c1"># the executor needs only ``root``</span>
+</span><span data-line="605">    <span class="n">run</span> <span class="o">=</span> <span class="p">(</span><span class="n">resolve</span><span class="p">(</span><span class="n">executor</span><span class="p">)</span> <span class="ow">or</span> <span class="n">executors</span><span class="o">.</span><span class="n">claude_code</span><span class="p">)(</span>
+</span><span data-line="606">        <span class="p">[{</span><span class="s2">"task"</span><span class="p">:</span> <span class="n">task</span><span class="p">,</span> <span class="s2">"prompt"</span><span class="p">:</span> <span class="n">prompt</span><span class="p">}],</span> <span class="n">bundle</span><span class="o">=</span><span class="n">where</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="mi">1</span>
+</span><span data-line="607">    <span class="p">)</span>
+</span><span data-line="608">    <span class="k">return</span> <span class="p">{</span><span class="s2">"ran"</span><span class="p">:</span> <span class="n">run</span><span class="p">}</span>
+</span><span data-line="609">
+</span><span data-line="610">
 <div class="viewcode-block" id="label_chapters">
 <a class="viewcode-back" href="../../_autosummary/conjure.tools.html#conjure.label_chapters">[docs]</a>
-</span><span data-line="609"><span class="k">def</span><span class="w"> </span><span class="nf">label_chapters</span><span class="p">(</span>
-</span><span data-line="610">    <span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="611">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="612">    <span class="n">second</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="613">    <span class="n">executor</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="614">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="615">    <span class="n">dry_run</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="616"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="617"><span class="w">    </span><span class="sd">"""Have an agent induce the label set and label every chapter (``labels.jsonl``).</span>
-</span><span data-line="618">
-</span><span data-line="619"><span class="sd">    Args:</span>
-</span><span data-line="620"><span class="sd">        second: Write an independent second run (``labels-2.jsonl``), which</span>
-</span><span data-line="621"><span class="sd">            ``partition`` compares with the first to measure stability; use</span>
-</span><span data-line="622"><span class="sd">            another model for it.</span>
-</span><span data-line="623"><span class="sd">        executor: As for ``deepen``; default headless Claude Code.</span>
-</span><span data-line="624"><span class="sd">        model: Model tier for the agent (default sonnet).</span>
-</span><span data-line="625"><span class="sd">        dry_run: Return the agent's brief only.</span>
-</span><span data-line="626"><span class="sd">    """</span>
-</span><span data-line="627">    <span class="n">out</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">SECOND_LABELS_FILE</span> <span class="k">if</span> <span class="n">second</span> <span class="k">else</span> <span class="n">_partition</span><span class="o">.</span><span class="n">LABELS_FILE</span>
-</span><span data-line="628">    <span class="k">return</span> <span class="n">_partition_step</span><span class="p">(</span>
-</span><span data-line="629">        <span class="s2">"labels"</span><span class="p">,</span> <span class="n">shelf</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="n">out</span><span class="p">,</span> <span class="n">executor</span><span class="o">=</span><span class="n">executor</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span>
-</span><span data-line="630">    <span class="p">)</span></div>
+</span><span data-line="611"><span class="k">def</span><span class="w"> </span><span class="nf">label_chapters</span><span class="p">(</span>
+</span><span data-line="612">    <span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="613">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="614">    <span class="n">second</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="615">    <span class="n">executor</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="616">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="617">    <span class="n">dry_run</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="618"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="619"><span class="w">    </span><span class="sd">"""Have an agent induce the label set and label every chapter (``labels.jsonl``).</span>
+</span><span data-line="620">
+</span><span data-line="621"><span class="sd">    Args:</span>
+</span><span data-line="622"><span class="sd">        second: Write an independent second run (``labels-2.jsonl``), which</span>
+</span><span data-line="623"><span class="sd">            ``partition`` compares with the first to measure stability; use</span>
+</span><span data-line="624"><span class="sd">            another model for it.</span>
+</span><span data-line="625"><span class="sd">        executor: As for ``deepen``; default headless Claude Code.</span>
+</span><span data-line="626"><span class="sd">        model: Model tier for the agent (default sonnet).</span>
+</span><span data-line="627"><span class="sd">        dry_run: Return the agent's brief only.</span>
+</span><span data-line="628"><span class="sd">    """</span>
+</span><span data-line="629">    <span class="n">out</span> <span class="o">=</span> <span class="n">_partition</span><span class="o">.</span><span class="n">SECOND_LABELS_FILE</span> <span class="k">if</span> <span class="n">second</span> <span class="k">else</span> <span class="n">_partition</span><span class="o">.</span><span class="n">LABELS_FILE</span>
+</span><span data-line="630">    <span class="k">return</span> <span class="n">_partition_step</span><span class="p">(</span>
+</span><span data-line="631">        <span class="s2">"labels"</span><span class="p">,</span> <span class="n">shelf</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="n">out</span><span class="p">,</span> <span class="n">executor</span><span class="o">=</span><span class="n">executor</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span>
+</span><span data-line="632">    <span class="p">)</span></div>
 
-</span><span data-line="631">
-</span><span data-line="632">
+</span><span data-line="633">
+</span><span data-line="634">
 <div class="viewcode-block" id="name_experts">
 <a class="viewcode-back" href="../../_autosummary/conjure.tools.html#conjure.name_experts">[docs]</a>
-</span><span data-line="633"><span class="k">def</span><span class="w"> </span><span class="nf">name_experts</span><span class="p">(</span>
-</span><span data-line="634">    <span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="635">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="636">    <span class="n">executor</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="637">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="638">    <span class="n">dry_run</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="639"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="640"><span class="w">    </span><span class="sd">"""Have an agent name and scope each proposed expert (in ``experts.json``) and record</span>
-</span><span data-line="641"><span class="sd">    merge, split and move proposals; accepting stays the person's decision."""</span>
-</span><span data-line="642">    <span class="k">return</span> <span class="n">_partition_step</span><span class="p">(</span>
-</span><span data-line="643">        <span class="s2">"experts"</span><span class="p">,</span> <span class="n">shelf</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">executor</span><span class="o">=</span><span class="n">executor</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span>
-</span><span data-line="644">    <span class="p">)</span></div>
+</span><span data-line="635"><span class="k">def</span><span class="w"> </span><span class="nf">name_experts</span><span class="p">(</span>
+</span><span data-line="636">    <span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="637">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="638">    <span class="n">executor</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="639">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="640">    <span class="n">dry_run</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="641"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="642"><span class="w">    </span><span class="sd">"""Have an agent name and scope each proposed expert (in ``experts.json``) and record</span>
+</span><span data-line="643"><span class="sd">    merge, split and move proposals; accepting stays the person's decision."""</span>
+</span><span data-line="644">    <span class="k">return</span> <span class="n">_partition_step</span><span class="p">(</span>
+</span><span data-line="645">        <span class="s2">"experts"</span><span class="p">,</span> <span class="n">shelf</span><span class="p">,</span> <span class="n">out</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">executor</span><span class="o">=</span><span class="n">executor</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span>
+</span><span data-line="646">    <span class="p">)</span></div>
 
-</span><span data-line="645">
-</span><span data-line="646">
+</span><span data-line="647">
+</span><span data-line="648">
 <div class="viewcode-block" id="check_partition">
 <a class="viewcode-back" href="../../_autosummary/conjure.tools.html#conjure.check_partition">[docs]</a>
-</span><span data-line="647"><span class="k">def</span><span class="w"> </span><span class="nf">check_partition</span><span class="p">(</span><span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="648"><span class="w">    </span><span class="sd">"""Re-validate a plan after a person edited it; ``ready`` once every expert is accepted."""</span>
-</span><span data-line="649">    <span class="k">return</span> <span class="n">_partition</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">shelf</span><span class="p">))</span></div>
+</span><span data-line="649"><span class="k">def</span><span class="w"> </span><span class="nf">check_partition</span><span class="p">(</span><span class="n">shelf</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="650"><span class="w">    </span><span class="sd">"""Re-validate a plan after a person edited it; ``ready`` once every expert is accepted."""</span>
+</span><span data-line="651">    <span class="k">return</span> <span class="n">_partition</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">shelf</span><span class="p">))</span></div>
 
-</span><span data-line="650">
-</span><span data-line="651">
-</span><span data-line="652"><span class="c1"># --------------------------------------------------------------------------- split</span>
+</span><span data-line="652">
 </span><span data-line="653">
-</span><span data-line="654">
+</span><span data-line="654"><span class="c1"># --------------------------------------------------------------------------- split</span>
+</span><span data-line="655">
+</span><span data-line="656">
 <div class="viewcode-block" id="split_chapters">
 <a class="viewcode-back" href="../../_autosummary/conjure.tools.html#conjure.split_chapters">[docs]</a>
-</span><span data-line="655"><span class="k">def</span><span class="w"> </span><span class="nf">split_chapters</span><span class="p">(</span>
-</span><span data-line="656">    <span class="n">pdf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="657">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="658">    <span class="n">out</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="659">    <span class="n">by</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"chapters"</span><span class="p">,</span>
-</span><span data-line="660">    <span class="n">level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="661">    <span class="n">max_mb</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_split</span><span class="o">.</span><span class="n">DFLT_MAX_BYTES</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span>
-</span><span data-line="662">    <span class="n">outline_from</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="663">    <span class="n">chapters</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="664">    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="665"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="666"><span class="w">    </span><span class="sd">"""Split a book's PDF into one PDF per chapter, each under a size cap.</span>
-</span><span data-line="667">
-</span><span data-line="668"><span class="sd">    Writes ``&lt;NN&gt;-&lt;slug&gt;.pdf`` per chapter (a chapter over the cap becomes</span>
-</span><span data-line="669"><span class="sd">    ``-partK`` files) and ``parts.json``, the map from chapters and pages to</span>
-</span><span data-line="670"><span class="sd">    files. ``by="size"`` only cuts the whole book into parts under the cap.</span>
-</span><span data-line="671"><span class="sd">    See :mod:`conjure.split`.</span>
-</span><span data-line="672">
-</span><span data-line="673"><span class="sd">    Args:</span>
-</span><span data-line="674"><span class="sd">        out: Output folder (default: ``&lt;pdf stem&gt;-chapters`` beside the PDF).</span>
-</span><span data-line="675"><span class="sd">        by: ``chapters`` (at the bookmarks) or ``size``.</span>
-</span><span data-line="676"><span class="sd">        level: Outline depth of a chapter (0: the shallowest level with two</span>
-</span><span data-line="677"><span class="sd">            or more bookmarks, skipping one that wraps the whole book).</span>
-</span><span data-line="678"><span class="sd">        max_mb: Largest file, in MB (default 95, under GitHub's 100 MB limit).</span>
-</span><span data-line="679"><span class="sd">        outline_from: A PDF with the same pages whose bookmarks to use, for an</span>
-</span><span data-line="680"><span class="sd">            OCR copy that lost them.</span>
-</span><span data-line="681"><span class="sd">        chapters: A chapter table (``chapters.jsonl``) whose rows give</span>
-</span><span data-line="682"><span class="sd">            ``pages``: cut there instead of at bookmarks (for a PDF with none).</span>
-</span><span data-line="683"><span class="sd">        source: The rows of ``chapters`` to use (their ``source`` id).</span>
-</span><span data-line="684"><span class="sd">    """</span>
-</span><span data-line="685">    <span class="n">src</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">pdf</span><span class="p">)</span>
-</span><span data-line="686">    <span class="n">dest</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="k">if</span> <span class="n">out</span> <span class="k">else</span> <span class="n">src</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">src</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">-chapters"</span><span class="p">)</span>
-</span><span data-line="687">    <span class="n">ranges</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="688">    <span class="k">if</span> <span class="n">chapters</span><span class="p">:</span>
-</span><span data-line="689">        <span class="n">ranges</span> <span class="o">=</span> <span class="n">_split</span><span class="o">.</span><span class="n">ranges_from_table</span><span class="p">(</span><span class="n">read_jsonl</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">chapters</span><span class="p">)),</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
-</span><span data-line="690">    <span class="n">m</span> <span class="o">=</span> <span class="n">_split</span><span class="o">.</span><span class="n">split_pdf</span><span class="p">(</span>
-</span><span data-line="691">        <span class="n">src</span><span class="p">,</span>
-</span><span data-line="692">        <span class="n">dest</span><span class="p">,</span>
-</span><span data-line="693">        <span class="n">by</span><span class="o">=</span><span class="n">by</span><span class="p">,</span>
-</span><span data-line="694">        <span class="n">level</span><span class="o">=</span><span class="n">level</span><span class="p">,</span>
-</span><span data-line="695">        <span class="n">max_bytes</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">max_mb</span> <span class="o">*</span> <span class="mf">1e6</span><span class="p">),</span>
-</span><span data-line="696">        <span class="n">outline_from</span><span class="o">=</span><span class="n">outline_from</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="697">        <span class="n">ranges</span><span class="o">=</span><span class="n">ranges</span><span class="p">,</span>
-</span><span data-line="698">    <span class="p">)</span>
-</span><span data-line="699">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="700">        <span class="s2">"out"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">dest</span><span class="p">),</span>
-</span><span data-line="701">        <span class="s2">"files"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s2">"files"</span><span class="p">]),</span>
-</span><span data-line="702">        <span class="s2">"largest_mb"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">"bytes"</span><span class="p">]</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">m</span><span class="p">[</span><span class="s2">"files"</span><span class="p">])</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
-</span><span data-line="703">        <span class="s2">"uncovered_pages"</span><span class="p">:</span> <span class="n">m</span><span class="p">[</span><span class="s2">"uncovered_pages"</span><span class="p">],</span>
-</span><span data-line="704">        <span class="s2">"parts"</span><span class="p">:</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'file'</span><span class="p">]</span><span class="si">}</span><span class="s2"> p.</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'pages'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'pages'</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">m</span><span class="p">[</span><span class="s2">"files"</span><span class="p">]],</span>
-</span><span data-line="705">    <span class="p">}</span></div>
+</span><span data-line="657"><span class="k">def</span><span class="w"> </span><span class="nf">split_chapters</span><span class="p">(</span>
+</span><span data-line="658">    <span class="n">pdf</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="659">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="660">    <span class="n">out</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="661">    <span class="n">by</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"chapters"</span><span class="p">,</span>
+</span><span data-line="662">    <span class="n">level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="663">    <span class="n">max_mb</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_split</span><span class="o">.</span><span class="n">DFLT_MAX_BYTES</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span>
+</span><span data-line="664">    <span class="n">outline_from</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="665">    <span class="n">chapters</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="666">    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="667"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="668"><span class="w">    </span><span class="sd">"""Split a book's PDF into one PDF per chapter, each under a size cap.</span>
+</span><span data-line="669">
+</span><span data-line="670"><span class="sd">    Writes ``&lt;NN&gt;-&lt;slug&gt;.pdf`` per chapter (a chapter over the cap becomes</span>
+</span><span data-line="671"><span class="sd">    ``-partK`` files) and ``parts.json``, the map from chapters and pages to</span>
+</span><span data-line="672"><span class="sd">    files. ``by="size"`` only cuts the whole book into parts under the cap.</span>
+</span><span data-line="673"><span class="sd">    See :mod:`conjure.split`.</span>
+</span><span data-line="674">
+</span><span data-line="675"><span class="sd">    Args:</span>
+</span><span data-line="676"><span class="sd">        out: Output folder (default: ``&lt;pdf stem&gt;-chapters`` beside the PDF).</span>
+</span><span data-line="677"><span class="sd">        by: ``chapters`` (at the bookmarks) or ``size``.</span>
+</span><span data-line="678"><span class="sd">        level: Outline depth of a chapter (0: the shallowest level with two</span>
+</span><span data-line="679"><span class="sd">            or more bookmarks, skipping one that wraps the whole book).</span>
+</span><span data-line="680"><span class="sd">        max_mb: Largest file, in MB (default 95, under GitHub's 100 MB limit).</span>
+</span><span data-line="681"><span class="sd">        outline_from: A PDF with the same pages whose bookmarks to use, for an</span>
+</span><span data-line="682"><span class="sd">            OCR copy that lost them.</span>
+</span><span data-line="683"><span class="sd">        chapters: A chapter table (``chapters.jsonl``) whose rows give</span>
+</span><span data-line="684"><span class="sd">            ``pages``: cut there instead of at bookmarks (for a PDF with none).</span>
+</span><span data-line="685"><span class="sd">        source: The rows of ``chapters`` to use (their ``source`` id).</span>
+</span><span data-line="686"><span class="sd">    """</span>
+</span><span data-line="687">    <span class="n">src</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">pdf</span><span class="p">)</span>
+</span><span data-line="688">    <span class="n">dest</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="k">if</span> <span class="n">out</span> <span class="k">else</span> <span class="n">src</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">src</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">-chapters"</span><span class="p">)</span>
+</span><span data-line="689">    <span class="n">ranges</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="690">    <span class="k">if</span> <span class="n">chapters</span><span class="p">:</span>
+</span><span data-line="691">        <span class="n">ranges</span> <span class="o">=</span> <span class="n">_split</span><span class="o">.</span><span class="n">ranges_from_table</span><span class="p">(</span><span class="n">read_jsonl</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">chapters</span><span class="p">)),</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+</span><span data-line="692">    <span class="n">m</span> <span class="o">=</span> <span class="n">_split</span><span class="o">.</span><span class="n">split_pdf</span><span class="p">(</span>
+</span><span data-line="693">        <span class="n">src</span><span class="p">,</span>
+</span><span data-line="694">        <span class="n">dest</span><span class="p">,</span>
+</span><span data-line="695">        <span class="n">by</span><span class="o">=</span><span class="n">by</span><span class="p">,</span>
+</span><span data-line="696">        <span class="n">level</span><span class="o">=</span><span class="n">level</span><span class="p">,</span>
+</span><span data-line="697">        <span class="n">max_bytes</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">max_mb</span> <span class="o">*</span> <span class="mf">1e6</span><span class="p">),</span>
+</span><span data-line="698">        <span class="n">outline_from</span><span class="o">=</span><span class="n">outline_from</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="699">        <span class="n">ranges</span><span class="o">=</span><span class="n">ranges</span><span class="p">,</span>
+</span><span data-line="700">    <span class="p">)</span>
+</span><span data-line="701">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="702">        <span class="s2">"out"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">dest</span><span class="p">),</span>
+</span><span data-line="703">        <span class="s2">"files"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="p">[</span><span class="s2">"files"</span><span class="p">]),</span>
+</span><span data-line="704">        <span class="s2">"largest_mb"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">"bytes"</span><span class="p">]</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">m</span><span class="p">[</span><span class="s2">"files"</span><span class="p">])</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
+</span><span data-line="705">        <span class="s2">"uncovered_pages"</span><span class="p">:</span> <span class="n">m</span><span class="p">[</span><span class="s2">"uncovered_pages"</span><span class="p">],</span>
+</span><span data-line="706">        <span class="s2">"parts"</span><span class="p">:</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'file'</span><span class="p">]</span><span class="si">}</span><span class="s2"> p.</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'pages'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'pages'</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">m</span><span class="p">[</span><span class="s2">"files"</span><span class="p">]],</span>
+</span><span data-line="707">    <span class="p">}</span></div>
 
-</span><span data-line="706">
-</span><span data-line="707">
-</span><span data-line="708"><span class="n">_dispatch_funcs</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="709">    <span class="n">build</span><span class="p">,</span>
-</span><span data-line="710">    <span class="n">add</span><span class="p">,</span>
-</span><span data-line="711">    <span class="n">plan</span><span class="p">,</span>
-</span><span data-line="712">    <span class="n">brief</span><span class="p">,</span>
-</span><span data-line="713">    <span class="n">deepen</span><span class="p">,</span>
-</span><span data-line="714">    <span class="n">merge</span><span class="p">,</span>
-</span><span data-line="715">    <span class="n">lint</span><span class="p">,</span>
-</span><span data-line="716">    <span class="n">emit</span><span class="p">,</span>
-</span><span data-line="717">    <span class="n">status</span><span class="p">,</span>
-</span><span data-line="718">    <span class="n">rights</span><span class="p">,</span>
-</span><span data-line="719">    <span class="n">consent</span><span class="p">,</span>
-</span><span data-line="720">    <span class="n">check_release</span><span class="p">,</span>
-</span><span data-line="721">    <span class="n">label_chapters</span><span class="p">,</span>
-</span><span data-line="722">    <span class="n">partition</span><span class="p">,</span>
-</span><span data-line="723">    <span class="n">name_experts</span><span class="p">,</span>
-</span><span data-line="724">    <span class="n">check_partition</span><span class="p">,</span>
-</span><span data-line="725">    <span class="n">split_chapters</span><span class="p">,</span>
-</span><span data-line="726">    <span class="o">*</span><span class="n">QUERY_VERBS</span><span class="p">,</span>
-</span><span data-line="727">    <span class="n">serve</span><span class="p">,</span>
-</span><span data-line="728">    <span class="n">install_skills</span><span class="p">,</span>
-</span><span data-line="729"><span class="p">]</span>
+</span><span data-line="708">
+</span><span data-line="709">
+</span><span data-line="710"><span class="n">_dispatch_funcs</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="711">    <span class="n">build</span><span class="p">,</span>
+</span><span data-line="712">    <span class="n">add</span><span class="p">,</span>
+</span><span data-line="713">    <span class="n">plan</span><span class="p">,</span>
+</span><span data-line="714">    <span class="n">brief</span><span class="p">,</span>
+</span><span data-line="715">    <span class="n">deepen</span><span class="p">,</span>
+</span><span data-line="716">    <span class="n">merge</span><span class="p">,</span>
+</span><span data-line="717">    <span class="n">lint</span><span class="p">,</span>
+</span><span data-line="718">    <span class="n">emit</span><span class="p">,</span>
+</span><span data-line="719">    <span class="n">status</span><span class="p">,</span>
+</span><span data-line="720">    <span class="n">rights</span><span class="p">,</span>
+</span><span data-line="721">    <span class="n">consent</span><span class="p">,</span>
+</span><span data-line="722">    <span class="n">check_release</span><span class="p">,</span>
+</span><span data-line="723">    <span class="n">label_chapters</span><span class="p">,</span>
+</span><span data-line="724">    <span class="n">partition</span><span class="p">,</span>
+</span><span data-line="725">    <span class="n">name_experts</span><span class="p">,</span>
+</span><span data-line="726">    <span class="n">check_partition</span><span class="p">,</span>
+</span><span data-line="727">    <span class="n">split_chapters</span><span class="p">,</span>
+</span><span data-line="728">    <span class="o">*</span><span class="n">QUERY_VERBS</span><span class="p">,</span>
+</span><span data-line="729">    <span class="n">serve</span><span class="p">,</span>
+</span><span data-line="730">    <span class="n">install_skills</span><span class="p">,</span>
+</span><span data-line="731"><span class="p">]</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

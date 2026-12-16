@@ -234,7 +234,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="98"><span class="sd">    page, where one chapter ends and the next begins on it.</span>
 </span><span data-line="99">
 </span><span data-line="100"><span class="sd">    &gt;&gt;&gt; ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")</span>
-</span><span data-line="101"><span class="sd">    [{'title': 'One', 'first': 3, 'last': 9}]</span>
+</span><span data-line="101"><span class="sd">    [{'title': 'One', 'first': 3, 'last': 9, 'id': None}]</span>
 </span><span data-line="102"><span class="sd">    """</span>
 </span><span data-line="103">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
 </span><span data-line="104">    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
@@ -258,151 +258,201 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="122">                    <span class="s2">"title"</span><span class="p">:</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"pages </span><span class="si">{</span><span class="n">first</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">last</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
 </span><span data-line="123">                    <span class="s2">"first"</span><span class="p">:</span> <span class="n">first</span><span class="p">,</span>
 </span><span data-line="124">                    <span class="s2">"last"</span><span class="p">:</span> <span class="n">last</span><span class="p">,</span>
-</span><span data-line="125">                <span class="p">}</span>
-</span><span data-line="126">            <span class="p">)</span>
-</span><span data-line="127">    <span class="k">if</span> <span class="ow">not</span> <span class="n">out</span><span class="p">:</span>
-</span><span data-line="128">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span>
-</span><span data-line="129">            <span class="sa">f</span><span class="s2">"No rows with pages</span><span class="si">{</span><span class="s1">' for source '</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">source</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">source</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">."</span>
-</span><span data-line="130">        <span class="p">)</span>
-</span><span data-line="131">    <span class="k">return</span> <span class="n">out</span></div>
+</span><span data-line="125">                    <span class="s2">"id"</span><span class="p">:</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_row_id</span><span class="p">(</span><span class="n">row</span><span class="p">),</span>
+</span><span data-line="126">                <span class="p">}</span>
+</span><span data-line="127">            <span class="p">)</span>
+</span><span data-line="128">    <span class="k">if</span> <span class="ow">not</span> <span class="n">out</span><span class="p">:</span>
+</span><span data-line="129">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span>
+</span><span data-line="130">            <span class="sa">f</span><span class="s2">"No rows with pages</span><span class="si">{</span><span class="s1">' for source '</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">source</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">source</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">."</span>
+</span><span data-line="131">        <span class="p">)</span>
+</span><span data-line="132">    <span class="k">return</span> <span class="n">out</span></div>
 
-</span><span data-line="132">
 </span><span data-line="133">
-</span><span data-line="134"><span class="k">def</span><span class="w"> </span><span class="nf">_uncovered</span><span class="p">(</span><span class="n">files</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">n_pages</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-</span><span data-line="135"><span class="w">    </span><span class="sd">"""Page runs no file holds, as ``[first, last]`` (gaps a chapter table left)."""</span>
-</span><span data-line="136">    <span class="n">held</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">"pages"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">f</span><span class="p">[</span><span class="s2">"pages"</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)}</span>
-</span><span data-line="137">    <span class="n">runs</span><span class="p">,</span> <span class="n">start</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">None</span>
-</span><span data-line="138">    <span class="k">for</span> <span class="n">page</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_pages</span> <span class="o">+</span> <span class="mi">2</span><span class="p">):</span>
-</span><span data-line="139">        <span class="k">if</span> <span class="n">page</span> <span class="o">&lt;=</span> <span class="n">n_pages</span> <span class="ow">and</span> <span class="n">page</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">held</span><span class="p">:</span>
-</span><span data-line="140">            <span class="n">start</span> <span class="o">=</span> <span class="n">page</span> <span class="k">if</span> <span class="n">start</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">start</span>
-</span><span data-line="141">        <span class="k">elif</span> <span class="n">start</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="142">            <span class="n">runs</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">start</span><span class="p">,</span> <span class="n">page</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span>
-</span><span data-line="143">            <span class="n">start</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="144">    <span class="k">return</span> <span class="n">runs</span>
-</span><span data-line="145">
+</span><span data-line="134">
+</span><span data-line="135"><span class="k">def</span><span class="w"> </span><span class="nf">_uncovered</span><span class="p">(</span><span class="n">files</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">n_pages</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span data-line="136"><span class="w">    </span><span class="sd">"""Page runs no file holds, as ``[first, last]`` (gaps a chapter table left)."""</span>
+</span><span data-line="137">    <span class="n">held</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">"pages"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">f</span><span class="p">[</span><span class="s2">"pages"</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)}</span>
+</span><span data-line="138">    <span class="n">runs</span><span class="p">,</span> <span class="n">start</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">None</span>
+</span><span data-line="139">    <span class="k">for</span> <span class="n">page</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_pages</span> <span class="o">+</span> <span class="mi">2</span><span class="p">):</span>
+</span><span data-line="140">        <span class="k">if</span> <span class="n">page</span> <span class="o">&lt;=</span> <span class="n">n_pages</span> <span class="ow">and</span> <span class="n">page</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">held</span><span class="p">:</span>
+</span><span data-line="141">            <span class="n">start</span> <span class="o">=</span> <span class="n">page</span> <span class="k">if</span> <span class="n">start</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">start</span>
+</span><span data-line="142">        <span class="k">elif</span> <span class="n">start</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="143">            <span class="n">runs</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">start</span><span class="p">,</span> <span class="n">page</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span>
+</span><span data-line="144">            <span class="n">start</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="145">    <span class="k">return</span> <span class="n">runs</span>
 </span><span data-line="146">
-</span><span data-line="147"><span class="k">def</span><span class="w"> </span><span class="nf">_write_pages</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">first</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">last</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-</span><span data-line="148">    <span class="kn">from</span><span class="w"> </span><span class="nn">pypdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">PdfWriter</span>
-</span><span data-line="149">
-</span><span data-line="150">    <span class="n">writer</span> <span class="o">=</span> <span class="n">PdfWriter</span><span class="p">()</span>
-</span><span data-line="151">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">first</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">last</span><span class="p">):</span>
-</span><span data-line="152">        <span class="n">writer</span><span class="o">.</span><span class="n">add_page</span><span class="p">(</span><span class="n">reader</span><span class="o">.</span><span class="n">pages</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
-</span><span data-line="153">    <span class="n">buf</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">()</span>
-</span><span data-line="154">    <span class="n">writer</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span>
-</span><span data-line="155">    <span class="k">return</span> <span class="n">buf</span><span class="o">.</span><span class="n">getvalue</span><span class="p">()</span>
+</span><span data-line="147">
+</span><span data-line="148"><span class="k">def</span><span class="w"> </span><span class="nf">_row_id</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="149"><span class="w">    </span><span class="sd">"""The chapter id of a table row, as :func:`conjure.partitioning.chapter_id` makes it."""</span>
+</span><span data-line="150">    <span class="kn">from</span><span class="w"> </span><span class="nn">conjure.partitioning</span><span class="w"> </span><span class="kn">import</span> <span class="n">chapter_id</span>
+</span><span data-line="151">
+</span><span data-line="152">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="153">        <span class="k">return</span> <span class="n">chapter_id</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</span><span data-line="154">    <span class="k">except</span> <span class="p">(</span><span class="n">ConjureError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">):</span>
+</span><span data-line="155">        <span class="k">return</span> <span class="kc">None</span>
 </span><span data-line="156">
 </span><span data-line="157">
+</span><span data-line="158"><span class="k">def</span><span class="w"> </span><span class="nf">_write_pages</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">first</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">last</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">keep</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">())</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+</span><span data-line="159"><span class="w">    </span><span class="sd">"""The pages ``first..last`` as a PDF that keeps what the book gave them.</span>
+</span><span data-line="160">
+</span><span data-line="161"><span class="sd">    Each page keeps the book's page label (the printed number, or the physical</span>
+</span><span data-line="162"><span class="sd">    number when the book declares none), so a reader of the chapter file cites</span>
+</span><span data-line="163"><span class="sd">    the book's pages. ``keep`` is the book's outline as ``(level, title, page)``;</span>
+</span><span data-line="164"><span class="sd">    the bookmarks inside the range are kept, nested as in the book.</span>
+</span><span data-line="165"><span class="sd">    """</span>
+</span><span data-line="166">    <span class="kn">from</span><span class="w"> </span><span class="nn">pypdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">PdfWriter</span>
+</span><span data-line="167">
+</span><span data-line="168">    <span class="n">writer</span> <span class="o">=</span> <span class="n">PdfWriter</span><span class="p">()</span>
+</span><span data-line="169">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">first</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">last</span><span class="p">):</span>
+</span><span data-line="170">        <span class="n">writer</span><span class="o">.</span><span class="n">add_page</span><span class="p">(</span><span class="n">reader</span><span class="o">.</span><span class="n">pages</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+</span><span data-line="171">    <span class="n">labels</span> <span class="o">=</span> <span class="n">_labels</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
+</span><span data-line="172">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">first</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">last</span><span class="p">):</span>
+</span><span data-line="173">        <span class="n">writer</span><span class="o">.</span><span class="n">set_page_label</span><span class="p">(</span><span class="n">i</span> <span class="o">-</span> <span class="n">first</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">i</span> <span class="o">-</span> <span class="n">first</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="n">labels</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+</span><span data-line="174">    <span class="n">parents</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="175">    <span class="k">for</span> <span class="n">lvl</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">page</span> <span class="ow">in</span> <span class="n">keep</span><span class="p">:</span>
+</span><span data-line="176">        <span class="k">if</span> <span class="n">first</span> <span class="o">&lt;=</span> <span class="n">page</span> <span class="o">&lt;=</span> <span class="n">last</span><span class="p">:</span>
+</span><span data-line="177">            <span class="n">parent</span> <span class="o">=</span> <span class="n">parents</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">lvl</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="178">            <span class="n">parents</span><span class="p">[</span><span class="n">lvl</span><span class="p">]</span> <span class="o">=</span> <span class="n">writer</span><span class="o">.</span><span class="n">add_outline_item</span><span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">page</span> <span class="o">-</span> <span class="n">first</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">parent</span><span class="p">)</span>
+</span><span data-line="179">            <span class="k">for</span> <span class="n">deeper</span> <span class="ow">in</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">parents</span> <span class="k">if</span> <span class="n">x</span> <span class="o">&gt;</span> <span class="n">lvl</span><span class="p">]:</span>
+</span><span data-line="180">                <span class="k">del</span> <span class="n">parents</span><span class="p">[</span><span class="n">deeper</span><span class="p">]</span>
+</span><span data-line="181">    <span class="n">buf</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">()</span>
+</span><span data-line="182">    <span class="n">writer</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span>
+</span><span data-line="183">    <span class="k">return</span> <span class="n">buf</span><span class="o">.</span><span class="n">getvalue</span><span class="p">()</span>
+</span><span data-line="184">
+</span><span data-line="185">
+</span><span data-line="186"><span class="k">def</span><span class="w"> </span><span class="nf">_labels</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span data-line="187"><span class="w">    </span><span class="sd">"""The page labels of ``reader``, one string per page (cached on the reader)."""</span>
+</span><span data-line="188">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="s2">"_conjure_labels"</span><span class="p">):</span>
+</span><span data-line="189">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="190">            <span class="n">reader</span><span class="o">.</span><span class="n">_conjure_labels</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">reader</span><span class="o">.</span><span class="n">page_labels</span><span class="p">)</span>
+</span><span data-line="191">        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># a broken /PageLabels tree: fall back to physical numbers</span>
+</span><span data-line="192">            <span class="n">reader</span><span class="o">.</span><span class="n">_conjure_labels</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">reader</span><span class="o">.</span><span class="n">pages</span><span class="p">))]</span>
+</span><span data-line="193">    <span class="k">return</span> <span class="n">reader</span><span class="o">.</span><span class="n">_conjure_labels</span>
+</span><span data-line="194">
+</span><span data-line="195">
+<div class="viewcode-block" id="book_outline">
+<a class="viewcode-back" href="../../_autosummary/conjure.split.html#conjure.split.book_outline">[docs]</a>
+</span><span data-line="196"><span class="k">def</span><span class="w"> </span><span class="nf">book_outline</span><span class="p">(</span><span class="n">pdf</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+</span><span data-line="197"><span class="w">    </span><span class="sd">"""The book's bookmarks as ``(level, title, page)``; empty when it has none."""</span>
+</span><span data-line="198">    <span class="kn">from</span><span class="w"> </span><span class="nn">dn.sections</span><span class="w"> </span><span class="kn">import</span> <span class="n">pdf_outline</span>
+</span><span data-line="199">
+</span><span data-line="200">    <span class="k">return</span> <span class="nb">tuple</span><span class="p">((</span><span class="n">e</span><span class="o">.</span><span class="n">level</span><span class="p">,</span> <span class="n">e</span><span class="o">.</span><span class="n">title</span><span class="p">,</span> <span class="n">e</span><span class="o">.</span><span class="n">page</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">pdf_outline</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">pdf</span><span class="p">)))</span></div>
+
+</span><span data-line="201">
+</span><span data-line="202">
 <div class="viewcode-block" id="capped">
 <a class="viewcode-back" href="../../_autosummary/conjure.split.html#conjure.split.capped">[docs]</a>
-</span><span data-line="158"><span class="k">def</span><span class="w"> </span><span class="nf">capped</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">first</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">last</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_bytes</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-</span><span data-line="159"><span class="w">    </span><span class="sd">"""``[(first, last, bytes)]`` covering the pages, each file at most ``max_bytes``.</span>
-</span><span data-line="160">
-</span><span data-line="161"><span class="sd">    Writes the range whole when it fits, else halves it, recursively. A single</span>
-</span><span data-line="162"><span class="sd">    page over the cap raises a :class:`ConjureError`.</span>
-</span><span data-line="163"><span class="sd">    """</span>
-</span><span data-line="164">    <span class="n">data</span> <span class="o">=</span> <span class="n">_write_pages</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">)</span>
-</span><span data-line="165">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">max_bytes</span><span class="p">:</span>
-</span><span data-line="166">        <span class="k">return</span> <span class="p">[(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">data</span><span class="p">)]</span>
-</span><span data-line="167">    <span class="k">if</span> <span class="n">first</span> <span class="o">==</span> <span class="n">last</span><span class="p">:</span>
-</span><span data-line="168">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span>
-</span><span data-line="169">            <span class="sa">f</span><span class="s2">"Page </span><span class="si">{</span><span class="n">first</span><span class="si">}</span><span class="s2"> alone is </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="si">}</span><span class="s2"> bytes, over the cap of </span><span class="si">{</span><span class="n">max_bytes</span><span class="si">}</span><span class="s2">."</span>
-</span><span data-line="170">        <span class="p">)</span>
-</span><span data-line="171">    <span class="n">mid</span> <span class="o">=</span> <span class="p">(</span><span class="n">first</span> <span class="o">+</span> <span class="n">last</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
-</span><span data-line="172">    <span class="k">return</span> <span class="n">capped</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">mid</span><span class="p">,</span> <span class="n">max_bytes</span><span class="o">=</span><span class="n">max_bytes</span><span class="p">)</span> <span class="o">+</span> <span class="n">capped</span><span class="p">(</span>
-</span><span data-line="173">        <span class="n">reader</span><span class="p">,</span> <span class="n">mid</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">max_bytes</span><span class="o">=</span><span class="n">max_bytes</span>
-</span><span data-line="174">    <span class="p">)</span></div>
+</span><span data-line="203"><span class="k">def</span><span class="w"> </span><span class="nf">capped</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">first</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">last</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_bytes</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">keep</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">())</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span data-line="204"><span class="w">    </span><span class="sd">"""``[(first, last, bytes)]`` covering the pages, each file at most ``max_bytes``.</span>
+</span><span data-line="205">
+</span><span data-line="206"><span class="sd">    Writes the range whole when it fits, else halves it, recursively. A single</span>
+</span><span data-line="207"><span class="sd">    page over the cap raises a :class:`ConjureError`.</span>
+</span><span data-line="208"><span class="sd">    """</span>
+</span><span data-line="209">    <span class="n">data</span> <span class="o">=</span> <span class="n">_write_pages</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">keep</span><span class="p">)</span>
+</span><span data-line="210">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">max_bytes</span><span class="p">:</span>
+</span><span data-line="211">        <span class="k">return</span> <span class="p">[(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">data</span><span class="p">)]</span>
+</span><span data-line="212">    <span class="k">if</span> <span class="n">first</span> <span class="o">==</span> <span class="n">last</span><span class="p">:</span>
+</span><span data-line="213">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span>
+</span><span data-line="214">            <span class="sa">f</span><span class="s2">"Page </span><span class="si">{</span><span class="n">first</span><span class="si">}</span><span class="s2"> alone is </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="si">}</span><span class="s2"> bytes, over the cap of </span><span class="si">{</span><span class="n">max_bytes</span><span class="si">}</span><span class="s2">."</span>
+</span><span data-line="215">        <span class="p">)</span>
+</span><span data-line="216">    <span class="n">mid</span> <span class="o">=</span> <span class="p">(</span><span class="n">first</span> <span class="o">+</span> <span class="n">last</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+</span><span data-line="217">    <span class="k">return</span> <span class="n">capped</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">mid</span><span class="p">,</span> <span class="n">max_bytes</span><span class="o">=</span><span class="n">max_bytes</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">keep</span><span class="p">)</span> <span class="o">+</span> <span class="n">capped</span><span class="p">(</span>
+</span><span data-line="218">        <span class="n">reader</span><span class="p">,</span> <span class="n">mid</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">max_bytes</span><span class="o">=</span><span class="n">max_bytes</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">keep</span>
+</span><span data-line="219">    <span class="p">)</span></div>
 
-</span><span data-line="175">
-</span><span data-line="176">
+</span><span data-line="220">
+</span><span data-line="221">
 <div class="viewcode-block" id="split_pdf">
 <a class="viewcode-back" href="../../_autosummary/conjure.split.html#conjure.split.split_pdf">[docs]</a>
-</span><span data-line="177"><span class="k">def</span><span class="w"> </span><span class="nf">split_pdf</span><span class="p">(</span>
-</span><span data-line="178">    <span class="n">pdf</span><span class="p">,</span>
-</span><span data-line="179">    <span class="n">out_dir</span><span class="p">,</span>
-</span><span data-line="180">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="181">    <span class="n">by</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"chapters"</span><span class="p">,</span>
-</span><span data-line="182">    <span class="n">level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="183">    <span class="n">max_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_MAX_BYTES</span><span class="p">,</span>
-</span><span data-line="184">    <span class="n">outline_from</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span data-line="185">    <span class="n">ranges</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="186">    <span class="n">stem</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="187"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="188"><span class="w">    </span><span class="sd">"""Write one PDF per chapter (``by="chapters"``) or per size part (``by="size"``).</span>
-</span><span data-line="189">
-</span><span data-line="190"><span class="sd">    Args:</span>
-</span><span data-line="191"><span class="sd">        pdf: The book's PDF.</span>
-</span><span data-line="192"><span class="sd">        out_dir: Folder for the files and ``parts.json`` (created).</span>
-</span><span data-line="193"><span class="sd">        by: ``"chapters"`` cuts at the bookmarks of ``level``; ``"size"`` only</span>
-</span><span data-line="194"><span class="sd">            keeps each file under the cap.</span>
-</span><span data-line="195"><span class="sd">        level: Outline depth of a chapter (0: the shallowest with two or more).</span>
-</span><span data-line="196"><span class="sd">        max_bytes: The largest file written (default 95 MB, under GitHub's 100 MB).</span>
-</span><span data-line="197"><span class="sd">        outline_from: A PDF with the same pages whose bookmarks to use (for an</span>
-</span><span data-line="198"><span class="sd">            OCR copy that lost them).</span>
-</span><span data-line="199"><span class="sd">        ranges: ``[{"title", "first", "last"}]`` to cut at instead of</span>
-</span><span data-line="200"><span class="sd">            bookmarks (see :func:`ranges_from_table`).</span>
-</span><span data-line="201"><span class="sd">        stem: File-name stem for ``by="size"`` (default: the PDF's stem).</span>
-</span><span data-line="202">
-</span><span data-line="203"><span class="sd">    Returns the manifest written to ``parts.json``.</span>
-</span><span data-line="204"><span class="sd">    """</span>
-</span><span data-line="205">    <span class="kn">from</span><span class="w"> </span><span class="nn">pypdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">PdfReader</span>
-</span><span data-line="206">
-</span><span data-line="207">    <span class="n">pdf</span><span class="p">,</span> <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">pdf</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span>
-</span><span data-line="208">    <span class="k">if</span> <span class="n">by</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"chapters"</span><span class="p">,</span> <span class="s2">"size"</span><span class="p">):</span>
-</span><span data-line="209">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"by=</span><span class="si">{</span><span class="n">by</span><span class="si">!r}</span><span class="s2">: split by 'chapters' or 'size'."</span><span class="p">)</span>
-</span><span data-line="210">    <span class="n">reader</span> <span class="o">=</span> <span class="n">PdfReader</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">pdf</span><span class="p">))</span>
-</span><span data-line="211">    <span class="n">n_pages</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">reader</span><span class="o">.</span><span class="n">pages</span><span class="p">)</span>
-</span><span data-line="212">    <span class="k">if</span> <span class="n">ranges</span><span class="p">:</span>
-</span><span data-line="213">        <span class="n">ranges</span><span class="p">,</span> <span class="n">cut_at</span> <span class="o">=</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ranges</span><span class="p">],</span> <span class="s2">"given ranges"</span>
-</span><span data-line="214">    <span class="k">elif</span> <span class="n">by</span> <span class="o">==</span> <span class="s2">"chapters"</span><span class="p">:</span>
-</span><span data-line="215">        <span class="n">ranges</span> <span class="o">=</span> <span class="n">chapter_ranges</span><span class="p">(</span><span class="n">pdf</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">level</span><span class="p">,</span> <span class="n">outline_from</span><span class="o">=</span><span class="n">outline_from</span><span class="p">)</span>
-</span><span data-line="216">        <span class="n">cut_at</span> <span class="o">=</span> <span class="s2">"bookmarks of "</span> <span class="o">+</span> <span class="p">(</span>
-</span><span data-line="217">            <span class="n">Path</span><span class="p">(</span><span class="n">outline_from</span><span class="p">)</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">outline_from</span> <span class="k">else</span> <span class="s2">"the PDF"</span>
-</span><span data-line="218">        <span class="p">)</span>
-</span><span data-line="219">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="220">        <span class="n">ranges</span><span class="p">,</span> <span class="n">cut_at</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="221">            <span class="p">[{</span><span class="s2">"title"</span><span class="p">:</span> <span class="n">stem</span> <span class="ow">or</span> <span class="n">pdf</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span> <span class="s2">"first"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"last"</span><span class="p">:</span> <span class="n">n_pages</span><span class="p">}],</span>
-</span><span data-line="222">            <span class="s2">"size"</span><span class="p">,</span>
-</span><span data-line="223">        <span class="p">)</span>
-</span><span data-line="224">    <span class="n">out</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="225">    <span class="n">files</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="226">    <span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ranges</span><span class="p">))))</span>
-</span><span data-line="227">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ranges</span><span class="p">):</span>
-</span><span data-line="228">        <span class="n">pieces</span> <span class="o">=</span> <span class="n">capped</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">r</span><span class="p">[</span><span class="s2">"first"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"last"</span><span class="p">],</span> <span class="n">max_bytes</span><span class="o">=</span><span class="n">max_bytes</span><span class="p">)</span>
-</span><span data-line="229">        <span class="n">base</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="230">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">0</span><span class="si">{</span><span class="n">width</span><span class="si">}</span><span class="s2">d</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">slugify</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'title'</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="231">            <span class="k">if</span> <span class="n">by</span> <span class="o">==</span> <span class="s2">"chapters"</span>
-</span><span data-line="232">            <span class="k">else</span> <span class="n">slugify</span><span class="p">(</span><span class="n">stem</span> <span class="ow">or</span> <span class="n">pdf</span><span class="o">.</span><span class="n">stem</span><span class="p">)</span>
-</span><span data-line="233">        <span class="p">)</span>
-</span><span data-line="234">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pieces</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
-</span><span data-line="235">            <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">-part</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">.pdf"</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pieces</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">.pdf"</span>
-</span><span data-line="236">            <span class="n">path</span> <span class="o">=</span> <span class="n">out</span> <span class="o">/</span> <span class="n">name</span>
-</span><span data-line="237">            <span class="n">path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-</span><span data-line="238">            <span class="n">files</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="239">                <span class="p">{</span>
-</span><span data-line="240">                    <span class="s2">"file"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
-</span><span data-line="241">                    <span class="s2">"title"</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"title"</span><span class="p">],</span>
-</span><span data-line="242">                    <span class="s2">"chapter"</span><span class="p">:</span> <span class="n">n</span> <span class="k">if</span> <span class="n">by</span> <span class="o">==</span> <span class="s2">"chapters"</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="243">                    <span class="s2">"part"</span><span class="p">:</span> <span class="n">k</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pieces</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="244">                    <span class="s2">"pages"</span><span class="p">:</span> <span class="p">[</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">],</span>
-</span><span data-line="245">                    <span class="s2">"bytes"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span>
-</span><span data-line="246">                    <span class="s2">"sha256"</span><span class="p">:</span> <span class="n">sha256_file</span><span class="p">(</span><span class="n">path</span><span class="p">),</span>
-</span><span data-line="247">                <span class="p">}</span>
-</span><span data-line="248">            <span class="p">)</span>
-</span><span data-line="249">    <span class="n">manifest</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="250">        <span class="s2">"made"</span><span class="p">:</span> <span class="n">now</span><span class="p">(),</span>
-</span><span data-line="251">        <span class="s2">"source"</span><span class="p">:</span> <span class="n">pdf</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span data-line="252">        <span class="s2">"source_sha256"</span><span class="p">:</span> <span class="n">sha256_file</span><span class="p">(</span><span class="n">pdf</span><span class="p">),</span>
-</span><span data-line="253">        <span class="s2">"pages"</span><span class="p">:</span> <span class="n">n_pages</span><span class="p">,</span>
-</span><span data-line="254">        <span class="s2">"by"</span><span class="p">:</span> <span class="n">by</span><span class="p">,</span>
-</span><span data-line="255">        <span class="s2">"cut_at"</span><span class="p">:</span> <span class="n">cut_at</span><span class="p">,</span>
-</span><span data-line="256">        <span class="s2">"max_bytes"</span><span class="p">:</span> <span class="n">max_bytes</span><span class="p">,</span>
-</span><span data-line="257">        <span class="s2">"uncovered_pages"</span><span class="p">:</span> <span class="n">_uncovered</span><span class="p">(</span><span class="n">files</span><span class="p">,</span> <span class="n">n_pages</span><span class="p">),</span>
-</span><span data-line="258">        <span class="s2">"files"</span><span class="p">:</span> <span class="n">files</span><span class="p">,</span>
-</span><span data-line="259">    <span class="p">}</span>
-</span><span data-line="260">    <span class="n">write_text</span><span class="p">(</span>
-</span><span data-line="261">        <span class="n">out</span> <span class="o">/</span> <span class="n">MANIFEST_FILE</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">manifest</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
-</span><span data-line="262">    <span class="p">)</span>
-</span><span data-line="263">    <span class="k">return</span> <span class="n">manifest</span></div>
+</span><span data-line="222"><span class="k">def</span><span class="w"> </span><span class="nf">split_pdf</span><span class="p">(</span>
+</span><span data-line="223">    <span class="n">pdf</span><span class="p">,</span>
+</span><span data-line="224">    <span class="n">out_dir</span><span class="p">,</span>
+</span><span data-line="225">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="226">    <span class="n">by</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"chapters"</span><span class="p">,</span>
+</span><span data-line="227">    <span class="n">level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="228">    <span class="n">max_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_MAX_BYTES</span><span class="p">,</span>
+</span><span data-line="229">    <span class="n">outline_from</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span data-line="230">    <span class="n">ranges</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="231">    <span class="n">stem</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="232"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="233"><span class="w">    </span><span class="sd">"""Write one PDF per chapter (``by="chapters"``) or per size part (``by="size"``).</span>
+</span><span data-line="234">
+</span><span data-line="235"><span class="sd">    Args:</span>
+</span><span data-line="236"><span class="sd">        pdf: The book's PDF.</span>
+</span><span data-line="237"><span class="sd">        out_dir: Folder for the files and ``parts.json`` (created).</span>
+</span><span data-line="238"><span class="sd">        by: ``"chapters"`` cuts at the bookmarks of ``level``; ``"size"`` only</span>
+</span><span data-line="239"><span class="sd">            keeps each file under the cap.</span>
+</span><span data-line="240"><span class="sd">        level: Outline depth of a chapter (0: the shallowest with two or more).</span>
+</span><span data-line="241"><span class="sd">        max_bytes: The largest file written (default 95 MB, under GitHub's 100 MB).</span>
+</span><span data-line="242"><span class="sd">        outline_from: A PDF with the same pages whose bookmarks to use (for an</span>
+</span><span data-line="243"><span class="sd">            OCR copy that lost them).</span>
+</span><span data-line="244"><span class="sd">        ranges: ``[{"title", "first", "last"}]`` to cut at instead of</span>
+</span><span data-line="245"><span class="sd">            bookmarks (see :func:`ranges_from_table`).</span>
+</span><span data-line="246"><span class="sd">        stem: File-name stem for ``by="size"`` (default: the PDF's stem).</span>
+</span><span data-line="247">
+</span><span data-line="248"><span class="sd">    Returns the manifest written to ``parts.json``.</span>
+</span><span data-line="249"><span class="sd">    """</span>
+</span><span data-line="250">    <span class="kn">from</span><span class="w"> </span><span class="nn">pypdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">PdfReader</span>
+</span><span data-line="251">
+</span><span data-line="252">    <span class="n">pdf</span><span class="p">,</span> <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">pdf</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span>
+</span><span data-line="253">    <span class="k">if</span> <span class="n">by</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"chapters"</span><span class="p">,</span> <span class="s2">"size"</span><span class="p">):</span>
+</span><span data-line="254">        <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"by=</span><span class="si">{</span><span class="n">by</span><span class="si">!r}</span><span class="s2">: split by 'chapters' or 'size'."</span><span class="p">)</span>
+</span><span data-line="255">    <span class="n">reader</span> <span class="o">=</span> <span class="n">PdfReader</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">pdf</span><span class="p">))</span>
+</span><span data-line="256">    <span class="n">n_pages</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">reader</span><span class="o">.</span><span class="n">pages</span><span class="p">)</span>
+</span><span data-line="257">    <span class="k">if</span> <span class="n">ranges</span><span class="p">:</span>
+</span><span data-line="258">        <span class="n">ranges</span><span class="p">,</span> <span class="n">cut_at</span> <span class="o">=</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ranges</span><span class="p">],</span> <span class="s2">"given ranges"</span>
+</span><span data-line="259">    <span class="k">elif</span> <span class="n">by</span> <span class="o">==</span> <span class="s2">"chapters"</span><span class="p">:</span>
+</span><span data-line="260">        <span class="n">ranges</span> <span class="o">=</span> <span class="n">chapter_ranges</span><span class="p">(</span><span class="n">pdf</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">level</span><span class="p">,</span> <span class="n">outline_from</span><span class="o">=</span><span class="n">outline_from</span><span class="p">)</span>
+</span><span data-line="261">        <span class="n">cut_at</span> <span class="o">=</span> <span class="s2">"bookmarks of "</span> <span class="o">+</span> <span class="p">(</span>
+</span><span data-line="262">            <span class="n">Path</span><span class="p">(</span><span class="n">outline_from</span><span class="p">)</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">outline_from</span> <span class="k">else</span> <span class="s2">"the PDF"</span>
+</span><span data-line="263">        <span class="p">)</span>
+</span><span data-line="264">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="265">        <span class="n">ranges</span><span class="p">,</span> <span class="n">cut_at</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="266">            <span class="p">[{</span><span class="s2">"title"</span><span class="p">:</span> <span class="n">stem</span> <span class="ow">or</span> <span class="n">pdf</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span> <span class="s2">"first"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"last"</span><span class="p">:</span> <span class="n">n_pages</span><span class="p">}],</span>
+</span><span data-line="267">            <span class="s2">"size"</span><span class="p">,</span>
+</span><span data-line="268">        <span class="p">)</span>
+</span><span data-line="269">    <span class="n">keep</span> <span class="o">=</span> <span class="n">book_outline</span><span class="p">(</span><span class="n">outline_from</span> <span class="ow">or</span> <span class="n">pdf</span><span class="p">)</span>
+</span><span data-line="270">    <span class="n">out</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="271">    <span class="n">files</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="272">    <span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ranges</span><span class="p">))))</span>
+</span><span data-line="273">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ranges</span><span class="p">):</span>
+</span><span data-line="274">        <span class="n">pieces</span> <span class="o">=</span> <span class="n">capped</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">r</span><span class="p">[</span><span class="s2">"first"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"last"</span><span class="p">],</span> <span class="n">max_bytes</span><span class="o">=</span><span class="n">max_bytes</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">keep</span><span class="p">)</span>
+</span><span data-line="275">        <span class="n">base</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="276">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">0</span><span class="si">{</span><span class="n">width</span><span class="si">}</span><span class="s2">d</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">slugify</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'title'</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="277">            <span class="k">if</span> <span class="n">by</span> <span class="o">==</span> <span class="s2">"chapters"</span>
+</span><span data-line="278">            <span class="k">else</span> <span class="n">slugify</span><span class="p">(</span><span class="n">stem</span> <span class="ow">or</span> <span class="n">pdf</span><span class="o">.</span><span class="n">stem</span><span class="p">)</span>
+</span><span data-line="279">        <span class="p">)</span>
+</span><span data-line="280">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pieces</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="281">            <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">-part</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">.pdf"</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pieces</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">.pdf"</span>
+</span><span data-line="282">            <span class="n">path</span> <span class="o">=</span> <span class="n">out</span> <span class="o">/</span> <span class="n">name</span>
+</span><span data-line="283">            <span class="n">path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</span><span data-line="284">            <span class="n">files</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="285">                <span class="p">{</span>
+</span><span data-line="286">                    <span class="s2">"file"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+</span><span data-line="287">                    <span class="s2">"title"</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"title"</span><span class="p">],</span>
+</span><span data-line="288">                    <span class="s2">"chapter"</span><span class="p">:</span> <span class="n">n</span> <span class="k">if</span> <span class="n">by</span> <span class="o">==</span> <span class="s2">"chapters"</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="289">                    <span class="s2">"id"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">),</span>
+</span><span data-line="290">                    <span class="s2">"part"</span><span class="p">:</span> <span class="n">k</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pieces</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="291">                    <span class="s2">"pages"</span><span class="p">:</span> <span class="p">[</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">],</span>
+</span><span data-line="292">                    <span class="s2">"bytes"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span>
+</span><span data-line="293">                    <span class="s2">"sha256"</span><span class="p">:</span> <span class="n">sha256_file</span><span class="p">(</span><span class="n">path</span><span class="p">),</span>
+</span><span data-line="294">                <span class="p">}</span>
+</span><span data-line="295">            <span class="p">)</span>
+</span><span data-line="296">    <span class="n">manifest</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="297">        <span class="s2">"made"</span><span class="p">:</span> <span class="n">now</span><span class="p">(),</span>
+</span><span data-line="298">        <span class="s2">"source"</span><span class="p">:</span> <span class="n">pdf</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="299">        <span class="s2">"source_sha256"</span><span class="p">:</span> <span class="n">sha256_file</span><span class="p">(</span><span class="n">pdf</span><span class="p">),</span>
+</span><span data-line="300">        <span class="s2">"pages"</span><span class="p">:</span> <span class="n">n_pages</span><span class="p">,</span>
+</span><span data-line="301">        <span class="s2">"by"</span><span class="p">:</span> <span class="n">by</span><span class="p">,</span>
+</span><span data-line="302">        <span class="s2">"cut_at"</span><span class="p">:</span> <span class="n">cut_at</span><span class="p">,</span>
+</span><span data-line="303">        <span class="s2">"max_bytes"</span><span class="p">:</span> <span class="n">max_bytes</span><span class="p">,</span>
+</span><span data-line="304">        <span class="s2">"uncovered_pages"</span><span class="p">:</span> <span class="n">_uncovered</span><span class="p">(</span><span class="n">files</span><span class="p">,</span> <span class="n">n_pages</span><span class="p">),</span>
+</span><span data-line="305">        <span class="s2">"files"</span><span class="p">:</span> <span class="n">files</span><span class="p">,</span>
+</span><span data-line="306">    <span class="p">}</span>
+</span><span data-line="307">    <span class="n">write_text</span><span class="p">(</span>
+</span><span data-line="308">        <span class="n">out</span> <span class="o">/</span> <span class="n">MANIFEST_FILE</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">manifest</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
+</span><span data-line="309">    <span class="p">)</span>
+</span><span data-line="310">    <span class="k">return</span> <span class="n">manifest</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
