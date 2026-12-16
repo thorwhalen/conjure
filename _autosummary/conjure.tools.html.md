@@ -68,7 +68,7 @@ The prompt for one task of the plan: what an agent (or `deepen`’s executor) is
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude')
+### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude', source_id='', source_title='')
 
 Build an expert agent from a book, an author’s articles, or a folder of papers.
 
@@ -92,6 +92,10 @@ working skill, and returns the plan of the judgement work the depth asks for.
   * **no_text** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Carry no source text in the bundle (paraphrase and short quotes only).
   * **reader** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – A callable `path -> [dn.Section]` replacing the default reader.
   * **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Adapters to emit, comma-separated (`agents`, `claude`).
+  * **source_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The id of the single source (default: from its title or file
+    name); with `source_title`, lets the agent’s title differ from the
+    first source’s, as when an expert is built source by source.
+  * **source_title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The source’s title, when it is not the agent’s.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -263,7 +267,8 @@ See [`conjure.split`](conjure.split.html.md#module-conjure.split).
   * **outline_from** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A PDF with the same pages whose bookmarks to use, for an
     OCR copy that lost them.
   * **chapters** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A chapter table (`chapters.jsonl`) whose rows give
-    `pages`: cut there instead of at bookmarks (for a PDF with none).
+    `pages` (the book’s page labels, as anchors cite them): cut there
+    instead of at bookmarks (for a PDF with none).
   * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The rows of `chapters` to use (their `source` id).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

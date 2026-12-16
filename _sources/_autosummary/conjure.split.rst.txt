@@ -11,6 +11,7 @@ conjure.split
       book_outline
       capped
       chapter_ranges
+      page_labels
       ranges_from_table
       split_pdf
    

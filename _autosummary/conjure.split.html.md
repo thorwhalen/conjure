@@ -25,12 +25,13 @@ chapters (`chapters.jsonl`) to files and nothing is lost unnoticed.
 
 ### Functions
 
-| [`book_outline`](#conjure.split.book_outline)(pdf)                                  | The book's bookmarks as `(level, title, page)`; empty when it has none.      |
-|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| [`capped`](#conjure.split.capped)(reader, first, last, \*, max_bytes[, keep]) | `[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.  |
-| [`chapter_ranges`](#conjure.split.chapter_ranges)(pdf, \*[, level, outline_from])     | `[{"title", "first", "last"}]` (1-based pages) for the bookmarks at `level`. |
-| [`ranges_from_table`](#conjure.split.ranges_from_table)(rows, \*[, source, n_pages])     | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.    |
-| [`split_pdf`](#conjure.split.split_pdf)(pdf, out_dir, \*[, by, level, ...])      | Write one PDF per chapter (`by="chapters"`) or per size part (`by="size"`).  |
+| [`book_outline`](#conjure.split.book_outline)(pdf)                                  | The book's bookmarks as `(level, title, page)`; empty when it has none.            |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`capped`](#conjure.split.capped)(reader, first, last, \*, max_bytes[, keep]) | `[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.        |
+| [`chapter_ranges`](#conjure.split.chapter_ranges)(pdf, \*[, level, outline_from])     | `[{"title", "first", "last"}]` (1-based pages) for the bookmarks at `level`.       |
+| [`page_labels`](#conjure.split.page_labels)(pdf)                                   | The page labels of a PDF, one string per physical page (physical numbers if none). |
+| [`ranges_from_table`](#conjure.split.ranges_from_table)(rows, \*[, source, labels])      | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.          |
+| [`split_pdf`](#conjure.split.split_pdf)(pdf, out_dir, \*[, by, level, ...])      | Write one PDF per chapter (`by="chapters"`) or per size part (`by="size"`).        |
 
 ### conjure.split.book_outline(pdf)
 
@@ -63,18 +64,30 @@ has no bookmark at `level`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### conjure.split.ranges_from_table(rows, `*`, source='', n_pages=0)
+### conjure.split.page_labels(pdf)
+
+The page labels of a PDF, one string per physical page (physical numbers if none).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.split.ranges_from_table(rows, `*`, source='', labels=None)
 
 Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.
 
 Keeps the rows of `source` (all rows if empty) whose `pages` read
-`"first-last"` (physical, 1-based) or a single page, in order; ranges
-beyond `n_pages` (when given) are clipped. Neighbouring ranges may share a
-page, where one chapter ends and the next begins on it.
+`"first-last"` or a single page, in order. Pages are the book’s page labels
+(`"vii-xi"`, `"143-162"`), as anchors cite them: give the PDF’s
+`labels` ([`page_labels()`](#conjure.split.page_labels)) to turn them into physical pages. Without
+`labels`, or for a number the labels lack, a number is a physical page.
+Neighbouring ranges may share a page, where one chapter ends and the next
+begins on it.
 
 ```pycon
 >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
 [{'title': 'One', 'first': 3, 'last': 9, 'id': None}]
+>>> [(r["first"], r["last"]) for r in ranges_from_table([{"title": "Preface", "pages": "ii-iii"}, {"title": "One", "pages": "1-2"}], labels=["Cover", "i", "ii", "iii", "1", "2"])]
+[(3, 4), (5, 6)]
 ```
 
 * **Return type:**

@@ -1,4 +1,4 @@
-> built 2026-12-16 15:14 UTC from 9b7da4d (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-16 15:20 UTC from a16f314 (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -1558,12 +1558,13 @@ chapters (`chapters.jsonl`) to files and nothing is lost unnoticed.
 
 ### Functions
 
-| [`book_outline`](_autosummary/conjure.split.html.md#conjure.split.book_outline)(pdf)                                  | The book's bookmarks as `(level, title, page)`; empty when it has none.      |
-|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| [`capped`](_autosummary/conjure.split.html.md#conjure.split.capped)(reader, first, last, \*, max_bytes[, keep]) | `[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.  |
-| [`chapter_ranges`](_autosummary/conjure.split.html.md#conjure.split.chapter_ranges)(pdf, \*[, level, outline_from])     | `[{"title", "first", "last"}]` (1-based pages) for the bookmarks at `level`. |
-| [`ranges_from_table`](_autosummary/conjure.split.html.md#conjure.split.ranges_from_table)(rows, \*[, source, n_pages])     | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.    |
-| [`split_pdf`](_autosummary/conjure.split.html.md#conjure.split.split_pdf)(pdf, out_dir, \*[, by, level, ...])      | Write one PDF per chapter (`by="chapters"`) or per size part (`by="size"`).  |
+| [`book_outline`](_autosummary/conjure.split.html.md#conjure.split.book_outline)(pdf)                                  | The book's bookmarks as `(level, title, page)`; empty when it has none.            |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| [`capped`](_autosummary/conjure.split.html.md#conjure.split.capped)(reader, first, last, \*, max_bytes[, keep]) | `[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.        |
+| [`chapter_ranges`](_autosummary/conjure.split.html.md#conjure.split.chapter_ranges)(pdf, \*[, level, outline_from])     | `[{"title", "first", "last"}]` (1-based pages) for the bookmarks at `level`.       |
+| [`page_labels`](_autosummary/conjure.split.html.md#conjure.split.page_labels)(pdf)                                   | The page labels of a PDF, one string per physical page (physical numbers if none). |
+| [`ranges_from_table`](_autosummary/conjure.split.html.md#conjure.split.ranges_from_table)(rows, \*[, source, labels])      | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.          |
+| [`split_pdf`](_autosummary/conjure.split.html.md#conjure.split.split_pdf)(pdf, out_dir, \*[, by, level, ...])      | Write one PDF per chapter (`by="chapters"`) or per size part (`by="size"`).        |
 
 ### conjure.split.book_outline(pdf)
 
@@ -1596,18 +1597,30 @@ has no bookmark at `level`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### conjure.split.ranges_from_table(rows, `*`, source='', n_pages=0)
+### conjure.split.page_labels(pdf)
+
+The page labels of a PDF, one string per physical page (physical numbers if none).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.split.ranges_from_table(rows, `*`, source='', labels=None)
 
 Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.
 
 Keeps the rows of `source` (all rows if empty) whose `pages` read
-`"first-last"` (physical, 1-based) or a single page, in order; ranges
-beyond `n_pages` (when given) are clipped. Neighbouring ranges may share a
-page, where one chapter ends and the next begins on it.
+`"first-last"` or a single page, in order. Pages are the book’s page labels
+(`"vii-xi"`, `"143-162"`), as anchors cite them: give the PDF’s
+`labels` ([`page_labels()`](_autosummary/conjure.split.html.md#conjure.split.page_labels)) to turn them into physical pages. Without
+`labels`, or for a number the labels lack, a number is a physical page.
+Neighbouring ranges may share a page, where one chapter ends and the next
+begins on it.
 
 ```pycon
 >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
 [{'title': 'One', 'first': 3, 'last': 9, 'id': None}]
+>>> [(r["first"], r["last"]) for r in ranges_from_table([{"title": "Preface", "pages": "ii-iii"}, {"title": "One", "pages": "1-2"}], labels=["Cover", "i", "ii", "iii", "1", "2"])]
+[(3, 4), (5, 6)]
 ```
 
 * **Return type:**
@@ -1707,7 +1720,7 @@ The prompt for one task of the plan: what an agent (or `deepen`’s executor) is
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude')
+### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude', source_id='', source_title='')
 
 Build an expert agent from a book, an author’s articles, or a folder of papers.
 
@@ -1731,6 +1744,10 @@ working skill, and returns the plan of the judgement work the depth asks for.
   * **no_text** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Carry no source text in the bundle (paraphrase and short quotes only).
   * **reader** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – A callable `path -> [dn.Section]` replacing the default reader.
   * **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Adapters to emit, comma-separated (`agents`, `claude`).
+  * **source_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The id of the single source (default: from its title or file
+    name); with `source_title`, lets the agent’s title differ from the
+    first source’s, as when an expert is built source by source.
+  * **source_title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The source’s title, when it is not the agent’s.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -1902,7 +1919,8 @@ See [`conjure.split`](_autosummary/conjure.split.html.md#module-conjure.split).
   * **outline_from** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A PDF with the same pages whose bookmarks to use, for an
     OCR copy that lost them.
   * **chapters** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A chapter table (`chapters.jsonl`) whose rows give
-    `pages`: cut there instead of at bookmarks (for a PDF with none).
+    `pages` (the book’s page labels, as anchors cite them): cut there
+    instead of at bookmarks (for a PDF with none).
   * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The rows of `chapters` to use (their `source` id).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -1976,7 +1994,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 15:14 UTC** from commit 9b7da4d on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-16 15:20 UTC** from commit a16f314 on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -1985,7 +2003,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 9b7da4db570a7adb3e0f4ae2e4fed6d85099b746 |
+| Commit              | a16f3145dc9237c701ebf38e8da9cbfe957a5ab7 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -1996,9 +2014,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 49829696054                                                                   |
+| Run          | 49831021077                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 9b7da4db570a7adb3e0f4ae2e4fed6d85099b746 (in the history of the built commit) |
+| Event commit | a16f3145dc9237c701ebf38e8da9cbfe957a5ab7 (in the history of the built commit) |
 
 ## Tools
 
@@ -2029,7 +2047,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout 9b7da4db570a7adb3e0f4ae2e4fed6d85099b746
+git checkout a16f3145dc9237c701ebf38e8da9cbfe957a5ab7
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

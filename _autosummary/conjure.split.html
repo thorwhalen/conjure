@@ -102,6 +102,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#conjure.split.book_outline"><code class="docutils literal notranslate"><span class="pre">book_outline()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.split.capped"><code class="docutils literal notranslate"><span class="pre">capped()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.split.chapter_ranges"><code class="docutils literal notranslate"><span class="pre">chapter_ranges()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.split.page_labels"><code class="docutils literal notranslate"><span class="pre">page_labels()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.split.ranges_from_table"><code class="docutils literal notranslate"><span class="pre">ranges_from_table()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.split.split_pdf"><code class="docutils literal notranslate"><span class="pre">split_pdf()</span></code></a></li>
 </ul>
@@ -177,10 +178,13 @@ chapters (<code class="docutils literal notranslate"><span class="pre">chapters.
 <tr class="row-odd"><td><p><a class="reference internal" href="#conjure.split.chapter_ranges" title="conjure.split.chapter_ranges"><code class="xref py py-obj docutils literal notranslate"><span class="pre">chapter_ranges</span></code></a>(pdf, *[, level, outline_from])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">[{&quot;title&quot;,</span> <span class="pre">&quot;first&quot;,</span> <span class="pre">&quot;last&quot;}]</span></code> (1-based pages) for the bookmarks at <code class="docutils literal notranslate"><span class="pre">level</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.split.ranges_from_table" title="conjure.split.ranges_from_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ranges_from_table</span></code></a>(rows, *[, source, n_pages])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.split.page_labels" title="conjure.split.page_labels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">page_labels</span></code></a>(pdf)</p></td>
+<td><p>The page labels of a PDF, one string per physical page (physical numbers if none).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.split.ranges_from_table" title="conjure.split.ranges_from_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ranges_from_table</span></code></a>(rows, *[, source, labels])</p></td>
 <td><p>Page ranges from chapter-table rows (<code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code>) that give <code class="docutils literal notranslate"><span class="pre">pages</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.split.split_pdf" title="conjure.split.split_pdf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_pdf</span></code></a>(pdf, out_dir, *[, by, level, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.split.split_pdf" title="conjure.split.split_pdf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_pdf</span></code></a>(pdf, out_dir, *[, by, level, ...])</p></td>
 <td><p>Write one PDF per chapter (<code class="docutils literal notranslate"><span class="pre">by=&quot;chapters&quot;</span></code>) or per size part (<code class="docutils literal notranslate"><span class="pre">by=&quot;size&quot;</span></code>).</p></td>
 </tr>
 </tbody>
@@ -227,15 +231,31 @@ has no bookmark at <code class="docutils literal notranslate"><span class="pre">
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="conjure.split.page_labels">
+<span class="sig-prename descclassname"><span class="pre">conjure.split.</span></span><span class="sig-name descname"><span class="pre">page_labels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pdf</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/split.html#page_labels"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.split.page_labels" title="Link to this definition">#</a></dt>
+<dd><p>The page labels of a PDF, one string per physical page (physical numbers if none).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="conjure.split.ranges_from_table">
-<span class="sig-prename descclassname"><span class="pre">conjure.split.</span></span><span class="sig-name descname"><span class="pre">ranges_from_table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_pages</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/split.html#ranges_from_table"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.split.ranges_from_table" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">conjure.split.</span></span><span class="sig-name descname"><span class="pre">ranges_from_table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/split.html#ranges_from_table"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.split.ranges_from_table" title="Link to this definition">#</a></dt>
 <dd><p>Page ranges from chapter-table rows (<code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code>) that give <code class="docutils literal notranslate"><span class="pre">pages</span></code>.</p>
 <p>Keeps the rows of <code class="docutils literal notranslate"><span class="pre">source</span></code> (all rows if empty) whose <code class="docutils literal notranslate"><span class="pre">pages</span></code> read
-<code class="docutils literal notranslate"><span class="pre">&quot;first-last&quot;</span></code> (physical, 1-based) or a single page, in order; ranges
-beyond <code class="docutils literal notranslate"><span class="pre">n_pages</span></code> (when given) are clipped. Neighbouring ranges may share a
-page, where one chapter ends and the next begins on it.</p>
+<code class="docutils literal notranslate"><span class="pre">&quot;first-last&quot;</span></code> or a single page, in order. Pages are the book’s page labels
+(<code class="docutils literal notranslate"><span class="pre">&quot;vii-xi&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;143-162&quot;</span></code>), as anchors cite them: give the PDF’s
+<code class="docutils literal notranslate"><span class="pre">labels</span></code> (<a class="reference internal" href="#conjure.split.page_labels" title="conjure.split.page_labels"><code class="xref py py-func docutils literal notranslate"><span class="pre">page_labels()</span></code></a>) to turn them into physical pages. Without
+<code class="docutils literal notranslate"><span class="pre">labels</span></code>, or for a number the labels lack, a number is a physical page.
+Neighbouring ranges may share a page, where one chapter ends and the next
+begins on it.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ranges_from_table</span><span class="p">([{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"One"</span><span class="p">,</span> <span class="s2">"pages"</span><span class="p">:</span> <span class="s2">"3-9"</span><span class="p">},</span> <span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"c"</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"x"</span><span class="p">,</span> <span class="s2">"pages"</span><span class="p">:</span> <span class="s2">"1-2"</span><span class="p">}],</span> <span class="n">source</span><span class="o">=</span><span class="s2">"b"</span><span class="p">)</span>
 </span><span data-line="2"><span class="go">[{'title': 'One', 'first': 3, 'last': 9, 'id': None}]</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="p">[(</span><span class="n">r</span><span class="p">[</span><span class="s2">"first"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"last"</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ranges_from_table</span><span class="p">([{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Preface"</span><span class="p">,</span> <span class="s2">"pages"</span><span class="p">:</span> <span class="s2">"ii-iii"</span><span class="p">},</span> <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"One"</span><span class="p">,</span> <span class="s2">"pages"</span><span class="p">:</span> <span class="s2">"1-2"</span><span class="p">}],</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s2">"Cover"</span><span class="p">,</span> <span class="s2">"i"</span><span class="p">,</span> <span class="s2">"ii"</span><span class="p">,</span> <span class="s2">"iii"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">])]</span>
+</span><span data-line="4"><span class="go">[(3, 4), (5, 6)]</span>
 </span></pre></div>
 </div>
 <dl class="field-list simple">
