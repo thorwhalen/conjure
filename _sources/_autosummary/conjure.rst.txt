@@ -24,4 +24,5 @@
    partitioning
    rights
    runtime
+   split
    tools

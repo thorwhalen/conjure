@@ -80,6 +80,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.partitioning.html">conjure.partitioning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.rights.html">conjure.rights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.runtime.html">conjure.runtime</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.split.html">conjure.split</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.tools.html">conjure.tools</a></li>
 </ul>
 </li>
@@ -102,6 +103,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#use-a-built-agent">Use a built agent</a></li>
 <li><a class="reference internal" href="#several-sources">Several sources</a></li>
 <li><a class="reference internal" href="#several-books-experts-by-subject-not-by-book">Several books: experts by subject, not by book</a></li>
+<li><a class="reference internal" href="#one-file-per-chapter">One file per chapter</a></li>
 <li><a class="reference internal" href="#rights">Rights</a></li>
 <li><a class="reference internal" href="#design">Design</a></li>
 </ul>
@@ -179,6 +181,17 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <p>A chapter has one home expert and may be shared with up to two more. <code class="docutils literal notranslate"><span class="pre">plan.json</span></code> is computed and rewritten on every run; your decisions (names, moves, <code class="docutils literal notranslate"><span class="pre">&quot;status&quot;:</span> <span class="pre">&quot;accepted&quot;</span></code>) live in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>, which the code never overwrites. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in <a class="reference external" href="https://github.com/thorwhalen/conjure/blob/HEAD/docs/research/r7-partition-synthesis.md"><span class="xref myst">docs/research/r7-partition-synthesis.md</span></a>.</p>
 </section>
+<section id="one-file-per-chapter">
+<h2>One file per chapter<a class="headerlink" href="#one-file-per-chapter" title="Link to this heading">#</a></h2>
+<p>To store a book’s sources as one PDF per chapter, each under a size cap (GitHub refuses files over 100 MB):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>split-chapters<span class="w"> </span>book.pdf<span class="w"> </span>--out<span class="w"> </span>book-chapters<span class="w">                    </span><span class="c1"># at the bookmarks</span>
+</span><span data-line="2">conjure<span class="w"> </span>split-chapters<span class="w"> </span>scan-ocr.pdf<span class="w"> </span>--outline-from<span class="w"> </span>book.pdf<span class="w">            </span><span class="c1"># an OCR copy that lost them</span>
+</span><span data-line="3">conjure<span class="w"> </span>split-chapters<span class="w"> </span>scan.pdf<span class="w"> </span>--chapters<span class="w"> </span>chapters.jsonl<span class="w"> </span>--source<span class="w"> </span>b1<span class="w">  </span><span class="c1"># no bookmarks: pages from a chapter table</span>
+</span><span data-line="4">conjure<span class="w"> </span>split-chapters<span class="w"> </span>book.pdf<span class="w"> </span>--by<span class="w"> </span>size<span class="w"> </span>--max-mb<span class="w"> </span><span class="m">95</span><span class="w">                  </span><span class="c1"># whole book in parts under the cap</span>
+</span></pre></div>
+</div>
+<p>A chapter over the cap becomes <code class="docutils literal notranslate"><span class="pre">-part1</span></code>, <code class="docutils literal notranslate"><span class="pre">-part2</span></code> files; <code class="docutils literal notranslate"><span class="pre">parts.json</span></code> maps chapters and pages to files and lists any pages no file holds.</p>
+</section>
 <section id="rights">
 <h2>Rights<a class="headerlink" href="#rights" title="Link to this heading">#</a></h2>
 <p>A bundle carries the source’s text unless you build it with <code class="docutils literal notranslate"><span class="pre">--no-text</span></code>. Before you share one, run <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">check-release</span> <span class="pre">book-expert</span></code>: it refuses a bundle that carries text whose rights are not declared open, and says how to proceed (<code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">rights</span> <span class="pre">book-expert</span> <span class="pre">&lt;source&gt;</span> <span class="pre">public-domain</span></code>, a rebuild with <code class="docutils literal notranslate"><span class="pre">--no-text</span></code>, or <code class="docutils literal notranslate"><span class="pre">--allow-text</span></code> to take responsibility). It also holds a bundle built with <code class="docutils literal notranslate"><span class="pre">--voice</span> <span class="pre">first</span></code> until you record the author’s consent (<code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">consent</span> <span class="pre">book-expert</span> <span class="pre">given</span></code>). Whether you may share a bundle built from someone else’s book is your call; conjure does not strip text silently.</p>
@@ -198,7 +211,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-16 14:58 UTC from <a href="https://github.com/thorwhalen/conjure/commit/d8af24e8af945b72afe2a091010b154e731c436c">d8af24e</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-16 15:05 UTC from <a href="https://github.com/thorwhalen/conjure/commit/4a4d1df38c25bf8bc945d659ce70163caa4e9e09">4a4d1df</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>

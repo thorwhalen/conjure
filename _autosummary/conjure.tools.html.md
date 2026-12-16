@@ -46,6 +46,7 @@ depth asks for, then `merge`, `lint` and `emit` fold it in.
 | [`resolve`](#conjure.tools.resolve)(obj)                                       | A callable from itself or from a `"module:attribute"` string (how the CLI names a seam).                                                                 |
 | [`rights`](#conjure.tools.rights)(bundle, source, value)                      | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                                                                                       |
 | [`serve`](#conjure.tools.serve)(bundle)                                      | Serve a built agent's corpus as an MCP server over stdio (needs `conjure[mcp]`).                                                                         |
+| [`split_chapters`](#conjure.tools.split_chapters)(pdf, \*[, out, by, level, ...])     | Split a book's PDF into one PDF per chapter, each under a size cap.                                                                                      |
 | [`status`](#conjure.tools.status)(bundle)                                     | What the bundle holds: sources, parts, depth target, coverage, and the work left.                                                                        |
 | [`task_prompt`](#conjure.tools.task_prompt)(b, task)                               | The brief for `task`: who, where, what to read, what to write, and the rules.                                                                            |
 
@@ -241,6 +242,29 @@ Declare a source’s rights (`public-domain`, `cc-by`, `own-work`, … or a desc
 
 Serve a built agent’s corpus as an MCP server over stdio (needs `conjure[mcp]`).
 
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.split_chapters(pdf, `*`, out='', by='chapters', level=0, max_mb=95.0, outline_from='', chapters='', source='')
+
+Split a book’s PDF into one PDF per chapter, each under a size cap.
+
+Writes `<NN>-<slug>.pdf` per chapter (a chapter over the cap becomes
+`-partK` files) and `parts.json`, the map from chapters and pages to
+files. `by="size"` only cuts the whole book into parts under the cap.
+See [`conjure.split`](conjure.split.html.md#module-conjure.split).
+
+* **Parameters:**
+  * **out** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Output folder (default: `<pdf stem>-chapters` beside the PDF).
+  * **by** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `chapters` (at the bookmarks) or `size`.
+  * **level** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Outline depth of a chapter (0: the shallowest level with two
+    or more bookmarks, skipping one that wraps the whole book).
+  * **max_mb** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – Largest file, in MB (default 95, under GitHub’s 100 MB limit).
+  * **outline_from** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A PDF with the same pages whose bookmarks to use, for an
+    OCR copy that lost them.
+  * **chapters** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A chapter table (`chapters.jsonl`) whose rows give
+    `pages`: cut there instead of at bookmarks (for a PDF with none).
+  * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The rows of `chapters` to use (their `source` id).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 

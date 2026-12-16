@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="jade" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>conjure.tools - conjure</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="For AI agents" href="../ai-agents.html" /><link rel="prev" title="conjure.runtime" href="conjure.runtime.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>conjure.tools - conjure</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="For AI agents" href="../ai-agents.html" /><link rel="prev" title="conjure.split" href="conjure.split.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
@@ -80,6 +80,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="conjure.partitioning.html">conjure.partitioning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="conjure.rights.html">conjure.rights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="conjure.runtime.html">conjure.runtime</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.split.html">conjure.split</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">conjure.tools</a></li>
 </ul>
 </li>
@@ -118,6 +119,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#conjure.tools.resolve"><code class="docutils literal notranslate"><span class="pre">resolve()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.rights"><code class="docutils literal notranslate"><span class="pre">rights()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.serve"><code class="docutils literal notranslate"><span class="pre">serve()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.tools.split_chapters"><code class="docutils literal notranslate"><span class="pre">split_chapters()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.status"><code class="docutils literal notranslate"><span class="pre">status()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.tools.task_prompt"><code class="docutils literal notranslate"><span class="pre">task_prompt()</span></code></a></li>
 </ul>
@@ -245,10 +247,13 @@ depth asks for, then <code class="docutils literal notranslate"><span class="pre
 <tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.serve" title="conjure.tools.serve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serve</span></code></a>(bundle)</p></td>
 <td><p>Serve a built agent's corpus as an MCP server over stdio (needs <code class="docutils literal notranslate"><span class="pre">conjure[mcp]</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.status" title="conjure.tools.status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">status</span></code></a>(bundle)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.split_chapters" title="conjure.tools.split_chapters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_chapters</span></code></a>(pdf, *[, out, by, level, ...])</p></td>
+<td><p>Split a book's PDF into one PDF per chapter, each under a size cap.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.status" title="conjure.tools.status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">status</span></code></a>(bundle)</p></td>
 <td><p>What the bundle holds: sources, parts, depth target, coverage, and the work left.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.tools.task_prompt" title="conjure.tools.task_prompt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">task_prompt</span></code></a>(b, task)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.tools.task_prompt" title="conjure.tools.task_prompt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">task_prompt</span></code></a>(b, task)</p></td>
 <td><p>The brief for <code class="docutils literal notranslate"><span class="pre">task</span></code>: who, where, what to read, what to write, and the rules.</p></td>
 </tr>
 </tbody>
@@ -532,6 +537,35 @@ baselines. Decisions in <code class="docutils literal notranslate"><span class="
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="conjure.tools.split_chapters">
+<span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">split_chapters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pdf</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'chapters'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_mb</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">95.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outline_from</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chapters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#split_chapters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.split_chapters" title="Link to this definition">#</a></dt>
+<dd><p>Split a book’s PDF into one PDF per chapter, each under a size cap.</p>
+<p>Writes <code class="docutils literal notranslate"><span class="pre">&lt;NN&gt;-&lt;slug&gt;.pdf</span></code> per chapter (a chapter over the cap becomes
+<code class="docutils literal notranslate"><span class="pre">-partK</span></code> files) and <code class="docutils literal notranslate"><span class="pre">parts.json</span></code>, the map from chapters and pages to
+files. <code class="docutils literal notranslate"><span class="pre">by=&quot;size&quot;</span></code> only cuts the whole book into parts under the cap.
+See <a class="reference internal" href="conjure.split.html#module-conjure.split" title="conjure.split"><code class="xref py py-mod docutils literal notranslate"><span class="pre">conjure.split</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Output folder (default: <code class="docutils literal notranslate"><span class="pre">&lt;pdf</span> <span class="pre">stem&gt;-chapters</span></code> beside the PDF).</p></li>
+<li><p><strong>by</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">chapters</span></code> (at the bookmarks) or <code class="docutils literal notranslate"><span class="pre">size</span></code>.</p></li>
+<li><p><strong>level</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Outline depth of a chapter (0: the shallowest level with two
+or more bookmarks, skipping one that wraps the whole book).</p></li>
+<li><p><strong>max_mb</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Largest file, in MB (default 95, under GitHub’s 100 MB limit).</p></li>
+<li><p><strong>outline_from</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – A PDF with the same pages whose bookmarks to use, for an
+OCR copy that lost them.</p></li>
+<li><p><strong>chapters</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – A chapter table (<code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code>) whose rows give
+<code class="docutils literal notranslate"><span class="pre">pages</span></code>: cut there instead of at bookmarks (for a PDF with none).</p></li>
+<li><p><strong>source</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The rows of <code class="docutils literal notranslate"><span class="pre">chapters</span></code> to use (their <code class="docutils literal notranslate"><span class="pre">source</span></code> id).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="conjure.tools.status">
 <span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">status</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bundle</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#status"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.status" title="Link to this definition">#</a></dt>
 <dd><p>What the bundle holds: sources, parts, depth target, coverage, and the work left.</p>
@@ -561,10 +595,10 @@ baselines. Decisions in <code class="docutils literal notranslate"><span class="
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="conjure.runtime.html">
+    <a href="conjure.split.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">conjure.runtime</div></div>
+        <span>Previous</span><div class="title">conjure.split</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="../ai-agents.html">

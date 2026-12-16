@@ -33,6 +33,7 @@ conjure.tools
       resolve
       rights
       serve
+      split_chapters
       status
       task_prompt
    

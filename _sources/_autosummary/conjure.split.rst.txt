@@ -1,0 +1,15 @@
+conjure.split
+=============
+
+.. automodule:: conjure.split
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      capped
+      chapter_ranges
+      ranges_from_table
+      split_pdf
+   

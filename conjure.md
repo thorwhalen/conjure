@@ -1,4 +1,4 @@
-> built 2026-12-16 14:58 UTC from d8af24e (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-16 15:05 UTC from 4a4d1df (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -57,6 +57,19 @@ conjure check-partition ./shelf            # after you edit experts.json and acc
 ```
 
 A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`, which the code never overwrites. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md]().
+
+## One file per chapter
+
+To store a book’s sources as one PDF per chapter, each under a size cap (GitHub refuses files over 100 MB):
+
+```bash
+conjure split-chapters book.pdf --out book-chapters                    # at the bookmarks
+conjure split-chapters scan-ocr.pdf --outline-from book.pdf            # an OCR copy that lost them
+conjure split-chapters scan.pdf --chapters chapters.jsonl --source b1  # no bookmarks: pages from a chapter table
+conjure split-chapters book.pdf --by size --max-mb 95                  # whole book in parts under the cap
+```
+
+A chapter over the cap becomes `-part1`, `-part2` files; `parts.json` maps chapters and pages to files and lists any pages no file holds.
 
 ## Rights
 
@@ -122,6 +135,7 @@ Imports are light: the line formats in [`conjure.anchors`](_autosummary/conjure.
 | [`partitioning`](_autosummary/conjure.partitioning.html.md#module-conjure.partitioning)     | Propose a set of experts from the chapter notes of several books: the partition step.     |
 | [`rights`](_autosummary/conjure.rights.html.md#conjure.rights)(bundle, source, value) | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                        |
 | [`runtime`](_autosummary/conjure.runtime.html.md#module-conjure.runtime)               | The built agent's corpus tools: search, open, outline, positions, quote check.            |
+| [`split`](_autosummary/conjure.split.html.md#module-conjure.split)                   | Split a book's PDF into one PDF per chapter, each under a size cap.                       |
 | [`tools`](_autosummary/conjure.tools.html.md#module-conjure.tools)                   | The verbs of `conjure`: the single list every surface is built from.                      |
 
 
@@ -1515,6 +1529,104 @@ Use it before presenting any words as the author’s own.
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
+# _autosummary/conjure.split.html.md
+
+# conjure.split
+
+Split a book’s PDF into one PDF per chapter, each under a size cap.
+
+An expert’s repository stores its sources as one file per chapter, and no file
+over the host’s limit (GitHub refuses files over 100 MB), so a whole book never
+has to go through large-file storage. [`split_pdf()`](_autosummary/conjure.split.html.md#conjure.split.split_pdf) cuts a PDF at its
+chapter bookmarks (read by `dn`), writes `<NN>-<slug>.pdf` per chapter, and
+splits any chapter still over `max_bytes` into `-partK` files by page range.
+`by="size"` splits a whole book into parts under the cap instead.
+
+Where the chapters come from, in order of preference:
+
+- the PDF’s own bookmarks, at `level` (default: the shallowest level with at
+  least two bookmarks, so a single bookmark wrapping the whole book is skipped);
+- `outline_from`: another PDF with the same pages whose bookmarks to use (an
+  OCR copy often loses them);
+- `ranges`: page ranges given by the caller, such as the `pages` of the rows
+  of a chapter table ([`ranges_from_table()`](_autosummary/conjure.split.html.md#conjure.split.ranges_from_table)), for a PDF with no bookmarks.
+
+Every run writes `parts.json` beside the files: for each file its title, page
+range, size and SHA-256, the source’s page count and hash, and the pages no file
+holds (`uncovered_pages`: gaps between given ranges), so a later step can map
+chapters (`chapters.jsonl`) to files and nothing is lost unnoticed.
+
+### Functions
+
+| [`capped`](_autosummary/conjure.split.html.md#conjure.split.capped)(reader, first, last, \*, max_bytes)     | `[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.   |
+|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| [`chapter_ranges`](_autosummary/conjure.split.html.md#conjure.split.chapter_ranges)(pdf, \*[, level, outline_from]) | `[{"title", "first", "last"}]` (1-based pages) for the bookmarks at `level`.  |
+| [`ranges_from_table`](_autosummary/conjure.split.html.md#conjure.split.ranges_from_table)(rows, \*[, source, n_pages]) | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.     |
+| [`split_pdf`](_autosummary/conjure.split.html.md#conjure.split.split_pdf)(pdf, out_dir, \*[, by, level, ...])  | Write one PDF per chapter (`by="chapters"`) or per size part (`by="size"`).   |
+
+### conjure.split.capped(reader, first, last, `*`, max_bytes)
+
+`[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.
+
+Writes the range whole when it fits, else halves it, recursively. A single
+page over the cap raises a `ConjureError`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.split.chapter_ranges(pdf, `*`, level=0, outline_from=None)
+
+`[{"title", "first", "last"}]` (1-based pages) for the bookmarks at `level`.
+
+`level` 0 means the shallowest level holding at least two bookmarks.
+
+Pages before the first bookmark become a front-matter range. Bookmarks that
+start on the same page share it (their titles are joined); a bookmark that
+goes backwards is dropped. Raises a `ConjureError` when the outline
+has no bookmark at `level`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.split.ranges_from_table(rows, `*`, source='', n_pages=0)
+
+Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.
+
+Keeps the rows of `source` (all rows if empty) whose `pages` read
+`"first-last"` (physical, 1-based) or a single page, in order; ranges
+beyond `n_pages` (when given) are clipped. Neighbouring ranges may share a
+page, where one chapter ends and the next begins on it.
+
+```pycon
+>>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
+[{'title': 'One', 'first': 3, 'last': 9}]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.split.split_pdf(pdf, out_dir, `*`, by='chapters', level=0, max_bytes=95000000, outline_from=None, ranges=None, stem=None)
+
+Write one PDF per chapter (`by="chapters"`) or per size part (`by="size"`).
+
+* **Parameters:**
+  * **pdf** – The book’s PDF.
+  * **out_dir** – Folder for the files and `parts.json` (created).
+  * **by** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"chapters"` cuts at the bookmarks of `level`; `"size"` only
+    keeps each file under the cap.
+  * **level** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Outline depth of a chapter (0: the shallowest with two or more).
+  * **max_bytes** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The largest file written (default 95 MB, under GitHub’s 100 MB).
+  * **outline_from** – A PDF with the same pages whose bookmarks to use (for an
+    OCR copy that lost them).
+  * **ranges** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]) – `[{"title", "first", "last"}]` to cut at instead of
+    bookmarks (see [`ranges_from_table()`](_autosummary/conjure.split.html.md#conjure.split.ranges_from_table)).
+  * **stem** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – File-name stem for `by="size"` (default: the PDF’s stem).
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+Returns the manifest written to `parts.json`.
+
+
 # _autosummary/conjure.tools.html.md
 
 # conjure.tools
@@ -1565,6 +1677,7 @@ depth asks for, then `merge`, `lint` and `emit` fold it in.
 | [`resolve`](_autosummary/conjure.tools.html.md#conjure.tools.resolve)(obj)                                       | A callable from itself or from a `"module:attribute"` string (how the CLI names a seam).                                                                 |
 | [`rights`](_autosummary/conjure.tools.html.md#conjure.tools.rights)(bundle, source, value)                      | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                                                                                       |
 | [`serve`](_autosummary/conjure.tools.html.md#conjure.tools.serve)(bundle)                                      | Serve a built agent's corpus as an MCP server over stdio (needs `conjure[mcp]`).                                                                         |
+| [`split_chapters`](_autosummary/conjure.tools.html.md#conjure.tools.split_chapters)(pdf, \*[, out, by, level, ...])     | Split a book's PDF into one PDF per chapter, each under a size cap.                                                                                      |
 | [`status`](_autosummary/conjure.tools.html.md#conjure.tools.status)(bundle)                                     | What the bundle holds: sources, parts, depth target, coverage, and the work left.                                                                        |
 | [`task_prompt`](_autosummary/conjure.tools.html.md#conjure.tools.task_prompt)(b, task)                               | The brief for `task`: who, where, what to read, what to write, and the rules.                                                                            |
 
@@ -1763,6 +1876,29 @@ Serve a built agent’s corpus as an MCP server over stdio (needs `conjure[mcp]`
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### conjure.tools.split_chapters(pdf, `*`, out='', by='chapters', level=0, max_mb=95.0, outline_from='', chapters='', source='')
+
+Split a book’s PDF into one PDF per chapter, each under a size cap.
+
+Writes `<NN>-<slug>.pdf` per chapter (a chapter over the cap becomes
+`-partK` files) and `parts.json`, the map from chapters and pages to
+files. `by="size"` only cuts the whole book into parts under the cap.
+See [`conjure.split`](_autosummary/conjure.split.html.md#module-conjure.split).
+
+* **Parameters:**
+  * **out** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Output folder (default: `<pdf stem>-chapters` beside the PDF).
+  * **by** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `chapters` (at the bookmarks) or `size`.
+  * **level** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Outline depth of a chapter (0: the shallowest level with two
+    or more bookmarks, skipping one that wraps the whole book).
+  * **max_mb** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – Largest file, in MB (default 95, under GitHub’s 100 MB limit).
+  * **outline_from** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A PDF with the same pages whose bookmarks to use, for an
+    OCR copy that lost them.
+  * **chapters** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A chapter table (`chapters.jsonl`) whose rows give
+    `pages`: cut there instead of at bookmarks (for a PDF with none).
+  * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The rows of `chapters` to use (their `source` id).
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### conjure.tools.status(bundle)
 
 What the bundle holds: sources, parts, depth target, coverage, and the work left.
@@ -1832,7 +1968,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 14:58 UTC** from commit d8af24e on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-16 15:05 UTC** from commit 4a4d1df on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -1841,7 +1977,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d8af24e8af945b72afe2a091010b154e731c436c |
+| Commit              | 4a4d1df38c25bf8bc945d659ce70163caa4e9e09 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -1852,9 +1988,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 49826013778                                                                   |
+| Run          | 49827587473                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d8af24e8af945b72afe2a091010b154e731c436c (in the history of the built commit) |
+| Event commit | 4a4d1df38c25bf8bc945d659ce70163caa4e9e09 (in the history of the built commit) |
 
 ## Tools
 
@@ -1885,7 +2021,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout d8af24e8af945b72afe2a091010b154e731c436c
+git checkout 4a4d1df38c25bf8bc945d659ce70163caa4e9e09
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

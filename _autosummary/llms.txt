@@ -19,6 +19,7 @@
 - [conjure.partitioning](conjure.partitioning.html.md): Propose a set of experts from the chapter notes of several books: the partition step.
 - [conjure.rights](conjure.rights.html.md): Declare a source’s rights (public-domain, cc-by, own-work, … or a description).
 - [conjure.runtime](conjure.runtime.html.md): The built agent’s corpus tools: search, open, outline, positions, quote check.
+- [conjure.split](conjure.split.html.md): Split a book’s PDF into one PDF per chapter, each under a size cap.
 - [conjure.tools](conjure.tools.html.md): The verbs of conjure: the single list every surface is built from.
 
 ## Optional
