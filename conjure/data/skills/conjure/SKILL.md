@@ -47,6 +47,8 @@ conjure check-partition <shelf>    # after the user edits experts.json and accep
 
 Show the user the plan (experts, their chapters, the baselines, the review proposals). Accepting an expert is the user's decision; never set `"status": "accepted"` in `experts.json` yourself.
 
+To store sources as one PDF per chapter under a size cap: `conjure split-chapters <pdf> --out <dir>` (add `--outline-from <original.pdf>` for an OCR copy, or `--chapters <chapters.jsonl> --source <id>` for a PDF without bookmarks). Check `uncovered_pages` in the result.
+
 ## Use a built agent
 
 ```bash

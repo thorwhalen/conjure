@@ -38,6 +38,7 @@ from conjure.tools import (  # noqa: F401
     positions,
     rights,
     search,
+    split_chapters,
     status,
     verify_quote,
 )

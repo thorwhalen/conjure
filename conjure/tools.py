@@ -28,8 +28,9 @@ from conjure import executors
 from conjure import rights as _rights
 from conjure import emit as _emit
 from conjure import partitioning as _partition
+from conjure import split as _split
 from conjure import runtime
-from conjure.base import Bundle, ConjureError, slugify
+from conjure.base import Bundle, ConjureError, read_jsonl, slugify
 from conjure.base import log_event
 from conjure.corpus import add_source, new_manifest
 from conjure.ingest import expand_sources
@@ -497,8 +498,16 @@ def install_skills(*, target: str = "~/.claude") -> dict:
 # partition (r7c) will be one more step here, since it spans a shelf.
 
 PARTITION_STEPS = {
-    "labels": {"instructions": "labels.md", "model": "sonnet", "writes": _partition.LABELS_FILE},
-    "experts": {"instructions": "experts.md", "model": "opus", "writes": _partition.DECISIONS_FILE},
+    "labels": {
+        "instructions": "labels.md",
+        "model": "sonnet",
+        "writes": _partition.LABELS_FILE,
+    },
+    "experts": {
+        "instructions": "experts.md",
+        "model": "opus",
+        "writes": _partition.DECISIONS_FILE,
+    },
 }
 
 
@@ -552,7 +561,8 @@ def partition(
         "foundations": plan["foundations"],
         "orphans": plan["orphans"],
         "experts": [
-            {x: e[x] for x in ("id", "name", "status", "labels")} | {"chapters": len(e["home"] + e["ref"])}
+            {x: e[x] for x in ("id", "name", "status", "labels")}
+            | {"chapters": len(e["home"] + e["ref"])}
             for e in plan["experts"]
         ],
         "label_report": {
@@ -565,7 +575,9 @@ def partition(
 def partition_prompt(shelf: str, step: str, *, out: str = "") -> str:
     """The brief for one agent step over a shelf: what to read, what to write, the rules."""
     if step not in PARTITION_STEPS:
-        raise ConjureError(f"Unknown partition step {step!r}; one of {', '.join(PARTITION_STEPS)}.")
+        raise ConjureError(
+            f"Unknown partition step {step!r}; one of {', '.join(PARTITION_STEPS)}."
+        )
     spec = PARTITION_STEPS[step]
     root = Path(shelf).resolve()
     return (
@@ -578,13 +590,19 @@ def partition_prompt(shelf: str, step: str, *, out: str = "") -> str:
     )
 
 
-def _partition_step(step: str, shelf: str, *, out: str, executor, model: str, dry_run: bool) -> dict:
+def _partition_step(
+    step: str, shelf: str, *, out: str, executor, model: str, dry_run: bool
+) -> dict:
     prompt = partition_prompt(shelf, step, out=out)
     if dry_run:
         return {"prompt": prompt}
     task = {"id": f"partition-{step}", "model": model or PARTITION_STEPS[step]["model"]}
-    where = SimpleNamespace(root=Path(shelf).resolve())  # the executor needs only ``root``
-    run = (resolve(executor) or executors.claude_code)([{"task": task, "prompt": prompt}], bundle=where, workers=1)
+    where = SimpleNamespace(
+        root=Path(shelf).resolve()
+    )  # the executor needs only ``root``
+    run = (resolve(executor) or executors.claude_code)(
+        [{"task": task, "prompt": prompt}], bundle=where, workers=1
+    )
     return {"ran": run}
 
 
@@ -607,7 +625,9 @@ def label_chapters(
         dry_run: Return the agent's brief only.
     """
     out = _partition.SECOND_LABELS_FILE if second else _partition.LABELS_FILE
-    return _partition_step("labels", shelf, out=out, executor=executor, model=model, dry_run=dry_run)
+    return _partition_step(
+        "labels", shelf, out=out, executor=executor, model=model, dry_run=dry_run
+    )
 
 
 def name_experts(
@@ -619,12 +639,70 @@ def name_experts(
 ) -> dict:
     """Have an agent name and scope each proposed expert (in ``experts.json``) and record
     merge, split and move proposals; accepting stays the person's decision."""
-    return _partition_step("experts", shelf, out="", executor=executor, model=model, dry_run=dry_run)
+    return _partition_step(
+        "experts", shelf, out="", executor=executor, model=model, dry_run=dry_run
+    )
 
 
 def check_partition(shelf: str) -> dict:
     """Re-validate a plan after a person edited it; ``ready`` once every expert is accepted."""
     return _partition.check(Path(shelf))
+
+
+# --------------------------------------------------------------------------- split
+
+
+def split_chapters(
+    pdf: str,
+    *,
+    out: str = "",
+    by: str = "chapters",
+    level: int = 0,
+    max_mb: float = _split.DFLT_MAX_BYTES / 1e6,
+    outline_from: str = "",
+    chapters: str = "",
+    source: str = "",
+) -> dict:
+    """Split a book's PDF into one PDF per chapter, each under a size cap.
+
+    Writes ``<NN>-<slug>.pdf`` per chapter (a chapter over the cap becomes
+    ``-partK`` files) and ``parts.json``, the map from chapters and pages to
+    files. ``by="size"`` only cuts the whole book into parts under the cap.
+    See :mod:`conjure.split`.
+
+    Args:
+        out: Output folder (default: ``<pdf stem>-chapters`` beside the PDF).
+        by: ``chapters`` (at the bookmarks) or ``size``.
+        level: Outline depth of a chapter (0: the shallowest level with two
+            or more bookmarks, skipping one that wraps the whole book).
+        max_mb: Largest file, in MB (default 95, under GitHub's 100 MB limit).
+        outline_from: A PDF with the same pages whose bookmarks to use, for an
+            OCR copy that lost them.
+        chapters: A chapter table (``chapters.jsonl``) whose rows give
+            ``pages``: cut there instead of at bookmarks (for a PDF with none).
+        source: The rows of ``chapters`` to use (their ``source`` id).
+    """
+    src = Path(pdf)
+    dest = Path(out) if out else src.with_name(f"{src.stem}-chapters")
+    ranges = None
+    if chapters:
+        ranges = _split.ranges_from_table(read_jsonl(Path(chapters)), source=source)
+    m = _split.split_pdf(
+        src,
+        dest,
+        by=by,
+        level=level,
+        max_bytes=int(max_mb * 1e6),
+        outline_from=outline_from or None,
+        ranges=ranges,
+    )
+    return {
+        "out": str(dest),
+        "files": len(m["files"]),
+        "largest_mb": round(max(f["bytes"] for f in m["files"]) / 1e6, 2),
+        "uncovered_pages": m["uncovered_pages"],
+        "parts": [f"{f['file']} p.{f['pages'][0]}-{f['pages'][1]}" for f in m["files"]],
+    }
 
 
 _dispatch_funcs = [
@@ -644,6 +722,7 @@ _dispatch_funcs = [
     partition,
     name_experts,
     check_partition,
+    split_chapters,
     *QUERY_VERBS,
     serve,
     install_skills,

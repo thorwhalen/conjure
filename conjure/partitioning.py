@@ -73,9 +73,15 @@ class Params:
     min_experts: int = 2
     max_experts: int = 12  # the routing and review budget (r7c: 5 to 12, cap near 20)
     max_memberships: int = 3  # experts one chapter may belong to (home plus references)
-    min_label_support: int = 2  # labels on fewer chapters are left out of grouping (reported as rare)
-    foundations_span: int = 3  # a label whose chapters sit in this many experts is a foundations candidate
-    near_duplicate: float = 0.8  # Jaccard of chapter sets above which two labels look like one
+    min_label_support: int = (
+        2  # labels on fewer chapters are left out of grouping (reported as rare)
+    )
+    foundations_span: int = (
+        3  # a label whose chapters sit in this many experts is a foundations candidate
+    )
+    near_duplicate: float = (
+        0.8  # Jaccard of chapter sets above which two labels look like one
+    )
     resamples: int = 20  # bootstrap resamples for stability
     seed: int = 0
 
@@ -96,7 +102,9 @@ def chapter_id(row: dict) -> str:
         return f"{row['source']}:{row['chapter']}"
     if row.get("sections"):
         return f"{row['source']}:§{row['sections']}"
-    raise ConjureError(f"A row of {row['source']} has neither a chapter nor sections: {row.get('title')!r}.")
+    raise ConjureError(
+        f"A row of {row['source']} has neither a chapter nor sections: {row.get('title')!r}."
+    )
 
 
 def read_chapters(shelf: Path) -> list:
@@ -155,7 +163,9 @@ def read_labels(shelf: Path, chapters: list, *, file: str = LABELS_FILE) -> dict
         out = {}
         for n, row in enumerate(read_jsonl(path), 1):
             if row.get("id") not in known:
-                raise ConjureError(f"{file} row {n}: unknown chapter id {row.get('id')!r}.")
+                raise ConjureError(
+                    f"{file} row {n}: unknown chapter id {row.get('id')!r}."
+                )
             out[row["id"]] = _dedupe(normalise_label(x) for x in row.get("labels", []))
         return out
     return {
@@ -210,7 +220,11 @@ def co_membership_agreement(a: dict, b: dict) -> float:
 
 
 def label_report(
-    chapters: list, labels: dict, *, second: Optional[dict] = None, params: Params = Params()
+    chapters: list,
+    labels: dict,
+    *,
+    second: Optional[dict] = None,
+    params: Params = Params(),
 ) -> dict:
     """The mechanical checks of a labelling: what a person or the labeller fixes first."""
     members = chapters_of(labels)
@@ -224,9 +238,15 @@ def label_report(
         "labels_per_chapter": dict(
             sorted(Counter(len(v) for v in labels.values() if v).items())
         ),
-        "over_labelled": [k for k, v in labels.items() if len(v) > params.max_memberships],
-        "support": dict(sorted(((k, len(v)) for k, v in members.items()), key=lambda x: -x[1])),
-        "rare": sorted(k for k, v in members.items() if len(v) < params.min_label_support),
+        "over_labelled": [
+            k for k, v in labels.items() if len(v) > params.max_memberships
+        ],
+        "support": dict(
+            sorted(((k, len(v)) for k, v in members.items()), key=lambda x: -x[1])
+        ),
+        "rare": sorted(
+            k for k, v in members.items() if len(v) < params.min_label_support
+        ),
         "near_duplicates": [
             [x, y, round(jaccard(members[x], members[y]), 2)]
             for x, y in combinations(sorted(members), 2)
@@ -239,7 +259,9 @@ def label_report(
         ),
     }
     if second is not None:
-        report["agreement_between_runs"] = round(co_membership_agreement(labels, second), 3)
+        report["agreement_between_runs"] = round(
+            co_membership_agreement(labels, second), 3
+        )
     return report
 
 
@@ -250,7 +272,10 @@ def label_report(
 
 def label_similarity(members: dict) -> dict:
     """``{(a, b): Jaccard of their chapter sets}`` for every pair of labels, ``a < b``."""
-    return {(a, b): jaccard(members[a], members[b]) for a, b in combinations(sorted(members), 2)}
+    return {
+        (a, b): jaccard(members[a], members[b])
+        for a, b in combinations(sorted(members), 2)
+    }
 
 
 def agglomerate(labels: list, similarity: dict) -> list:
@@ -274,7 +299,12 @@ def agglomerate(labels: list, similarity: dict) -> list:
     while len(size) > 1:
         (i, j), _ = max(
             sim.items(),
-            key=lambda kv: (kv[1], -(size[kv[0][0]] + size[kv[0][1]]), -kv[0][0], -kv[0][1]),
+            key=lambda kv: (
+                kv[1],
+                -(size[kv[0][0]] + size[kv[0][1]]),
+                -kv[0][0],
+                -kv[0][1],
+            ),
         )
         merges.append((i, j))
         for k in list(size):
@@ -420,7 +450,11 @@ def supported(labels: dict, *, params: Params = Params()) -> dict:
 
 
 def sweep(
-    labels: dict, *, params: Params = Params(), similarity: Callable = None, tree: tuple = ()
+    labels: dict,
+    *,
+    params: Params = Params(),
+    similarity: Callable = None,
+    tree: tuple = (),
 ) -> list:
     """One row per candidate number of experts, with its metrics and feasibility.
 
@@ -429,7 +463,9 @@ def sweep(
     names, merges = tree or dendrogram(labels, similarity=similarity)
     rows = []
     for k in range(params.min_experts, min(params.max_experts, len(names)) + 1):
-        experts = assign(cut(names, merges, k), labels, max_memberships=params.max_memberships)
+        experts = assign(
+            cut(names, merges, k), labels, max_memberships=params.max_memberships
+        )
         m = metrics(experts, labels)
         m["feasible"] = m["coverage"] == 1.0 and m["min_size"] >= params.min_chapters
         m["stability"] = stability(labels, k, params=params, similarity=similarity)
@@ -478,7 +514,16 @@ def foundations(experts: list, labels: dict, *, params: Params = Params()) -> li
 # ``read_plan`` lays the decisions over the computed plan.
 
 PLAN_VERSION = 1
-DECIDED_FIELDS = ("name", "scope", "not_for", "examples", "rationale", "status", "home", "ref")
+DECIDED_FIELDS = (
+    "name",
+    "scope",
+    "not_for",
+    "examples",
+    "rationale",
+    "status",
+    "home",
+    "ref",
+)
 
 
 def expert_id(labels: list, support: dict) -> str:
@@ -515,12 +560,18 @@ def propose(
     chapters = read_chapters(shelf)
     labels = {cid: labs for cid, labs in read_labels(shelf, chapters).items() if labs}
     second_path = shelf / SECOND_LABELS_FILE
-    second = read_labels(shelf, chapters, file=SECOND_LABELS_FILE) if second_path.is_file() else None
+    second = (
+        read_labels(shelf, chapters, file=SECOND_LABELS_FILE)
+        if second_path.is_file()
+        else None
+    )
     grouped = supported(labels, params=params)
     tree = dendrogram(grouped, similarity=similarity)
     rows = sweep(grouped, params=params, similarity=similarity, tree=tree)
     chosen = k or choose_k(rows)
-    experts = assign(cut(*tree, chosen), grouped, max_memberships=params.max_memberships)
+    experts = assign(
+        cut(*tree, chosen), grouped, max_memberships=params.max_memberships
+    )
     support = {lab: len(c) for lab, c in chapters_of(grouped).items()}
     by_id = {c["id"]: c for c in chapters}
     for e in experts:
@@ -532,7 +583,9 @@ def propose(
         "version": PLAN_VERSION,
         "made": now(),
         "params": asdict(params),
-        "labels_from": LABELS_FILE if (shelf / LABELS_FILE).is_file() else "chapters.themes",
+        "labels_from": LABELS_FILE
+        if (shelf / LABELS_FILE).is_file()
+        else "chapters.themes",
         "label_report": label_report(chapters, labels, second=second, params=params),
         "sweep": rows,
         "chosen_k": chosen,
@@ -544,7 +597,9 @@ def propose(
             "per_author": baseline(chapters, labels, "author"),
         },
         "unplaced": sorted(c["id"] for c in chapters if c["kind"] in SKIPPED_KINDS),
-        "orphans": sorted(set(labels) - set(grouped)),  # only rare labels: to be placed by hand
+        "orphans": sorted(
+            set(labels) - set(grouped)
+        ),  # only rare labels: to be placed by hand
         "experts": experts,
     }
     write_text(shelf / PLAN_FILE, json.dumps(plan, indent=2, ensure_ascii=False) + "\n")
@@ -567,7 +622,8 @@ def write_decisions(shelf: Path, decisions: dict) -> Path:
     """Write ``experts.json``, indented so a person can edit and diff it."""
     decisions = {"version": PLAN_VERSION, **decisions}
     return write_text(
-        Path(shelf) / DECISIONS_FILE, json.dumps(decisions, indent=2, ensure_ascii=False) + "\n"
+        Path(shelf) / DECISIONS_FILE,
+        json.dumps(decisions, indent=2, ensure_ascii=False) + "\n",
     )
 
 
@@ -593,8 +649,12 @@ def read_plan(shelf: Path) -> dict:
     decisions = read_decisions(shelf)
     decided = decisions["experts"]
     for e in plan["experts"]:
-        e.update({"name": "", "scope": "", "not_for": "", "examples": [], "rationale": ""})
-        e.update({k: v for k, v in decided.get(e["id"], {}).items() if k in DECIDED_FIELDS})
+        e.update(
+            {"name": "", "scope": "", "not_for": "", "examples": [], "rationale": ""}
+        )
+        e.update(
+            {k: v for k, v in decided.get(e["id"], {}).items() if k in DECIDED_FIELDS}
+        )
         e.setdefault("status", "proposed")
     plan["review"] = decisions["review"]
     plan["stale_decisions"] = sorted(set(decided) - {e["id"] for e in plan["experts"]})
@@ -614,7 +674,10 @@ def check(shelf: Path) -> dict:
     plan = read_plan(shelf)
     known = {c["id"] for c in chapters}
     body = {c["id"] for c in labelled(chapters)}
-    errors = [f"{x}: decisions for an expert the plan no longer has" for x in plan["stale_decisions"]]
+    errors = [
+        f"{x}: decisions for an expert the plan no longer has"
+        for x in plan["stale_decisions"]
+    ]
     homes = Counter()
     for e in plan["experts"]:
         eid = e["id"]
