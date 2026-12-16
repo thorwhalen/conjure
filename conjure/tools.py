@@ -111,6 +111,7 @@ def build(
     targets: str = ",".join(_emit.DFLT_TARGETS),
     source_id: str = "",
     source_title: str = "",
+    scope: str = "",
 ) -> dict:
     """Build an expert agent from a book, an author's articles, or a folder of papers.
 
@@ -138,6 +139,10 @@ def build(
             name); with ``source_title``, lets the agent's title differ from the
             first source's, as when an expert is built source by source.
         source_title: The source's title, when it is not the agent's.
+        scope: One or two sentences on what the agent answers, in the third
+            person ("Answers questions on ..."): the opening of its skill
+            description and of ``AGENTS.md``, in place of the list of works.
+            Use it for an expert built across works.
     """
     reader = resolve(reader)
     files = expand_sources(sources)
@@ -157,7 +162,9 @@ def build(
             "voice='first' speaks as one author: give exactly one --author, or use the "
             "default reported voice, which keeps several authors apart."
         )
-    manifest = new_manifest(title=label, slug=slug, author=author, voice=voice)
+    manifest = new_manifest(
+        title=label, slug=slug, author=author, voice=voice, scope=scope
+    )
     manifest["include_text"] = not no_text
     manifest["targets"] = _names(targets)
     manifest["target"] = _depth.target(depth, facets)
