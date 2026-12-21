@@ -50,6 +50,7 @@ The agent steps are verbs in [`conjure.tools`](conjure.tools.html.md#module-conj
 | [`labelled`](#conjure.partitioning.labelled)(chapters)                                | The chapters that take part in labelling (front and back matter are left out).                                  |
 | [`metrics`](#conjure.partitioning.metrics)(experts, chapter_ids)                     | Coverage, sizes, memberships and distinctness of a set of experts.                                              |
 | [`normalise_label`](#conjure.partitioning.normalise_label)(label)                            | A label in its canonical form: lower case, words joined by hyphens.                                             |
+| [`pin_accepted`](#conjure.partitioning.pin_accepted)(experts, previous, decisions, \*)    | Keep what a person accepted: an accepted expert's home chapters stay where they were.                           |
 | [`propose`](#conjure.partitioning.propose)(shelf, \*[, k, params, similarity])       | Group the labels into experts and write the computed `plan.json`.                                               |
 | [`read_chapters`](#conjure.partitioning.read_chapters)(shelf)                              | The validated chapter rows of a shelf, each with its `id`.                                                      |
 | [`read_decisions`](#conjure.partitioning.read_decisions)(shelf)                             | The shelf's `experts.json`: `{"experts": {id: {field: value}}, "review": [...]}`.                               |
@@ -254,11 +255,32 @@ A label in its canonical form: lower case, words joined by hyphens.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### conjure.partitioning.pin_accepted(experts, previous, decisions, `*`, known=None)
+
+Keep what a person accepted: an accepted expert’s home chapters stay where they were.
+
+`previous` is the experts of the last computed plan and `decisions` the
+`experts` table of `experts.json`. For each accepted expert found in
+`previous`, its home chapters are **pinned**: taken out of every other
+expert’s home and put back as that expert’s home. References elsewhere are
+kept. An accepted expert the new grouping no longer has is carried over,
+with only the labels no new expert holds. Pins on chapters not in `known`
+(a book was re-split, a label went) are dropped, and experts left with no
+home are dropped; the returned `report` names both. The inputs are not
+changed.
+
+Returns `(experts, report)`, `report` being `{"pinned": n,
+"carried_over": [ids], "pins_dropped": [chapter ids], "dropped": [ids]}`.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
 ### conjure.partitioning.propose(shelf, `*`, k=0, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0), similarity=None)
 
 Group the labels into experts and write the computed `plan.json`.
 
-Never touches `experts.json` (the decisions); returns the plan with the
+Never touches `experts.json` (the decisions); the home chapters of experts
+accepted there stay pinned ([`pin_accepted()`](#conjure.partitioning.pin_accepted)). Returns the plan with the
 decisions laid over it, as [`read_plan()`](#conjure.partitioning.read_plan) does.
 
 * **Parameters:**

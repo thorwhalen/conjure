@@ -1,4 +1,4 @@
-> built 2026-12-16 17:28 UTC from eb9faf9 (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-21 18:45 UTC from b9481e8 (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -56,7 +56,7 @@ conjure name-experts ./shelf               # an agent names and scopes each expe
 conjure check-partition ./shelf            # after you edit experts.json and accept each expert
 ```
 
-A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`, which the code never overwrites. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md]().
+A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`, which the code never overwrites. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
 
 ## One file per chapter
 
@@ -77,7 +77,7 @@ A bundle carries the source’s text unless you build it with `--no-text`. Befor
 
 ## Design
 
-The design and the research behind it, with references: [docs/design.md]() and [docs/research/](). In short:
+The design and the research behind it, with references: [docs/design.md](docs/design.md) and [docs/research/](docs/research/). In short:
 
 - `corpus/` is the source of truth; the skill, `AGENTS.md`, `NOTICE.md`, the search index and `dist/claude/` are generated from it and rewritten by every `conjure emit`.
 - Code does what code can check (reading, extraction, indexing, planning, linting, emitting); agents do the judgement work through instruction files shipped in `conjure/data/facets/`, one per facet.
@@ -1060,6 +1060,7 @@ The agent steps are verbs in [`conjure.tools`](_autosummary/conjure.tools.html.m
 | [`labelled`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.labelled)(chapters)                                | The chapters that take part in labelling (front and back matter are left out).                                  |
 | [`metrics`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.metrics)(experts, chapter_ids)                     | Coverage, sizes, memberships and distinctness of a set of experts.                                              |
 | [`normalise_label`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.normalise_label)(label)                            | A label in its canonical form: lower case, words joined by hyphens.                                             |
+| [`pin_accepted`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.pin_accepted)(experts, previous, decisions, \*)    | Keep what a person accepted: an accepted expert's home chapters stay where they were.                           |
 | [`propose`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.propose)(shelf, \*[, k, params, similarity])       | Group the labels into experts and write the computed `plan.json`.                                               |
 | [`read_chapters`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.read_chapters)(shelf)                              | The validated chapter rows of a shelf, each with its `id`.                                                      |
 | [`read_decisions`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.read_decisions)(shelf)                             | The shelf's `experts.json`: `{"experts": {id: {field: value}}, "review": [...]}`.                               |
@@ -1264,11 +1265,32 @@ A label in its canonical form: lower case, words joined by hyphens.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### conjure.partitioning.pin_accepted(experts, previous, decisions, `*`, known=None)
+
+Keep what a person accepted: an accepted expert’s home chapters stay where they were.
+
+`previous` is the experts of the last computed plan and `decisions` the
+`experts` table of `experts.json`. For each accepted expert found in
+`previous`, its home chapters are **pinned**: taken out of every other
+expert’s home and put back as that expert’s home. References elsewhere are
+kept. An accepted expert the new grouping no longer has is carried over,
+with only the labels no new expert holds. Pins on chapters not in `known`
+(a book was re-split, a label went) are dropped, and experts left with no
+home are dropped; the returned `report` names both. The inputs are not
+changed.
+
+Returns `(experts, report)`, `report` being `{"pinned": n,
+"carried_over": [ids], "pins_dropped": [chapter ids], "dropped": [ids]}`.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
 ### conjure.partitioning.propose(shelf, `*`, k=0, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0), similarity=None)
 
 Group the labels into experts and write the computed `plan.json`.
 
-Never touches `experts.json` (the decisions); returns the plan with the
+Never touches `experts.json` (the decisions); the home chapters of experts
+accepted there stay pinned ([`pin_accepted()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.pin_accepted)). Returns the plan with the
 decisions laid over it, as [`read_plan()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.read_plan) does.
 
 * **Parameters:**
@@ -1998,7 +2020,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 17:28 UTC** from commit eb9faf9 on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-21 18:45 UTC** from commit b9481e8 on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2007,7 +2029,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | eb9faf9c5a392586f1f0e2521c890b8c74702e7d |
+| Commit              | b9481e87c3dcf176cfce83ee2705f2bcb1acf5e2 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2018,9 +2040,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 49859231524                                                                   |
+| Run          | 50872441287                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | eb9faf9c5a392586f1f0e2521c890b8c74702e7d (in the history of the built commit) |
+| Event commit | b9481e87c3dcf176cfce83ee2705f2bcb1acf5e2 (in the history of the built commit) |
 
 ## Tools
 
@@ -2051,7 +2073,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout eb9faf9c5a392586f1f0e2521c890b8c74702e7d
+git checkout b9481e87c3dcf176cfce83ee2705f2bcb1acf5e2
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

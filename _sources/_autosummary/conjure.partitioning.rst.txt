@@ -26,6 +26,7 @@ conjure.partitioning
       labelled
       metrics
       normalise_label
+      pin_accepted
       propose
       read_chapters
       read_decisions

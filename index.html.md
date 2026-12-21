@@ -52,7 +52,7 @@ conjure name-experts ./shelf               # an agent names and scopes each expe
 conjure check-partition ./shelf            # after you edit experts.json and accept each expert
 ```
 
-A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`, which the code never overwrites. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md]().
+A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`, which the code never overwrites. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
 
 ## One file per chapter
 
@@ -73,7 +73,7 @@ A bundle carries the source’s text unless you build it with `--no-text`. Befor
 
 ## Design
 
-The design and the research behind it, with references: [docs/design.md]() and [docs/research/](). In short:
+The design and the research behind it, with references: [docs/design.md](docs/design.md) and [docs/research/](docs/research/). In short:
 
 - `corpus/` is the source of truth; the skill, `AGENTS.md`, `NOTICE.md`, the search index and `dist/claude/` are generated from it and rewritten by every `conjure emit`.
 - Code does what code can check (reading, extraction, indexing, planning, linting, emitting); agents do the judgement work through instruction files shipped in `conjure/data/facets/`, one per facet.

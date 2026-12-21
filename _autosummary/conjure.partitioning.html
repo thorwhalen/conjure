@@ -118,6 +118,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#conjure.partitioning.labelled"><code class="docutils literal notranslate"><span class="pre">labelled()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.partitioning.metrics"><code class="docutils literal notranslate"><span class="pre">metrics()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.partitioning.normalise_label"><code class="docutils literal notranslate"><span class="pre">normalise_label()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.partitioning.pin_accepted"><code class="docutils literal notranslate"><span class="pre">pin_accepted()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.partitioning.propose"><code class="docutils literal notranslate"><span class="pre">propose()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.partitioning.read_chapters"><code class="docutils literal notranslate"><span class="pre">read_chapters()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.partitioning.read_decisions"><code class="docutils literal notranslate"><span class="pre">read_decisions()</span></code></a></li>
@@ -251,31 +252,34 @@ The agent steps are verbs in <a class="reference internal" href="conjure.tools.h
 <tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.normalise_label" title="conjure.partitioning.normalise_label"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalise_label</span></code></a>(label)</p></td>
 <td><p>A label in its canonical form: lower case, words joined by hyphens.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.propose" title="conjure.partitioning.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>(shelf, *[, k, params, similarity])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.pin_accepted" title="conjure.partitioning.pin_accepted"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pin_accepted</span></code></a>(experts, previous, decisions, *)</p></td>
+<td><p>Keep what a person accepted: an accepted expert's home chapters stay where they were.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.propose" title="conjure.partitioning.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>(shelf, *[, k, params, similarity])</p></td>
 <td><p>Group the labels into experts and write the computed <code class="docutils literal notranslate"><span class="pre">plan.json</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.read_chapters" title="conjure.partitioning.read_chapters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_chapters</span></code></a>(shelf)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.read_chapters" title="conjure.partitioning.read_chapters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_chapters</span></code></a>(shelf)</p></td>
 <td><p>The validated chapter rows of a shelf, each with its <code class="docutils literal notranslate"><span class="pre">id</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.read_decisions" title="conjure.partitioning.read_decisions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_decisions</span></code></a>(shelf)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.read_decisions" title="conjure.partitioning.read_decisions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_decisions</span></code></a>(shelf)</p></td>
 <td><p>The shelf's <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>: <code class="docutils literal notranslate"><span class="pre">{&quot;experts&quot;:</span> <span class="pre">{id:</span> <span class="pre">{field:</span> <span class="pre">value}},</span> <span class="pre">&quot;review&quot;:</span> <span class="pre">[...]}</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.read_labels" title="conjure.partitioning.read_labels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_labels</span></code></a>(shelf, chapters, *[, file])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.read_labels" title="conjure.partitioning.read_labels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_labels</span></code></a>(shelf, chapters, *[, file])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{chapter</span> <span class="pre">id:</span> <span class="pre">[primary,</span> <span class="pre">secondary,</span> <span class="pre">...]}</span></code> from a labels file.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.read_plan" title="conjure.partitioning.read_plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_plan</span></code></a>(shelf)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.read_plan" title="conjure.partitioning.read_plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_plan</span></code></a>(shelf)</p></td>
 <td><p>The plan as it now stands: <code class="docutils literal notranslate"><span class="pre">plan.json</span></code> with <code class="docutils literal notranslate"><span class="pre">experts.json</span></code> laid over it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.stability" title="conjure.partitioning.stability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stability</span></code></a>(labels, k, *[, params, similarity])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.stability" title="conjure.partitioning.stability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stability</span></code></a>(labels, k, *[, params, similarity])</p></td>
 <td><p>How well the <code class="docutils literal notranslate"><span class="pre">k</span></code> label groups survive bootstrap resampling of the chapters.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.supported" title="conjure.partitioning.supported"><code class="xref py py-obj docutils literal notranslate"><span class="pre">supported</span></code></a>(labels, *[, params])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.supported" title="conjure.partitioning.supported"><code class="xref py py-obj docutils literal notranslate"><span class="pre">supported</span></code></a>(labels, *[, params])</p></td>
 <td><p>The labelling without rare labels (fewer than <code class="docutils literal notranslate"><span class="pre">min_label_support</span></code> chapters).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.sweep" title="conjure.partitioning.sweep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sweep</span></code></a>(labels, *[, params, similarity, tree])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.sweep" title="conjure.partitioning.sweep"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sweep</span></code></a>(labels, *[, params, similarity, tree])</p></td>
 <td><p>One row per candidate number of experts, with its metrics and feasibility.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.partitioning.write_decisions" title="conjure.partitioning.write_decisions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_decisions</span></code></a>(shelf, decisions)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.partitioning.write_decisions" title="conjure.partitioning.write_decisions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_decisions</span></code></a>(shelf, decisions)</p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>, indented so a person can edit and diff it.</p></td>
 </tr>
 </tbody>
@@ -543,10 +547,33 @@ decide (r7b, r7c: a shared core, by analogy with shared experts in MoE models).<
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="conjure.partitioning.pin_accepted">
+<span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">pin_accepted</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">experts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">previous</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decisions</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">known</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#pin_accepted"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.pin_accepted" title="Link to this definition">#</a></dt>
+<dd><p>Keep what a person accepted: an accepted expert’s home chapters stay where they were.</p>
+<p><code class="docutils literal notranslate"><span class="pre">previous</span></code> is the experts of the last computed plan and <code class="docutils literal notranslate"><span class="pre">decisions</span></code> the
+<code class="docutils literal notranslate"><span class="pre">experts</span></code> table of <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>. For each accepted expert found in
+<code class="docutils literal notranslate"><span class="pre">previous</span></code>, its home chapters are <strong>pinned</strong>: taken out of every other
+expert’s home and put back as that expert’s home. References elsewhere are
+kept. An accepted expert the new grouping no longer has is carried over,
+with only the labels no new expert holds. Pins on chapters not in <code class="docutils literal notranslate"><span class="pre">known</span></code>
+(a book was re-split, a label went) are dropped, and experts left with no
+home are dropped; the returned <code class="docutils literal notranslate"><span class="pre">report</span></code> names both. The inputs are not
+changed.</p>
+<p>Returns <code class="docutils literal notranslate"><span class="pre">(experts,</span> <span class="pre">report)</span></code>, <code class="docutils literal notranslate"><span class="pre">report</span></code> being <code class="docutils literal notranslate"><span class="pre">{&quot;pinned&quot;:</span> <span class="pre">n,</span>
+<span class="pre">&quot;carried_over&quot;:</span> <span class="pre">[ids],</span> <span class="pre">&quot;pins_dropped&quot;:</span> <span class="pre">[chapter</span> <span class="pre">ids],</span> <span class="pre">&quot;dropped&quot;:</span> <span class="pre">[ids]}</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="conjure.partitioning.propose">
 <span class="sig-prename descclassname"><span class="pre">conjure.partitioning.</span></span><span class="sig-name descname"><span class="pre">propose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Params(min_chapters=6,</span> <span class="pre">min_experts=2,</span> <span class="pre">max_experts=12,</span> <span class="pre">max_memberships=3,</span> <span class="pre">min_label_support=2,</span> <span class="pre">foundations_span=3,</span> <span class="pre">near_duplicate=0.8,</span> <span class="pre">resamples=20,</span> <span class="pre">seed=0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">similarity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/partitioning.html#propose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.partitioning.propose" title="Link to this definition">#</a></dt>
 <dd><p>Group the labels into experts and write the computed <code class="docutils literal notranslate"><span class="pre">plan.json</span></code>.</p>
-<p>Never touches <code class="docutils literal notranslate"><span class="pre">experts.json</span></code> (the decisions); returns the plan with the
+<p>Never touches <code class="docutils literal notranslate"><span class="pre">experts.json</span></code> (the decisions); the home chapters of experts
+accepted there stay pinned (<a class="reference internal" href="#conjure.partitioning.pin_accepted" title="conjure.partitioning.pin_accepted"><code class="xref py py-func docutils literal notranslate"><span class="pre">pin_accepted()</span></code></a>). Returns the plan with the
 decisions laid over it, as <a class="reference internal" href="#conjure.partitioning.read_plan" title="conjure.partitioning.read_plan"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_plan()</span></code></a> does.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
