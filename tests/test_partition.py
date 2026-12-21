@@ -196,3 +196,62 @@ def test_rare_labels_are_left_out_of_grouping_and_their_chapters_reported(shelf)
     assert any(
         labels[0]["id"] in e for e in P.check(shelf)["errors"]
     )  # still to be placed
+
+
+def test_accepted_experts_keep_their_chapters_across_reruns(shelf):
+    plan = P.propose(shelf, params=PARAMS)
+    first = plan["experts"][0]
+    P.write_decisions(
+        shelf,
+        {"experts": {first["id"]: {"name": "n", "scope": "s", "status": "accepted"}}},
+    )
+    # a different grouping (another k) must not move the accepted expert's homes
+    again = P.propose(shelf, k=2 if plan["chosen_k"] != 2 else 3, params=PARAMS)
+    kept = next(e for e in again["experts"] if e["id"] == first["id"])
+    assert set(first["home"]) <= set(kept["home"])
+    homes = [c for e in again["experts"] for c in e["home"]]
+    assert len(homes) == len(set(homes))  # still one home each
+
+
+def _accept_first(shelf, plan):
+    first = plan["experts"][0]
+    P.write_decisions(
+        shelf,
+        {"experts": {first["id"]: {"name": "n", "scope": "s", "status": "accepted"}}},
+    )
+    return first
+
+
+def test_pinning_survives_a_removed_chapter_and_reports_it(shelf):
+    first = _accept_first(shelf, P.propose(shelf, params=PARAMS))
+    gone = first["home"][0]
+    rows = [r for r in (shelf / P.CHAPTERS_FILE).read_text().splitlines() if r]
+    kept = [r for r in rows if P.chapter_id(json.loads(r)) != gone]
+    assert len(kept) == len(rows) - 1
+    (shelf / P.CHAPTERS_FILE).write_text("\n".join(kept) + "\n")
+    again = P.propose(shelf, params=PARAMS)  # no KeyError
+    assert gone not in [c for e in again["experts"] for c in e["home"]]
+    assert again["pins"]["pins_dropped"] == [gone]
+
+
+def test_pinning_keeps_references_and_leaves_no_empty_expert(shelf):
+    plan = P.propose(shelf, params=PARAMS)
+    _accept_first(shelf, plan)
+    again = P.propose(shelf, params=PARAMS)  # an identical rerun changes nothing
+    assert [e["ref"] for e in again["experts"]] == [e["ref"] for e in plan["experts"]]
+    assert set(again["pins"]) >= {"pinned", "carried_over", "pins_dropped", "dropped"}
+    # accept every expert, then ask for another k: nobody is left empty or label-less
+    P.write_decisions(
+        shelf,
+        {
+            "experts": {
+                e["id"]: {"name": "n", "scope": "s", "status": "accepted"}
+                for e in plan["experts"]
+            }
+        },
+    )
+    for k in (2, 3, plan["chosen_k"] + 1):
+        other = P.propose(shelf, k=k, params=PARAMS)
+        assert all(e["home"] and e["labels"] for e in other["experts"])
+        labels = {lab for e in plan["experts"] for lab in e["labels"]}
+        assert labels <= {lab for e in other["experts"] for lab in e["labels"]}
