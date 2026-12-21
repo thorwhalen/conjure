@@ -577,6 +577,7 @@ def pin_accepted(
     for eid, old in accepted.items():
         if eid not in out:
             labels = [lab for lab in old.get("labels", []) if lab not in held]
+            labels = labels or list(old.get("labels", []))
             out[eid] = {**old, "labels": labels, "home": [], "ref": []}
             report["carried_over"].append(eid)
     for eid, e in out.items():
@@ -585,9 +586,20 @@ def pin_accepted(
     for cid, eid in sorted(pinned.items()):
         out[eid]["home"].append(cid)
     report["pinned"] = len(pinned)
+    moved = {e["id"]: e for e in experts}
     kept = []
     for eid, e in out.items():
-        (kept if e["home"] else report["dropped"]).append(e if e["home"] else eid)
+        if e["home"]:
+            kept.append(e)
+            continue
+        report["dropped"].append(eid)
+        # its labels follow its chapters: to the expert that took most of them
+        takers = Counter(pinned[c] for c in moved.get(eid, {}).get("home", []) if c in pinned)
+        if takers:
+            heir = out[takers.most_common(1)[0][0]]
+            heir["labels"] = heir["labels"] + [
+                lab for lab in e["labels"] if lab not in heir["labels"]
+            ]
     report["pins_dropped"].sort()
     return kept, report
 

@@ -231,6 +231,7 @@ def test_pinning_survives_a_removed_chapter_and_reports_it(shelf):
     (shelf / P.CHAPTERS_FILE).write_text("\n".join(kept) + "\n")
     again = P.propose(shelf, params=PARAMS)  # no KeyError
     assert gone not in [c for e in again["experts"] for c in e["home"]]
+    assert again["pins"]["pins_dropped"] == [gone]
 
 
 def test_pinning_keeps_references_and_leaves_no_empty_expert(shelf):
@@ -238,6 +239,19 @@ def test_pinning_keeps_references_and_leaves_no_empty_expert(shelf):
     _accept_first(shelf, plan)
     again = P.propose(shelf, params=PARAMS)  # an identical rerun changes nothing
     assert [e["ref"] for e in again["experts"]] == [e["ref"] for e in plan["experts"]]
-    other = P.propose(shelf, k=2 if plan["chosen_k"] != 2 else 3, params=PARAMS)
-    assert all(e["home"] for e in other["experts"])
-    assert set(other["pins"]) >= {"pinned", "carried_over", "pins_dropped", "dropped"}
+    assert set(again["pins"]) >= {"pinned", "carried_over", "pins_dropped", "dropped"}
+    # accept every expert, then ask for another k: nobody is left empty or label-less
+    P.write_decisions(
+        shelf,
+        {
+            "experts": {
+                e["id"]: {"name": "n", "scope": "s", "status": "accepted"}
+                for e in plan["experts"]
+            }
+        },
+    )
+    for k in (2, 3, plan["chosen_k"] + 1):
+        other = P.propose(shelf, k=k, params=PARAMS)
+        assert all(e["home"] and e["labels"] for e in other["experts"])
+        labels = {lab for e in plan["experts"] for lab in e["labels"]}
+        assert labels <= {lab for e in other["experts"] for lab in e["labels"]}
