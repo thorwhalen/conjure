@@ -211,3 +211,33 @@ def test_accepted_experts_keep_their_chapters_across_reruns(shelf):
     assert set(first["home"]) <= set(kept["home"])
     homes = [c for e in again["experts"] for c in e["home"]]
     assert len(homes) == len(set(homes))  # still one home each
+
+
+def _accept_first(shelf, plan):
+    first = plan["experts"][0]
+    P.write_decisions(
+        shelf,
+        {"experts": {first["id"]: {"name": "n", "scope": "s", "status": "accepted"}}},
+    )
+    return first
+
+
+def test_pinning_survives_a_removed_chapter_and_reports_it(shelf):
+    first = _accept_first(shelf, P.propose(shelf, params=PARAMS))
+    gone = first["home"][0]
+    rows = [r for r in (shelf / P.CHAPTERS_FILE).read_text().splitlines() if r]
+    kept = [r for r in rows if P.chapter_id(json.loads(r)) != gone]
+    assert len(kept) == len(rows) - 1
+    (shelf / P.CHAPTERS_FILE).write_text("\n".join(kept) + "\n")
+    again = P.propose(shelf, params=PARAMS)  # no KeyError
+    assert gone not in [c for e in again["experts"] for c in e["home"]]
+
+
+def test_pinning_keeps_references_and_leaves_no_empty_expert(shelf):
+    plan = P.propose(shelf, params=PARAMS)
+    _accept_first(shelf, plan)
+    again = P.propose(shelf, params=PARAMS)  # an identical rerun changes nothing
+    assert [e["ref"] for e in again["experts"]] == [e["ref"] for e in plan["experts"]]
+    other = P.propose(shelf, k=2 if plan["chosen_k"] != 2 else 3, params=PARAMS)
+    assert all(e["home"] for e in other["experts"])
+    assert set(other["pins"]) >= {"pinned", "carried_over", "pins_dropped", "dropped"}

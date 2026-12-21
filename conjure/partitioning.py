@@ -538,33 +538,58 @@ def expert_id(labels: list, support: dict) -> str:
     return min(labels, key=lambda x: (-support.get(x, 0), x))
 
 
-def pin_accepted(experts: list, previous: list, decisions: dict) -> list:
+def pin_accepted(
+    experts: list, previous: list, decisions: dict, *, known: Iterable[str] = None
+) -> tuple:
     """Keep what a person accepted: an accepted expert's home chapters stay where they were.
 
     ``previous`` is the experts of the last computed plan and ``decisions`` the
     ``experts`` table of ``experts.json``. For each accepted expert found in
-    ``previous``, its home chapters are **pinned**: removed from every new
-    expert's home and references and put back as that expert's home (the expert
-    is carried over whole if the new grouping no longer has it). Everything else
-    (new chapters, chapters of unaccepted experts) is the new grouping's.
+    ``previous``, its home chapters are **pinned**: taken out of every other
+    expert's home and put back as that expert's home. References elsewhere are
+    kept. An accepted expert the new grouping no longer has is carried over,
+    with only the labels no new expert holds. Pins on chapters not in ``known``
+    (a book was re-split, a label went) are dropped, and experts left with no
+    home are dropped; the returned ``report`` names both. The inputs are not
+    changed.
+
+    Returns ``(experts, report)``, ``report`` being ``{"pinned": n,
+    "carried_over": [ids], "pins_dropped": [chapter ids], "dropped": [ids]}``.
     """
     accepted = {
         e["id"]: e
         for e in previous
         if decisions.get(e["id"], {}).get("status") == "accepted"
     }
+    report = {"pinned": 0, "carried_over": [], "pins_dropped": [], "dropped": []}
     if not accepted:
-        return experts
-    pinned = {c: eid for eid, e in accepted.items() for c in e.get("home", [])}
-    by_id = {e["id"]: e for e in experts}
+        return experts, report
+    known = None if known is None else set(known)
+    pinned = {}
+    for eid, e in accepted.items():
+        for c in e.get("home", []):
+            if known is None or c in known:
+                pinned[c] = eid
+            else:
+                report["pins_dropped"].append(c)
+    out = {e["id"]: {**e, "home": list(e["home"]), "ref": list(e["ref"])} for e in experts}
+    held = {lab for e in experts for lab in e["labels"]}
     for eid, old in accepted.items():
-        by_id.setdefault(eid, {**old, "home": [], "ref": []})
-    for e in by_id.values():
-        for field in ("home", "ref"):
-            e[field] = [c for c in e[field] if c not in pinned]
+        if eid not in out:
+            labels = [lab for lab in old.get("labels", []) if lab not in held]
+            out[eid] = {**old, "labels": labels, "home": [], "ref": []}
+            report["carried_over"].append(eid)
+    for eid, e in out.items():
+        e["home"] = [c for c in e["home"] if c not in pinned]
+        e["ref"] = [c for c in e["ref"] if pinned.get(c) != eid]
     for cid, eid in sorted(pinned.items()):
-        by_id[eid]["home"].append(cid)
-    return list(by_id.values())
+        out[eid]["home"].append(cid)
+    report["pinned"] = len(pinned)
+    kept = []
+    for eid, e in out.items():
+        (kept if e["home"] else report["dropped"]).append(e if e["home"] else eid)
+    report["pins_dropped"].sort()
+    return kept, report
 
 
 def _previous_experts(shelf: Path) -> list:
@@ -616,8 +641,8 @@ def propose(
     by_id = {c["id"]: c for c in chapters}
     for e in experts:
         e["id"] = expert_id(e["labels"], support)
-    experts = pin_accepted(
-        experts, previous, read_decisions(shelf)["experts"]
+    experts, pins = pin_accepted(
+        experts, previous, read_decisions(shelf)["experts"], known=grouped
     )
     for e in experts:
         members = e["home"] + e["ref"]
@@ -644,6 +669,7 @@ def propose(
         "orphans": sorted(
             set(labels) - set(grouped)
         ),  # only rare labels: to be placed by hand
+        "pins": pins,
         "experts": experts,
     }
     write_text(shelf / PLAN_FILE, json.dumps(plan, indent=2, ensure_ascii=False) + "\n")
