@@ -538,6 +538,44 @@ def expert_id(labels: list, support: dict) -> str:
     return min(labels, key=lambda x: (-support.get(x, 0), x))
 
 
+def pin_accepted(experts: list, previous: list, decisions: dict) -> list:
+    """Keep what a person accepted: an accepted expert's home chapters stay where they were.
+
+    ``previous`` is the experts of the last computed plan and ``decisions`` the
+    ``experts`` table of ``experts.json``. For each accepted expert found in
+    ``previous``, its home chapters are **pinned**: removed from every new
+    expert's home and references and put back as that expert's home (the expert
+    is carried over whole if the new grouping no longer has it). Everything else
+    (new chapters, chapters of unaccepted experts) is the new grouping's.
+    """
+    accepted = {
+        e["id"]: e
+        for e in previous
+        if decisions.get(e["id"], {}).get("status") == "accepted"
+    }
+    if not accepted:
+        return experts
+    pinned = {c: eid for eid, e in accepted.items() for c in e.get("home", [])}
+    by_id = {e["id"]: e for e in experts}
+    for eid, old in accepted.items():
+        by_id.setdefault(eid, {**old, "home": [], "ref": []})
+    for e in by_id.values():
+        for field in ("home", "ref"):
+            e[field] = [c for c in e[field] if c not in pinned]
+    for cid, eid in sorted(pinned.items()):
+        by_id[eid]["home"].append(cid)
+    return list(by_id.values())
+
+
+def _previous_experts(shelf: Path) -> list:
+    path = Path(shelf) / PLAN_FILE
+    if not path.is_file():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    _check_version(data, path)
+    return data.get("experts", [])
+
+
 def propose(
     shelf: Path,
     *,
@@ -547,7 +585,8 @@ def propose(
 ) -> dict:
     """Group the labels into experts and write the computed ``plan.json``.
 
-    Never touches ``experts.json`` (the decisions); returns the plan with the
+    Never touches ``experts.json`` (the decisions); the home chapters of experts
+    accepted there stay pinned (:func:`pin_accepted`). Returns the plan with the
     decisions laid over it, as :func:`read_plan` does.
 
     Args:
@@ -557,6 +596,7 @@ def propose(
             Jaccard of chapter sets (:func:`label_similarity`).
     """
     shelf = Path(shelf)
+    previous = _previous_experts(shelf)
     chapters = read_chapters(shelf)
     labels = {cid: labs for cid, labs in read_labels(shelf, chapters).items() if labs}
     second_path = shelf / SECOND_LABELS_FILE
@@ -575,8 +615,12 @@ def propose(
     support = {lab: len(c) for lab, c in chapters_of(grouped).items()}
     by_id = {c["id"]: c for c in chapters}
     for e in experts:
-        members = e["home"] + e["ref"]
         e["id"] = expert_id(e["labels"], support)
+    experts = pin_accepted(
+        experts, previous, read_decisions(shelf)["experts"]
+    )
+    for e in experts:
+        members = e["home"] + e["ref"]
         e["authors"] = dict(Counter(by_id[c].get("author") or "?" for c in members))
         e["sources"] = dict(Counter(by_id[c]["source"] for c in members))
     plan = {

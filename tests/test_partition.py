@@ -196,3 +196,18 @@ def test_rare_labels_are_left_out_of_grouping_and_their_chapters_reported(shelf)
     assert any(
         labels[0]["id"] in e for e in P.check(shelf)["errors"]
     )  # still to be placed
+
+
+def test_accepted_experts_keep_their_chapters_across_reruns(shelf):
+    plan = P.propose(shelf, params=PARAMS)
+    first = plan["experts"][0]
+    P.write_decisions(
+        shelf,
+        {"experts": {first["id"]: {"name": "n", "scope": "s", "status": "accepted"}}},
+    )
+    # a different grouping (another k) must not move the accepted expert's homes
+    again = P.propose(shelf, k=2 if plan["chosen_k"] != 2 else 3, params=PARAMS)
+    kept = next(e for e in again["experts"] if e["id"] == first["id"])
+    assert set(first["home"]) <= set(kept["home"])
+    homes = [c for e in again["experts"] for c in e["home"]]
+    assert len(homes) == len(set(homes))  # still one home each
