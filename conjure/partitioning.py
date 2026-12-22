@@ -753,11 +753,12 @@ def pins_from(decided: dict, labels: dict, *, known: Iterable[str]) -> tuple:
 
     ``decided`` is the ``experts`` table of the decisions, ``labels`` the
     labelling to group and ``known`` the chapters of the shelf. A label belongs to
-    the pinned expert that was accepted with it, or else to the one with most of
-    the chapters whose primary label it is, unless more of those are pinned
-    nowhere: moving one chapter does not move its subject. A label an expert was
-    accepted with but none of its chapters has now (it means something else) is
-    left free: experts are matched by their chapters, not by a name.
+    the pinned expert with most of the chapters whose primary label it is, at a
+    tie to one accepted with it. An expert that was not accepted with it needs as
+    many of those chapters as are pinned nowhere: moving one chapter does not move
+    its subject. A label an expert was accepted with but which is the primary
+    label of none of its chapters is left free (it means something else now, or a
+    new book is about it), unless it is the primary label of no chapter at all.
 
     Returns ``(pins, report)``, ``report`` being ``{"pinned": number of chapters,
     "carried_over": [experts left with no label], "pins_dropped": [chapters the
@@ -783,11 +784,11 @@ def pins_from(decided: dict, labels: dict, *, known: Iterable[str]) -> tuple:
             accepted_with = lab in decided[eid].get("labels", [])
             share, free = len(primary.intersection(own)), len(primary - homes.keys())
             if accepted_with:
-                holds = not free or not members.isdisjoint(own)
+                holds = share or (not primary and not members.isdisjoint(own))
             else:
                 holds = share and share >= free
             if holds:
-                claims.append((not accepted_with, -share, eid))
+                claims.append((-share, not accepted_with, eid))
         if claims:
             held[min(claims)[-1]].append(lab)
     report = {
@@ -819,7 +820,8 @@ def propose(
     Args:
         k: The number of experts, the pinned ones included (0: the largest
             feasible, :func:`choose_k`). Fewer are made when there are not enough
-            primary labels for ``k``, and never fewer than are pinned.
+            primary labels for ``k``, and never fewer than are pinned. With a ``k`` of
+            your own, accepting one expert can still change how the rest are grouped.
         params: The grouping knobs (:class:`Params`).
         similarity: ``{label: chapter set} -> {(a, b): number}``; default
             Jaccard of chapter sets (:func:`label_similarity`).
@@ -842,12 +844,20 @@ def propose(
     rows = sweep(grouped, params=params, similarity=similarity, tree=tree, pins=pins)
     if not k and pins.homes:
         # Pinned experts may be small, which makes a larger k feasible. Accepting an expert
-        # should not split the others, so the labels alone set how many experts there are,
-        # and those a person made beside the labels come on top.
+        # should not split the others, so the labels alone set how many experts there are
+        # beside the pinned ones: those of their groups that no pinned expert has a part of.
         free = sweep(
             grouped, params=replace(params, resamples=0), similarity=similarity
         )
-        k = choose_k(rows, limit=choose_k(free) + pins.unlabelled)
+        held = {lab for labs in pins.labels.values() for lab in labs}
+        alone = experts_at(
+            choose_k(free),
+            grouped,
+            dendrogram(grouped, similarity=similarity),
+            params=params,
+        )
+        others = sum(held.isdisjoint(e["labels"]) for e in alone)
+        k = choose_k(rows, limit=len(pins.labels) + others)
     experts = experts_at(k or choose_k(rows), grouped, tree, params=params, pins=pins)
     if not experts:
         raise ConjureError(NO_LABELS)
@@ -984,7 +994,9 @@ def check(shelf: Path) -> dict:
     no expert, an unknown status, a missing name or scope, decisions for an
     expert the plan no longer has) and what is not yet accepted: whole experts,
     and chapters that joined an accepted expert later (``unreviewed``; add them to
-    a ``home`` in ``experts.json`` to accept or move them).
+    a ``home`` in ``experts.json`` to accept or move them). Acceptance covers an
+    expert's home chapters: its references follow the labels on every run, and a
+    changed reference is not reported.
     """
     shelf = Path(shelf)
     chapters = read_chapters(shelf)

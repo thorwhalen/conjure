@@ -14,7 +14,7 @@ The fields of each expert:
 - `examples`: five to ten questions this expert answers, each answerable from its `home` chapters.
 - `rationale`: two to four sentences: why these labels go together, what the shared (`ref`) chapters bring, and anything a person should check.
 
-Then review the grouping and record proposals in the top-level list `review` of `experts.json` (do not move chapters yourself; a person does, by writing `home` and `ref` lists for an expert in `experts.json`):
+Then review the grouping and record proposals in the top-level list `review` of `experts.json` (do not move chapters yourself; a person does, by writing an expert's full `home` list in `experts.json` and running `conjure partition` again):
 
     {"kind": "merge|split|move|foundations|baseline", "experts": ["expert-1", "expert-3"], "chapters": [], "why": "one or two sentences"}
 

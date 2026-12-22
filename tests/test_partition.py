@@ -493,15 +493,100 @@ def test_whose_a_label_is():
 
     one, two = {"home": ["c1"]}, {"home": ["c2", "c3"]}
     assert holds({"a": one, "b": two}).labels == {"a": [], "b": ["bread"]}  # most chapters
-    assert holds({"a": {**one, "labels": ["bread"]}, "b": two}).labels == {
-        "a": ["bread"],
-        "b": [],
-    }  # accepted with it
+    accepted = {**one, "labels": ["bread"]}
+    assert holds({"a": accepted, "b": two}).labels == {"a": [], "b": ["bread"]}  # moved there
+    assert holds({"b": {"home": ["c2"]}, "z": accepted}).labels == {"b": [], "z": ["bread"]}  # a tie
     assert holds({"a": one}).labels == {"a": []}  # two of the three are free
     assert holds({"a": {**one, "labels": ["bread"]}}).labels == {"a": ["bread"]}
     assert holds({"a": {"home": ["c4"], "labels": ["bread"]}}).labels == {"a": ["soup"]}
+    # a label that is only ever second goes with a chapter that has it, not with a record
+    second = {**labels, "c1": ["bread", "safety"]}
+    soup = {"a": {"home": ["c4"], "labels": ["soup", "safety"]}}
+    assert P.pins_from(soup, second, known=second)[0].labels == {"a": ["soup"]}
     # one chapter in two entries: the first keeps it (and check reports it)
     assert holds({"a": one, "b": {"home": ["c1", "c2"]}}).homes == {"c1": "a", "c2": "b"}
+
+
+ONE_RUN = P.Params(resamples=1)
+PAIR = [["bread"]] * 4 + [["rolls"]] * 4 + [["bread", "rolls"]]  # grouped into one expert
+OTHERS = [["soup"]] * 8 + [["cheese"]] * 8 + [["jam"]] * 8
+
+
+def _by_label(plan):
+    return {lab: e for e in plan["experts"] for lab in e["labels"]}
+
+
+@pytest.mark.parametrize("accept", ["nothing", "with the split", "before the split"])
+def test_a_split_leaves_the_others_alone_and_takes_the_subject_along(tmp_path, accept):
+    shelf = _shelf_of(tmp_path, PAIR + OTHERS)
+    plan = P.propose(shelf, params=ONE_RUN)
+    assert plan["chosen_k"] == 4 and _by_label(plan)["bread"] is _by_label(plan)["rolls"]
+    if accept == "before the split":
+        _decide(shelf, **{e["id"]: {"status": "accepted"} for e in plan["experts"]})
+        P.freeze_accepted(shelf)
+    entries = P.read_decisions(shelf)["experts"]
+    first = _by_label(plan)["bread"]["id"]  # the id stays with one half
+    second = {"bread": "rolls", "rolls": "bread"}[first]
+    labels = P.read_labels(shelf, P.read_chapters(shelf))
+    for half in (first, second):
+        entries.setdefault(half, {})["home"] = [c for c, labs in labels.items() if labs[0] == half]
+    if accept != "nothing":
+        for e in {first, second, "soup", "cheese", "jam"}:
+            entries.setdefault(e, {})["status"] = "accepted"
+    _decide(shelf, **entries)
+    again = P.propose(shelf, params=ONE_RUN)
+    assert {e["id"]: e["labels"] for e in again["experts"]} == {
+        x: [x] for x in ("bread", "rolls", "soup", "cheese", "jam")
+    }
+    assert not any(e["added"] for e in again["experts"])
+    # a book on the subject that was split off joins the half that has it now
+    _shelf_of(tmp_path, PAIR + OTHERS + [[second]] * 6)
+    assert len(_by_label(P.propose(shelf, params=ONE_RUN))[second]["added"]) == 6
+
+
+def test_a_subject_moved_whole_stays_where_it_was_moved(tmp_path):
+    shelf = _shelf_of(tmp_path, PAIR + OTHERS)
+    plan = P.propose(shelf, params=ONE_RUN)
+    _decide(shelf, **{e["id"]: {"status": "accepted"} for e in plan["experts"]})
+    P.freeze_accepted(shelf)
+    entries = P.read_decisions(shelf)["experts"]
+    pair, rolls = _by_label(plan)["bread"]["id"], [f"b:{n}" for n in range(4, 8)]
+    entries[pair]["home"] = [c for c in entries[pair]["home"] if c not in rolls]
+    entries["soup"]["home"] += rolls
+    _decide(shelf, **entries)
+    _shelf_of(tmp_path, PAIR + OTHERS + [["rolls"]] * 4)
+    again = P.propose(shelf, params=ONE_RUN)
+    assert _by_label(again)["rolls"]["id"] == "soup" and len(_by_label(again)["rolls"]["added"]) == 4
+
+
+def test_merging_two_experts_splits_no_other(tmp_path):
+    rows = [
+        [f"s{n:02}"] + ([f"s{n ^ 1:02}"] if c < 2 + n % 3 else [])
+        for n in range(16)
+        for c in range(8)
+    ]
+    shelf = _shelf_of(tmp_path, rows)
+    plan = P.propose(shelf, params=ONE_RUN)
+    one, two = [e for e in plan["experts"] if len(e["labels"]) == 1][:2]
+    _decide(shelf, **{one["id"]: {"home": one["home"] + two["home"]}})
+    again = P.propose(shelf, params=ONE_RUN)
+    rest = [e["home"] for e in plan["experts"] if e not in (one, two)]
+    assert [e["home"] for e in again["experts"] if e["id"] != one["id"]] == rest
+
+
+@pytest.mark.parametrize("subject, before", [("beekeeping", False), ("safety", True)])
+def test_a_new_subject_gets_its_own_expert_when_all_are_accepted(tmp_path, subject, before):
+    """Also when an accepted expert has the subject as a second label (``before``)."""
+    subjects = ["bread", "soup", "cheese", "jam"]
+    rows = [[s] + ([subject] if before and c == 7 else []) for s in subjects for c in range(8)]
+    shelf = _shelf_of(tmp_path, rows)
+    plan = P.propose(shelf, params=ONE_RUN)
+    _decide(shelf, **{e["id"]: {"status": "accepted"} for e in plan["experts"]})
+    P.freeze_accepted(shelf)
+    _shelf_of(tmp_path, rows + [[subject]] * 10)
+    again = P.propose(shelf, params=ONE_RUN)
+    assert again["chosen_k"] == 5 and _by_label(again)[subject]["id"] == subject
+    assert len(_by_label(again)[subject]["home"]) == 10
 
 
 def test_where_a_label_that_is_never_primary_goes():
