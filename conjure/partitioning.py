@@ -295,7 +295,8 @@ def agglomerate(labels: list, similarity: dict, *, apart: Iterable[list] = ()) -
     maps a sorted label pair to a number (absent pairs count as 0).
 
     ``apart`` lists groups of labels that are given: each is put together first,
-    whatever its similarity, and no two of them are ever joined.
+    whatever its similarity, and no two of them are ever joined. At a tie they are
+    joined last: an unrelated label never goes to a given group for its small size.
     """
     n = len(labels)
     size = {i: 1 for i in range(n)}
@@ -330,7 +331,14 @@ def agglomerate(labels: list, similarity: dict, *, apart: Iterable[list] = ()) -
         if not pairs:
             return merges
         i, j = max(
-            pairs, key=lambda p: (sim[p], -(size[p[0]] + size[p[1]]), -p[0], -p[1])
+            pairs,
+            key=lambda p: (
+                sim[p],
+                given.isdisjoint(p),
+                -(size[p[0]] + size[p[1]]),
+                -p[0],
+                -p[1],
+            ),
         )
         new = merge(i, j)
         if given & {i, j}:
@@ -819,7 +827,8 @@ def propose(
 
     Args:
         k: The number of experts, the pinned ones included (0: the largest
-            feasible, :func:`choose_k`). Fewer are made when there are not enough
+            feasible, :func:`choose_k`; with decided homes, at most those experts plus
+            the groups they have no part of). Fewer are made when there are not enough
             primary labels for ``k``, and never fewer than are pinned. With a ``k`` of
             your own, accepting one expert can still change how the rest are grouped.
         params: The grouping knobs (:class:`Params`).
@@ -1032,6 +1041,10 @@ def check(shelf: Path) -> dict:
     ]
     placed = {c for e in plan["experts"] for c in e.get("home", []) + e.get("ref", [])}
     errors += [f"{c}: in no expert" for c in sorted(body - placed)]
+    errors += [
+        f"{c}: home in no expert, only shared"
+        for c in sorted(body & placed - homes.keys())
+    ]
     waiting = [e["id"] for e in plan["experts"] if e.get("status") != "accepted"]
     unreviewed = {
         e["id"]: e["added"]

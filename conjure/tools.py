@@ -551,7 +551,8 @@ def partition(
     :mod:`conjure.partitioning`; the knobs are :class:`conjure.partitioning.Params`.
 
     Args:
-        k: The number of experts (0: the largest feasible number).
+        k: The number of experts (0: the largest feasible number; once homes are decided,
+            at most those experts plus the groups they have no part of).
         min_chapters: Chapters an expert needs to be feasible.
         max_experts: Largest number of experts tried.
         max_memberships: Experts one chapter may belong to.

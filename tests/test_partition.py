@@ -539,9 +539,10 @@ def test_a_split_leaves_the_others_alone_and_takes_the_subject_along(tmp_path, a
         x: [x] for x in ("bread", "rolls", "soup", "cheese", "jam")
     }
     assert not any(e["added"] for e in again["experts"])
-    # a book on the subject that was split off joins the half that has it now
-    _shelf_of(tmp_path, PAIR + OTHERS + [[second]] * 6)
-    assert len(_by_label(P.propose(shelf, params=ONE_RUN))[second]["added"]) == 6
+    # a small book on the subject that was split off joins the half that has it now
+    _shelf_of(tmp_path, PAIR + OTHERS + [[second]] * 3)
+    joined = _by_label(P.propose(shelf, params=ONE_RUN))[second]
+    assert joined["id"] == second and len(joined["added"]) == 3
 
 
 def test_a_subject_moved_whole_stays_where_it_was_moved(tmp_path):
@@ -557,6 +558,33 @@ def test_a_subject_moved_whole_stays_where_it_was_moved(tmp_path):
     _shelf_of(tmp_path, PAIR + OTHERS + [["rolls"]] * 4)
     again = P.propose(shelf, params=ONE_RUN)
     assert _by_label(again)["rolls"]["id"] == "soup" and len(_by_label(again)["rolls"]["added"]) == 4
+
+
+def test_a_small_pinned_expert_takes_no_unrelated_subject(tmp_path):
+    """Unrelated subjects are joined at a tie: the size of a pinned half must not win it."""
+    sizes = {"bread": 4, "rolls": 4, "soup": 8, "cheese": 9, "jam": 4}
+    rows = [[s] for s, n in sizes.items() for _ in range(n)] + [["bread", "rolls"]] * 2
+    shelf = _shelf_of(tmp_path, rows)
+    plan = P.propose(shelf, params=ONE_RUN)
+    assert sorted(e["labels"] for e in plan["experts"]) == [["bread", "rolls"], ["cheese", "jam"], ["soup"]]
+    labels = P.read_labels(shelf, P.read_chapters(shelf))
+    _decide(shelf, **{h: {"home": [c for c in labels if labels[c][0] == h]} for h in ("bread", "rolls")})
+    again = P.propose(shelf, params=ONE_RUN)
+    assert sorted(e["labels"] for e in again["experts"]) == [["bread"], ["cheese", "jam"], ["rolls"], ["soup"]]
+    assert not any(e["added"] for e in again["experts"])
+
+
+def test_a_chapter_taken_out_of_its_home_and_only_shared_is_an_error(tmp_path):
+    shelf = _shelf_of(tmp_path, [["bread", "soup"]] + [["bread"]] * 7 + [["soup"]] * 8)
+    ready = {"status": "accepted", "name": "n", "scope": "s"}
+    _decide(shelf, **{e["id"]: ready for e in P.propose(shelf, params=ONE_RUN)["experts"]})
+    P.freeze_accepted(shelf)
+    assert P.check(shelf)["ready"]
+    entries = P.read_decisions(shelf)["experts"]
+    entries["bread"]["home"].remove("b:0")
+    _decide(shelf, **entries)
+    report = P.check(shelf)
+    assert report["errors"] == ["b:0: home in no expert, only shared"] and not report["ready"]
 
 
 def test_merging_two_experts_splits_no_other(tmp_path):
