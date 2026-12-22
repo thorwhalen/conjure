@@ -19,6 +19,7 @@ depth asks for, then ``merge``, ``lint`` and ``emit`` fold it in.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, Optional
@@ -30,6 +31,7 @@ from conjure import emit as _emit
 from conjure import partitioning as _partition
 from conjure import split as _split
 from conjure import runtime
+from conjure.assemble import expert_sources
 from conjure.base import Bundle, ConjureError, read_jsonl, slugify
 from conjure.base import log_event
 from conjure.corpus import add_source, new_manifest
@@ -112,14 +114,23 @@ def build(
     source_id: str = "",
     source_title: str = "",
     scope: str = "",
+    plan: str = "",
+    expert: str = "",
 ) -> dict:
     """Build an expert agent from a book, an author's articles, or a folder of papers.
+
+    With ``plan`` and ``expert``, build one accepted expert of a partition plan
+    instead: a source per chapter, home chapters first, from the files that
+    ``split-chapters`` wrote. The title and scope are the expert's, and each
+    chapter keeps the author, year, edition, identifier and rights of its row in
+    ``chapters.jsonl``; the arguments fill in what a row does not say.
 
     Reads and extracts every source (deterministic, no model calls), emits a
     working skill, and returns the plan of the judgement work the depth asks for.
 
     Args:
-        sources: A file, a folder (one source per file) or a list of them.
+        sources: A file, a folder (one source per file) or a list of them. With
+            ``plan``: the folder (or folders) under which the books were split.
         out: The bundle folder. Default: ``~/.local/share/conjure/bundles/<slug>``.
         title: The agent's title (default: the single source's file name).
         author: The author, for the voice and the knowledge boundary.
@@ -143,10 +154,52 @@ def build(
             person ("Answers questions on ..."): the opening of its skill
             description and of ``AGENTS.md``, in place of the list of works.
             Use it for an expert built across works.
+        plan: A shelf folder, or its ``plan.json``.
+        expert: The id of the plan's expert to build.
     """
     reader = resolve(reader)
-    files = expand_sources(sources)
-    label = title or (files[0].stem if len(files) == 1 else Path(str(sources)).name)
+    if bool(plan) != bool(expert):
+        raise ConjureError(
+            "plan= and expert= go together: the shelf, and the id of one of its accepted "
+            "experts (`conjure check-partition <shelf>` says which are not accepted yet)."
+        )
+    given = {
+        "author": author,
+        "year": year,
+        "edition": edition,
+        "identifier": identifier,
+        "rights": rights,
+    }
+    built = {}
+    if plan:
+        if source_id or source_title:
+            raise ConjureError(
+                "With plan=, each chapter is a source named after its book and chapter: "
+                "leave out source_id and source_title."
+            )
+        shelf = Path(plan).expanduser()
+        built, items = expert_sources(
+            shelf if shelf.is_dir() else shelf.parent,
+            expert,
+            [sources] if isinstance(sources, (str, Path)) else sources,
+        )
+        items = [{**given, **item} for item in items]
+        label, scope = title or built["name"], scope or built["scope"]
+        authors = {item["author"] for item in items}
+        author = authors.pop() if len(authors) == 1 else ""
+    else:
+        files = expand_sources(sources)
+        label = title or (files[0].stem if len(files) == 1 else Path(str(sources)).name)
+        one = len(files) == 1
+        items = [
+            {
+                **given,
+                "path": f,
+                "title": source_title or (title if one else ""),
+                "source_id": source_id if one else "",
+            }
+            for f in files
+        ]
     slug = slugify(label)
     root = Path(out).expanduser() if out else DFLT_BUNDLES_DIR / slug
     bundle = Bundle.at(root)
@@ -168,20 +221,24 @@ def build(
     manifest["include_text"] = not no_text
     manifest["targets"] = _names(targets)
     manifest["target"] = _depth.target(depth, facets)
-    for f in files:
-        add_source(
+    if built:
+        manifest["expert"] = {k: built[k] for k in ("id", "home", "ref")}
+    for item in items:
+        sid = add_source(
             bundle,
             manifest,
-            f,
-            title=source_title or (title if len(files) == 1 else ""),
-            source_id=source_id if len(files) == 1 else "",
-            authors=author,
-            year=year,
-            edition=edition,
-            identifier=identifier,
-            rights=rights,
+            item["path"],
+            title=item["title"],
+            source_id=item["source_id"],
+            authors=item["author"],
+            year=item["year"],
+            edition=item["edition"],
+            identifier=item["identifier"],
+            rights=item["rights"],
             reader=reader,
         )
+        if built:
+            manifest["sources"][sid] |= {k: item[k] for k in ("chapter", "role")}
     bundle.save(manifest)
     written = _emit.emit(bundle, manifest)
     tasks = _depth.plan(manifest, manifest["target"], instructions_dir=FACETS_DIR)
@@ -235,6 +292,62 @@ def add(
     b.save(manifest)
     _emit.emit(b, manifest)
     return {"added": added, "next": f"conjure plan {b.root}"}
+
+
+def supplement(
+    bundle: str,
+    path: str,
+    *,
+    when: str = "",
+    rights: str = "unknown",
+    remove: bool = False,
+) -> dict:
+    """Point the agent at material beside its corpus: a report, a dataset, a folder of papers.
+
+    The bundle's ``AGENTS.md`` lists it with ``when``, one line on when to read it,
+    and tells the agent to cite it apart from the authors. It is not read into the
+    corpus: search does not cover it, and a skill installed elsewhere does not see it.
+
+    Args:
+        bundle: The bundle folder.
+        path: A file or folder. It is recorded relative to the bundle, so keep the two together.
+        when: When to read it ("for results later than 2020"). Given again, it replaces the line.
+        rights: Its rights, as for a source. Inside the bundle it is published with
+            it, so ``check-release`` holds it until they are declared open.
+        remove: Drop it from the list (the file stays).
+    """
+    b = _bundle(bundle)
+    manifest = b.load()
+    listed = {s["path"]: s for s in manifest.get("supplements", [])}
+    name = _relative(path, b.root)
+    if remove:
+        if name not in listed:
+            raise ConjureError(
+                f"{name} is not a supplement; the bundle has {', '.join(listed) or 'none'}."
+            )
+        del listed[name]
+    else:
+        if not Path(path).expanduser().exists():
+            raise ConjureError(f"No file or folder at {path}.")
+        if not when.strip():
+            raise ConjureError(
+                "Say when the agent should read it: --when 'for results later than 2020'."
+            )
+        listed[name] = {"path": name, "when": " ".join(when.split()), "rights": rights}
+    manifest["supplements"] = list(listed.values())
+    log_event(manifest, f"{'removed' if remove else 'added'} supplement {name}")
+    b.save(manifest)
+    _emit.write_notice(b, manifest)
+    _emit.write_agents_md(b, manifest)
+    return {"supplements": manifest["supplements"]}
+
+
+def _relative(path: str, root: Path) -> str:
+    """``path`` as written from ``root``, with forward slashes."""
+    try:
+        return Path(os.path.relpath(Path(path).expanduser().resolve(), root)).as_posix()
+    except ValueError as e:  # Windows: another drive
+        raise ConjureError(f"{path} is on another drive than the bundle: {e}.") from e
 
 
 def plan(bundle: str, *, depth: str = "", facets: str = "") -> dict:
@@ -735,6 +848,7 @@ def split_chapters(
 _dispatch_funcs = [
     build,
     add,
+    supplement,
     plan,
     brief,
     deepen,

@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: MIT
+"""From one expert of a partition plan to the sources of its bundle.
+
+A plan (:mod:`conjure.partitioning`) names chapters; a bundle is built from files.
+:func:`expert_sources` joins the two: for one accepted expert, the file of each of
+its chapters, home chapters first, with the chapter's own author, year and rights,
+so an expert across books still attributes every view to who holds it.
+
+The files are the ones :func:`conjure.split.split_pdf` wrote: a ``parts.json``
+beside them says which chapter each holds. A chapter cut into several files
+under the size cap gives one source per file, in order.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from pathlib import Path
+from typing import Iterable
+
+from conjure.base import ConjureError, slugify
+from conjure.partitioning import check, read_chapters, read_plan
+from conjure.split import MANIFEST_FILE
+
+#: What a chapter row may say of its book, passed on to the source built from it.
+BOOK_FIELDS = ("author", "year", "edition", "identifier", "rights")
+
+
+def chapter_files(folders: Iterable) -> dict:
+    """``{chapter id: [its files, in order]}`` from every ``parts.json`` under ``folders``.
+
+    Two manifests holding the same chapter are an error naming both: which one is
+    right is not ours to guess.
+    """
+    found, where = {}, {}
+    manifests = {
+        m.resolve()
+        for folder in folders
+        for m in Path(folder).expanduser().rglob(MANIFEST_FILE)
+    }
+    for manifest in sorted(manifests):
+        chapters = {}
+        for f in json.loads(manifest.read_text(encoding="utf-8")).get("files", []):
+            if f.get("id"):
+                chapters.setdefault(f["id"], []).append(
+                    (f.get("part") or 1, manifest.parent / f["file"])
+                )
+        for cid, files in chapters.items():
+            if cid in where:
+                raise ConjureError(
+                    f"{cid} is in two splits, {where[cid]} and {manifest}: give the folder of one."
+                )
+            where[cid] = manifest
+            found[cid] = [path for _, path in sorted(files)]
+    return found
+
+
+def ready_expert(shelf: Path, expert: str) -> dict:
+    """The accepted ``expert`` of a shelf's plan, as decided; a :class:`ConjureError` says what is missing.
+
+    Only what concerns this expert holds it back: the others may still be in review.
+    """
+    entries = {e["id"]: e for e in read_plan(shelf)["experts"]}
+    accepted = sorted(i for i, e in entries.items() if e["status"] == "accepted")
+    if expert not in entries:
+        raise ConjureError(
+            f"The plan has no expert {expert!r}. Accepted: {', '.join(accepted) or 'none yet'}; "
+            f"all: {', '.join(sorted(entries))}."
+        )
+    found = entries[expert]
+    if expert not in accepted:
+        raise ConjureError(
+            f"{expert} is {found['status']}, not accepted. Accepting is a person's decision: "
+            '`"status": "accepted"` in experts.json.'
+        )
+    report = check(shelf)
+    own = (expert, *found["home"], *found["ref"])
+    problems = [
+        p for p in report["errors"] if p.startswith(tuple(f"{x}: " for x in own))
+    ]
+    if expert in report["unreviewed"]:
+        joined = ", ".join(report["unreviewed"][expert])
+        problems.append(f"{expert}: chapters joined it and were not reviewed: {joined}")
+    if problems:
+        raise ConjureError(
+            f"{expert} is not ready to build:\n- " + "\n- ".join(problems)
+        )
+    return found
+
+
+def expert_sources(shelf, expert: str, folders: Iterable) -> tuple:
+    """``(expert, sources)``: the plan's entry, and one record per file to build it from.
+
+    A record holds ``path``, ``source_id``, ``title``, ``chapter`` (its id), ``role``
+    (``home`` or ``ref``) and the :data:`BOOK_FIELDS` its row gives.
+    """
+    shelf = Path(shelf).expanduser()
+    entry = ready_expert(shelf, expert)
+    rows = {c["id"]: c for c in read_chapters(shelf)}
+    files = chapter_files(folders)
+    wanted = [(cid, role) for role in ("home", "ref") for cid in entry[role]]
+    missing = [cid for cid, _ in wanted if cid not in files]
+    if missing:
+        raise ConjureError(
+            f"No file for {', '.join(missing)} under the folders given. Split each book with "
+            "`conjure split-chapters <pdf> --chapters <shelf>/chapters.jsonl --source <id>`, "
+            f"which records in {MANIFEST_FILE} the chapter each file holds."
+        )
+    gone = [str(p) for cid, _ in wanted for p in files[cid] if not p.is_file()]
+    if gone:
+        raise ConjureError(
+            f"{MANIFEST_FILE} names files that are not there: {', '.join(gone)}"
+        )
+    sources, used = [], Counter()
+    for cid, role in wanted:
+        row, parts = rows[cid], files[cid]
+        for n, path in enumerate(parts, 1):
+            part = f" (part {n} of {len(parts)})" if len(parts) > 1 else ""
+            sid = _source_id(row) + (f"-part{n}" if part else "")
+            used[sid] += 1
+            sources.append(
+                {
+                    "path": path,
+                    "source_id": f"{sid}-{used[sid]}" if used[sid] > 1 else sid,
+                    "title": _title(row) + part,
+                    "chapter": cid,
+                    "role": role,
+                    **{k: str(row[k]) for k in BOOK_FIELDS if row.get(k)},
+                }
+            )
+    return entry, sources
+
+
+def _source_id(row: dict) -> str:
+    """The id anchors carry: the book and the chapter, ``bread-ferments-ch03``."""
+    chapter = str(row.get("chapter") or "")
+    tail = f"ch{chapter.zfill(2)}" if chapter else row["title"]
+    # Each half is shortened by itself: a long book id must not swallow the chapter.
+    return f"{slugify(row['source'])}-{slugify(tail, max_length=24)}"
+
+
+def _title(row: dict) -> str:
+    """The chapter's title and where it is: ``Sourdough (ch. 3 of bread-ferments)``."""
+    book = row.get("book") or row["source"]
+    chapter = f"ch. {row['chapter']} of " if row.get("chapter") else ""
+    return f"{row['title']} ({chapter}{book})"

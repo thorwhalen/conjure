@@ -134,6 +134,12 @@ def lint(bundle: Bundle, manifest: dict) -> dict:
                 problems.append(
                     f"{name}:{n}: no verified_by; resolve it against an API or registry"
                 )
+    problems += [
+        f"supplement {s['path']}: not there any more; put it back, or drop it with "
+        "`conjure supplement <bundle> <path> --remove`"
+        for s in manifest.get("supplements", [])
+        if not (bundle.root / s["path"]).exists()
+    ]
     author = bundle.root / AUTHOR_FILE
     if author.is_file():
         text = author.read_text(encoding="utf-8")

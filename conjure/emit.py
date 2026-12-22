@@ -620,7 +620,29 @@ def write_agents_md(bundle: Bundle, manifest: dict) -> Path:
         scripts=f"skills/{slug}/scripts",
         refs=f"skills/{slug}/references",
     )
-    return write_text(bundle.root / "AGENTS.md", body + release_section(manifest))
+    return write_text(
+        bundle.root / "AGENTS.md",
+        body + supplements_section(manifest) + release_section(manifest),
+    )
+
+
+def supplements_section(manifest: dict) -> str:
+    """The material beside the corpus (``conjure supplement``), with when to read each. Empty when none."""
+    listed = manifest.get("supplements", [])
+    if not listed:
+        return ""
+    lines = [
+        "",
+        "## Beside the corpus",
+        "",
+        "Added by the user, and not part of the corpus: search does not cover it. When a question "
+        "fits a line below, or the corpus is silent or dated on it, open that file (paths are from "
+        "this file's folder) before you answer from your own knowledge. Cite it by its file name, "
+        "apart from the authors, and say so when it disagrees with the corpus or is newer.",
+        "",
+    ]
+    lines += [f"- `{s['path']}`: {s['when']}" for s in listed]
+    return "\n".join(lines) + "\n"
 
 
 def release_section(manifest: dict) -> str:

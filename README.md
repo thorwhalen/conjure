@@ -41,16 +41,25 @@ conjure add topic-expert later-article.pdf --year 2021
 
 Each source keeps its own anchors (`[paper-a §0003]`), and positions are linked across sources (`disagrees-with`), never merged.
 
+An agent also needs what came after its sources, or beside them. `conjure supplement` lists a report, a dataset or a folder of papers in the bundle's `AGENTS.md`, with when to read it; it stays out of the corpus and is cited apart from the authors:
+
+```bash
+conjure supplement topic-expert reports/since-2021.md --when "for results later than 2021"
+```
+
 ## Several books: experts by subject, not by book
 
-When a corpus holds several books on overlapping subjects, one expert per book gives near-duplicates. The partition step proposes experts from the chapters' subjects instead, in a **shelf** folder holding `chapters.jsonl` (one row per chapter: `source`, `chapter`, `title`, `synopsis`, and optionally `author`, `kind`, `sections` and draft `themes`):
+When a corpus holds several books on overlapping subjects, one expert per book gives near-duplicates. The partition step proposes experts from the chapters' subjects instead, in a **shelf** folder holding `chapters.jsonl` (one row per chapter: `source`, `chapter`, `title`, `synopsis`, and optionally `author`, `book`, `year`, `edition`, `identifier`, `rights`, `kind`, `sections` and draft `themes`):
 
 ```bash
 conjure label-chapters ./shelf             # an agent induces the labels and labels every chapter
 conjure partition ./shelf                  # code groups the labels into experts: plan.json
 conjure name-experts ./shelf               # an agent names and scopes each expert in experts.json, proposes merges and splits
 conjure check-partition ./shelf            # after you edit experts.json and accept each expert
+conjure build ./books --plan ./shelf --expert bread-baking --out ./bread-expert   # one bundle per accepted expert
 ```
+
+The last step needs each book split into chapter files that carry the shelf's chapter ids: `conjure split-chapters book.pdf --out ./books/book-chapters --chapters ./shelf/chapters.jsonl --source <book id>`. The bundle has one source per chapter, the expert's own chapters first and then the shared ones, and every source keeps its chapter's author, year and rights.
 
 A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`. The code never overwrites them; when you accept an expert it adds that expert's chapters there, so a rerun after new books cannot move them. A `home` is the expert's full list of chapters: to move, split or merge, copy the list from `plan.json`, edit it, and run `conjure partition` again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as `unreviewed` until you add it to a `home`; acceptance does not cover the chapters an expert only shares (`ref`), which follow the labels. To let an expert be regrouped, delete its `home` and `labels` and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
 
