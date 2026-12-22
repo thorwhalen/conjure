@@ -59,7 +59,17 @@ conjure check-partition ./shelf            # after you edit experts.json and acc
 conjure build ./books --plan ./shelf --expert bread-baking --out ./bread-expert   # one bundle per accepted expert
 ```
 
-The last step needs each book split into chapter files that carry the shelf's chapter ids: `conjure split-chapters book.pdf --out ./books/book-chapters --chapters ./shelf/chapters.jsonl --source <book id>`. The bundle has one source per chapter, the expert's own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in `chapters.jsonl` gives.
+Before you build, test whether the experts can be told apart, and once some are accepted, write the skill that says which one to ask:
+
+```bash
+conjure write-questions ./shelf            # an agent writes questions from each chapter
+conjure route ./shelf                      # an agent that sees only the experts' names and scopes says who answers each
+conjure roster ./shelf --bundles ./experts # a skill that lists the accepted experts and how to choose
+```
+
+`route` reports how often the first expert named, or one of three, holds the chapter the question came from, next to what a blind pick would score, and which experts are taken for each other. The roster is the very text the router chose by.
+
+`conjure build --plan` needs each book split into chapter files that carry the shelf's chapter ids: `conjure split-chapters book.pdf --out ./books/book-chapters --chapters ./shelf/chapters.jsonl --source <book id>`. The bundle has one source per chapter, the expert's own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in `chapters.jsonl` gives.
 
 A build reads the files where they are. To have them in the bundle, for a figure or a page the text renders badly:
 

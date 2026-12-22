@@ -43,8 +43,13 @@ conjure label-chapters <shelf>     # agent: labels.jsonl (add --second, on anoth
 conjure partition <shelf>          # code: plan.json, with the per-book and per-author baselines
 conjure name-experts <shelf>       # agent: experts.json with names, scopes, merge and split proposals
 conjure check-partition <shelf>    # after the user edits experts.json and accepts each expert
+conjure write-questions <shelf>    # agent: routing/questions.jsonl, two or three per chapter
+conjure route <shelf>              # agent: who answers each question, from the experts' lines alone; prints the scores
 conjure build <books> --plan <shelf> --expert <id> --out <bundle>   # one bundle per accepted expert
+conjure roster <shelf> --bundles <folder of bundles>   # the skill that says which expert to ask
 ```
+
+Read `route`'s result before the user accepts: a pair high in `confused` needs scopes and "not for" lines written further apart (edit `experts.json`, then `conjure route` again), or a merge; `top_1` near `by_chance` means that the lines do not tell the experts apart. No threshold is proven: compare one set of descriptions, or one cut, with another. When you route the questions yourself instead of `conjure route`, do it in a fresh subagent given `conjure route <shelf> --dry-run`'s brief: whoever has read the plan is not a fair router.
 
 Show the user the plan (experts, their chapters, the baselines, the review proposals). Accepting an expert is the user's decision; never set `"status": "accepted"` in `experts.json` yourself. `build --plan` finds the chapter files through the `parts.json` that `split-chapters --chapters <shelf>/chapters.jsonl --source <book id>` writes. When its result has `notes`, look at what they ask you to check before you go on.
 
