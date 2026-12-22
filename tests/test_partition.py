@@ -306,7 +306,7 @@ def test_the_sweep_describes_what_is_built(shelf):
     plan = P.propose(shelf, params=PARAMS)
     _decide(shelf, **{e["id"]: {"status": "accepted"} for e in plan["experts"][:2]})
     built = {k: P.propose(shelf, k=k, params=PARAMS) for k in (2, 3, 4, 5)}
-    assert [len(p["experts"]) for p in built.values()] == [2, 3, 4, 4]  # no fifth has a home
+    assert [len(p["experts"]) for p in built.values()] == [2, 3, 4, 5]
     for again in built.values():
         assert again["chosen_k"] == len(again["experts"])
         row = next(r for r in again["sweep"] if r["k"] == again["chosen_k"])
@@ -316,9 +316,12 @@ def test_the_sweep_describes_what_is_built(shelf):
     assert P.propose(shelf, k=1, params=PARAMS)["chosen_k"] == 2
 
 
-def test_a_new_group_never_inherits_an_accepted_name(shelf):
-    """The accepted id's label moves to chapters nobody reviewed; its own chapters lose it."""
-    first = _accept_first(shelf, P.propose(shelf, params=PARAMS))
+@pytest.mark.parametrize("accepted", [True, False])
+def test_a_new_group_never_inherits_a_decided_name(shelf, accepted):
+    """The expert's label moves to chapters nobody reviewed; its own chapters lose it."""
+    first = P.propose(shelf, params=PARAMS)["experts"][0]
+    status = {"status": "accepted"} if accepted else {"home": first["home"]}
+    _decide(shelf, **{first["id"]: status})
     eid, home = first["id"], set(first["home"])
     others = [
         c["id"] for c in P.labelled(P.read_chapters(shelf)) if c["id"] not in home
@@ -370,6 +373,155 @@ def test_a_pinned_chapter_with_only_rare_labels_is_no_orphan(shelf):
     again = P.propose(shelf, params=PARAMS)
     assert again["orphans"] == []
     assert lonely in next(e for e in again["experts"] if e["id"] == first["id"])["home"]
+
+
+def _shelf_of(tmp_path, rows):
+    """A shelf of invented chapters, one ``[labels]`` per row, ids ``b:0``, ``b:1``..."""
+    lines = [
+        {"source": "b", "chapter": str(n), "title": "t", "synopsis": "s", "themes": labs}
+        for n, labs in enumerate(rows)
+    ]
+    (tmp_path / P.CHAPTERS_FILE).write_text(
+        "".join(json.dumps(r) + "\n" for r in lines), encoding="utf-8"
+    )
+    return tmp_path
+
+
+def test_a_label_that_is_never_primary_follows_its_chapters(tmp_path):
+    """Six clean subjects, and ``safety`` only ever second: six experts, not three."""
+    subjects = [f"s{n}" for n in range(6)]
+    rows = [
+        [s] + ([subjects[(n + 1) % 6]] if c < 2 else []) + (["safety"] if c == 7 else [])
+        for n, s in enumerate(subjects)
+        for c in range(8)
+    ]
+    shelf = _shelf_of(tmp_path, rows)
+    params = P.Params(resamples=1)
+    plan = P.propose(shelf, params=params)
+    assert [len(e["home"]) for e in plan["experts"]] == [8] * 6 and plan["chosen_feasible"]
+    assert sum("safety" in e["labels"] for e in plan["experts"]) == 1
+    assert P.propose(shelf, k=9, params=params)["chosen_k"] == 6
+    # accepting the one that has it changes nothing for the others
+    holder = next(e for e in plan["experts"] if "safety" in e["labels"])
+    _decide(shelf, **{holder["id"]: {"status": "accepted"}})
+    again = P.propose(shelf, params=params)
+    assert [(e["id"], e["home"], e["ref"]) for e in again["experts"]] == [
+        (e["id"], e["home"], e["ref"]) for e in plan["experts"]
+    ]
+
+
+def test_a_shelf_with_no_usable_label_says_so(tmp_path):
+    shelf = _shelf_of(tmp_path, [["a"], ["b"]])
+    for k in (0, 3):
+        with pytest.raises(P.ConjureError, match="No labels"):
+            P.propose(shelf, k=k, params=P.Params(min_label_support=2))
+
+
+def test_a_chapter_the_shelf_lacks_is_an_error_after_a_rerun_too(shelf):
+    plan = P.propose(shelf, params=PARAMS)
+    first = plan["experts"][0]
+    _decide(shelf, **{first["id"]: {"home": [*first["home"], "kitchen-garden:49"]}})
+    for _ in range(2):
+        assert f"{first['id']}: unknown chapter kitchen-garden:49" in P.check(shelf)["errors"]
+        P.propose(shelf, params=PARAMS)
+
+
+def test_acceptance_with_no_chapters_is_never_passed_on(shelf):
+    """Accepted, but the plan it was accepted in is gone: the new group is somebody else."""
+    first = P.propose(shelf, params=PARAMS)["experts"][0]
+    for entry in ({"status": "accepted"}, {"status": "accepted", "home": []}):
+        _decide(shelf, **{first["id"]: entry})
+        (shelf / P.PLAN_FILE).rename(shelf / "old-plan.json")
+        again = P.propose(shelf, params=PARAMS)
+        assert all(e["status"] == "proposed" and e["home"] for e in again["experts"])
+        assert again["stale_decisions"] == [first["id"]]
+    _decide(shelf, **{first["id"]: {"home": []}})  # decides nothing
+    again = P.propose(shelf, params=PARAMS)
+    assert again["stale_decisions"] == [] and all(e["home"] for e in again["experts"])
+
+
+def test_an_accepted_expert_whose_chapters_all_moved_is_not_frozen_empty(shelf):
+    a, b = P.propose(shelf, params=PARAMS)["experts"][:2]
+    _decide(
+        shelf,
+        **{a["id"]: {"status": "accepted"}, b["id"]: {"home": b["home"] + a["home"]}},
+    )
+    assert P.freeze_accepted(shelf) == []
+    assert "home" not in P.read_decisions(shelf)["experts"][a["id"]]
+
+
+@pytest.mark.parametrize("home", [None, "bread-ferments:1", [1]])
+def test_a_home_that_is_no_list_is_refused_by_name(shelf, home):
+    _decide(shelf, **{"bread-baking": {"home": home}})
+    with pytest.raises(P.ConjureError, match="home.*bread-baking"):
+        P.propose(shelf, params=PARAMS)
+
+
+def test_what_a_person_decided_wins_where_entries_overlap(shelf):
+    plan = P.propose(shelf, params=PARAMS)
+    a, b = plan["experts"][:2]
+    twice = a["home"][0]
+    _decide(
+        shelf,
+        **{a["id"]: {"home": a["home"]}, b["id"]: {"home": [*b["home"], twice], "ref": b["home"][:1]}},
+    )
+    again = P.propose(shelf, params=PARAMS)
+    assert not set(again["experts"][1]["home"]) & set(again["experts"][1]["ref"])
+    [error] = [e for e in P.check(shelf)["errors"] if "home in" in e]
+    assert twice in error and a["id"] in error and b["id"] in error
+
+
+def test_a_small_expert_a_person_made_is_feasible_and_keeps_its_place(tmp_path):
+    rows = [["bread"]] * 8 + [["soup"]] * 8 + [["bread", "ovens"]] * 2
+    shelf = _shelf_of(tmp_path, rows)
+    params = P.Params(min_chapters=6, resamples=4)
+    _decide(shelf, ovens={"home": ["b:16"]}, crusts={"home": ["b:17"]})
+    plan = P.propose(shelf, params=params)
+    by_id = {e["id"]: e for e in plan["experts"]}
+    assert by_id["ovens"]["home"] == ["b:16"] and by_id["crusts"]["home"] == ["b:17"]
+    assert plan["chosen_k"] == len(by_id) == 4 and plan["chosen_feasible"]
+    assert plan["pins"]["pinned"] == 2 and plan["pins"]["carried_over"] == ["crusts", "ovens"]
+    assert P.propose(shelf, k=3, params=params)["chosen_k"] == 3  # the two count
+    assert next(r for r in plan["sweep"] if r["k"] == 4)["stability"] == 1.0
+
+
+def test_whose_a_label_is():
+    labels = {"c1": ["bread"], "c2": ["bread"], "c3": ["bread"], "c4": ["soup"]}
+
+    def holds(decided, known=("c1", "c2", "c3", "c4")):
+        return P.pins_from(decided, labels, known=known)[0]
+
+    one, two = {"home": ["c1"]}, {"home": ["c2", "c3"]}
+    assert holds({"a": one, "b": two}).labels == {"a": [], "b": ["bread"]}  # most chapters
+    assert holds({"a": {**one, "labels": ["bread"]}, "b": two}).labels == {
+        "a": ["bread"],
+        "b": [],
+    }  # accepted with it
+    assert holds({"a": one}).labels == {"a": []}  # two of the three are free
+    assert holds({"a": {**one, "labels": ["bread"]}}).labels == {"a": ["bread"]}
+    assert holds({"a": {"home": ["c4"], "labels": ["bread"]}}).labels == {"a": ["soup"]}
+    # one chapter in two entries: the first keeps it (and check reports it)
+    assert holds({"a": one, "b": {"home": ["c1", "c2"]}}).homes == {"c1": "a", "c2": "b"}
+
+
+def test_where_a_label_that_is_never_primary_goes():
+    labels = {
+        "c1": ["bread", "safety"],
+        "c2": ["soup", "safety"],
+        "c3": ["soup", "safety"],
+    }
+    pins = P.Pins(homes={"c1": "x"}, labels={"x": ["bread", "safety"]})
+    for p, group in ((P.Pins(), ["safety", "soup"]), (pins, ["bread", "safety"])):
+        assert "safety" not in P.anchors(labels, p)
+        assert group in P.label_groups(2, labels, P.dendrogram(labels, pins=p), pins=p)
+    alone = P.Pins(homes={"c1": "x"}, labels={"x": ["safety"]})
+    assert P.anchors(labels, alone) == ["bread", "safety", "soup"]
+
+
+def test_fewer_experts_than_asked_for_is_not_feasible(tmp_path):
+    shelf = _shelf_of(tmp_path, [["bread"]] * 8)
+    plan = P.propose(shelf, params=P.Params(min_experts=2, min_chapters=2))
+    assert plan["chosen_k"] == 1 and not plan["chosen_feasible"]
 
 
 def test_groups_kept_apart_are_joined_first_and_never_together():

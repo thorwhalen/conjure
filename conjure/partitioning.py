@@ -396,27 +396,96 @@ def assign(
     return experts
 
 
+def anchors(labels: dict, pins: Pins = Pins()) -> list:
+    """The labels that get grouped: those that are the primary label of some chapter.
+
+    Each brings its group a home chapter. Any other label is only ever a second
+    subject (safety, say) and follows the chapters that have it (:func:`label_groups`),
+    unless a pinned expert has no better one.
+
+    >>> anchors({"c1": ["bread", "safety"], "c2": ["soup", "bread"]})
+    ['bread', 'soup']
+    """
+    primary = {labs[0] for labs in labels.values()}
+    present = {lab for labs in labels.values() for lab in labs}
+    alone = [g for g in pins.groups if primary.isdisjoint(g)]
+    return sorted(primary | {lab for g in alone for lab in g if lab in present})
+
+
+def most_groups(names: list, pins: Pins = Pins()) -> int:
+    """How many groups the anchors ``names`` can make: a pinned expert's labels stay together."""
+    owner = {lab: eid for eid, labs in pins.labels.items() for lab in labs}
+    return len(
+        {("expert", owner[lab]) if lab in owner else ("label", lab) for lab in names}
+    )
+
+
+def label_groups(k: int, labels: dict, tree: tuple, *, pins: Pins = Pins()) -> list:
+    """The ``k`` groups of labels that ``tree`` gives, every label in one of them.
+
+    A label that is no anchor joins the pinned expert that holds it, or else the
+    group that is home to most of its chapters (ties: the first group). Never fewer groups than pinned experts with labels,
+    nor more than :func:`most_groups`.
+    """
+    names, merges = tree
+    groups = cut(names, merges, min(max(k, 1), most_groups(names, pins)))
+    group_of = {lab: n for n, g in enumerate(groups) for lab in g}
+    pinned_at = {
+        eid: group_of[lab]
+        for eid, labs in pins.labels.items()
+        for lab in labs
+        if lab in group_of
+    }
+    homes = {
+        cid: pinned_at.get(pins.homes[cid])
+        if cid in pins.homes
+        else group_of.get(labs[0])
+        for cid, labs in labels.items()
+    }
+    owner = {lab: eid for eid, labs in pins.labels.items() for lab in labs}
+    joined = [list(g) for g in groups]
+    for lab, cids in sorted(chapters_of(labels).items()):
+        if lab in group_of:
+            continue
+        if owner.get(lab) in pinned_at:
+            joined[pinned_at[owner[lab]]].append(lab)
+        else:
+            votes = Counter(homes[c] for c in cids if homes[c] is not None)
+            if votes:
+                joined[min(votes, key=lambda n: (-votes[n], n))].append(lab)
+    return [sorted(g) for g in joined]
+
+
 def experts_at(
     k: int, labels: dict, tree: tuple, *, params: Params, pins: Pins = Pins()
 ) -> list:
-    """At most ``k`` experts, the pinned ones included, each with a home chapter.
+    """``k`` experts, the pinned ones included, each with a home chapter.
 
-    Fewer than ``k`` when a group would be home to no chapter (it is joined to
-    its nearest one), and never fewer than the pinned experts.
+    Never fewer than are pinned, nor more than there are :func:`anchors` for.
     """
-    names, merges = tree
-    units = len(names) - sum(len(g) - 1 for g in pins.groups)
-    k = min(max(k - pins.unlabelled, len(pins.groups)), units)
-    while True:
-        experts = assign(
-            cut(names, merges, k),
-            labels,
-            max_memberships=params.max_memberships,
-            pins=pins,
+    experts = assign(
+        label_groups(k - pins.unlabelled, labels, tree, pins=pins),
+        labels,
+        max_memberships=params.max_memberships,
+        pins=pins,
+    )
+    return sorted(experts, key=lambda e: (-len(e["labels"]), e["labels"]))
+
+
+def is_feasible(experts: list, measured: dict, *, params: Params) -> bool:
+    """Whether experts cover every chapter, are enough, and each has enough material.
+
+    A pinned expert (one with an ``id``) may be small: a person decided it.
+    """
+    return (
+        measured["experts"] >= params.min_experts
+        and measured["coverage"] == 1.0
+        and all(
+            len(e["home"] + e["ref"]) >= params.min_chapters
+            for e in experts
+            if "id" not in e
         )
-        if k <= max(1, len(pins.groups)) or all(e["home"] for e in experts):
-            return sorted(experts, key=lambda e: (-len(e["labels"]), e["labels"]))
-        k -= 1
+    )
 
 
 def metrics(experts: list, chapter_ids: Iterable[str]) -> dict:
@@ -460,14 +529,14 @@ def stability(
     similarity = similarity or label_similarity
     ids = sorted(labels)
     k = max(1, k - pins.unlabelled)
-    base = _groups(labels, k, similarity, pins.groups)
+    base = _groups(labels, k, similarity, pins)
     if not base or not ids or not params.resamples:
         return 0.0
     rng = random.Random(params.seed)
     scores = []
     for _ in range(params.resamples):
         sample = {cid: labels[cid] for cid in set(rng.choices(ids, k=len(ids)))}
-        other = _groups(sample, k, similarity, pins.groups)
+        other = _groups(sample, k, similarity, pins)
         common = {lab for g in other for lab in g}
         given = _together(pins.groups, common)
         a, b = _together(base, common) - given, _together(other, common) - given
@@ -483,26 +552,24 @@ def _together(groups: list, among: set) -> set:
     }
 
 
-def _groups(labels: dict, k: int, similarity: Callable, apart: list) -> list:
-    members = chapters_of(labels)
-    apart = [g for g in ([x for x in g if x in members] for g in apart) if g]
-    names, merges = dendrogram(labels, similarity=similarity, apart=apart)
-    units = len(names) - sum(len(g) - 1 for g in apart)
-    return cut(names, merges, min(k, units))
+def _groups(labels: dict, k: int, similarity: Callable, pins: Pins) -> list:
+    tree = dendrogram(labels, similarity=similarity, pins=pins)
+    return label_groups(k, labels, tree, pins=pins)
 
 
 def dendrogram(
-    labels: dict, *, similarity: Callable = None, apart: Iterable[list] = ()
+    labels: dict, *, similarity: Callable = None, pins: Pins = Pins()
 ) -> tuple:
-    """``(label names, merges)``: the labels' agglomeration, computed once per labelling.
+    """``(label names, merges)``: the agglomeration of the :func:`anchors`, computed once per labelling.
 
     ``similarity`` maps ``{label: chapter set}`` to ``{(a, b): number}``; the
-    default is :func:`label_similarity` (Jaccard of chapter sets). ``apart`` is
-    as for :func:`agglomerate`.
+    default is :func:`label_similarity` (Jaccard of chapter sets). The labels of
+    each pinned expert are together from the start and no two of them ever join.
     """
     members = chapters_of(labels)
-    names = sorted(members)
-    similarity = (similarity or label_similarity)(members)
+    names = anchors(labels, pins)
+    similarity = (similarity or label_similarity)({n: members[n] for n in names})
+    apart = [g for g in ([x for x in g if x in names] for g in pins.groups) if g]
     return names, agglomerate(names, similarity, apart=apart)
 
 
@@ -541,31 +608,30 @@ def sweep(
     """One row per candidate number of experts, with its metrics and feasibility.
 
     The rows describe the experts that would be built, the pinned ones included.
-    A pinned expert may be small (a person decided it); every other one needs
-    ``min_chapters``. ``tree`` is a precomputed :func:`dendrogram` of ``labels``
+    :func:`is_feasible` says which could be used as they are. ``tree`` is a precomputed :func:`dendrogram` of ``labels``
     (computed if empty).
     """
-    tree = tree or dendrogram(labels, similarity=similarity, apart=pins.groups)
-    units = len(tree[0]) - sum(len(g) - 1 for g in pins.groups) + pins.unlabelled
-    pinned = len(pins.labels)
-    fewest = (
-        min(max(params.min_experts, pinned), units) if pinned else params.min_experts
-    )
+    tree = tree or dendrogram(labels, similarity=similarity, pins=pins)
+    most = most_groups(tree[0], pins) + pins.unlabelled
+    fewest = min(max(params.min_experts, len(pins.labels)), most)
     rows = []
-    for k in range(fewest, min(max(params.max_experts, pinned), units) + 1):
+    for k in range(max(fewest, 1), min(max(params.max_experts, fewest), most) + 1):
         experts = experts_at(k, labels, tree, params=params, pins=pins)
-        m = metrics(experts, labels)
-        new = [e for e in experts if "id" not in e]
-        m["feasible"] = (
-            m["experts"] == k
-            and m["coverage"] == 1.0
-            and all(len(e["home"] + e["ref"]) >= params.min_chapters for e in new)
+        measured = metrics(experts, labels)
+        rows.append(
+            {
+                "k": k,
+                **measured,
+                "feasible": is_feasible(experts, measured, params=params),
+                "stability": stability(
+                    labels, k, params=params, similarity=similarity, pins=pins
+                ),
+            }
         )
-        m["stability"] = stability(
-            labels, k, params=params, similarity=similarity, pins=pins
-        )
-        rows.append({"k": k, **m})
     return rows
+
+
+NO_LABELS = "No labels to group: label the chapters first."
 
 
 def choose_k(rows: list, *, limit: Optional[int] = None) -> int:
@@ -585,7 +651,7 @@ def choose_k(rows: list, *, limit: Optional[int] = None) -> int:
         within = [k for k in feasible if limit is None or k <= limit]
         return max(within) if within else min(feasible)
     if not rows:
-        raise ConjureError("No labels to group: label the chapters first.")
+        raise ConjureError(NO_LABELS)
     return max(rows, key=lambda r: (r["coverage"], r["min_size"], -r["k"]))["k"]
 
 
@@ -638,7 +704,7 @@ def expert_id(labels: list, support: dict) -> str:
 
 
 def _new_id(labels: list, support: dict, *, taken: set) -> str:
-    """:func:`expert_id`, never one that already names an expert with decided chapters."""
+    """:func:`expert_id`, never one that already names an accepted expert or one with decided chapters."""
     free = [lab for lab in labels if lab not in taken]
     if free:
         return expert_id(free, support)
@@ -654,7 +720,8 @@ def freeze_accepted(shelf: Path) -> list:
     Both come from the plan the person accepted, which the next :func:`propose`
     rewrites. Only an accepted entry that lacks one of them is completed; a list
     already there stays as it is. A chapter another entry has as its ``home`` was
-    moved there, so it is left out. Returns the ids completed.
+    moved there, so it is left out; an expert left with none is not completed.
+    Returns the ids completed.
     """
     plan_path = Path(shelf) / PLAN_FILE
     if not plan_path.is_file():
@@ -673,7 +740,7 @@ def freeze_accepted(shelf: Path) -> list:
             "labels": list(computed[eid]["labels"]),
         }
         missing = {f: v for f, v in accepted.items() if f not in entry}
-        if missing:
+        if missing and (entry.get("home") or accepted["home"]):
             entry.update(missing)
             frozen.append(eid)
     if frozen:
@@ -686,10 +753,11 @@ def pins_from(decided: dict, labels: dict, *, known: Iterable[str]) -> tuple:
 
     ``decided`` is the ``experts`` table of the decisions, ``labels`` the
     labelling to group and ``known`` the chapters of the shelf. A label belongs to
-    the pinned expert that was accepted with it, or else to the one with most
-    chapters whose primary label it is. But a label that would bring an expert
-    new chapters while none of its own has it (the label now means something
-    else) is left free: experts are matched by their chapters, not by a name.
+    the pinned expert that was accepted with it, or else to the one with most of
+    the chapters whose primary label it is, unless more of those are pinned
+    nowhere: moving one chapter does not move its subject. A label an expert was
+    accepted with but none of its chapters has now (it means something else) is
+    left free: experts are matched by their chapters, not by a name.
 
     Returns ``(pins, report)``, ``report`` being ``{"pinned": number of chapters,
     "carried_over": [experts left with no label], "pins_dropped": [chapters the
@@ -713,11 +781,13 @@ def pins_from(decided: dict, labels: dict, *, known: Iterable[str]) -> tuple:
         claims = []
         for eid, own in chapters.items():
             accepted_with = lab in decided[eid].get("labels", [])
-            if not accepted_with and primary.isdisjoint(own):
-                continue
-            if members.isdisjoint(own) and primary - homes.keys():
-                continue
-            claims.append((not accepted_with, -len(primary.intersection(own)), eid))
+            share, free = len(primary.intersection(own)), len(primary - homes.keys())
+            if accepted_with:
+                holds = not free or not members.isdisjoint(own)
+            else:
+                holds = share and share >= free
+            if holds:
+                claims.append((not accepted_with, -share, eid))
         if claims:
             held[min(claims)[-1]].append(lab)
     report = {
@@ -748,8 +818,8 @@ def propose(
 
     Args:
         k: The number of experts, the pinned ones included (0: the largest
-            feasible, :func:`choose_k`). Fewer are made when a group would be home
-            to no chapter, and never fewer than are pinned.
+            feasible, :func:`choose_k`). Fewer are made when there are not enough
+            primary labels for ``k``, and never fewer than are pinned.
         params: The grouping knobs (:class:`Params`).
         similarity: ``{label: chapter set} -> {(a, b): number}``; default
             Jaccard of chapter sets (:func:`label_similarity`).
@@ -768,19 +838,28 @@ def propose(
     grouped = supported(labels, params=params)
     by_id = {c["id"]: c for c in chapters}
     pins, pins_report = pins_from(decided, grouped, known=by_id)
-    tree = dendrogram(grouped, similarity=similarity, apart=pins.groups)
+    tree = dendrogram(grouped, similarity=similarity, pins=pins)
     rows = sweep(grouped, params=params, similarity=similarity, tree=tree, pins=pins)
     if not k and pins.homes:
         # Pinned experts may be small, which makes a larger k feasible. Accepting an expert
-        # must not regroup the others, so the labels alone set how many experts there are.
+        # should not split the others, so the labels alone set how many experts there are,
+        # and those a person made beside the labels come on top.
         free = sweep(
             grouped, params=replace(params, resamples=0), similarity=similarity
         )
-        k = choose_k(rows, limit=choose_k(free) if free else None)
+        k = choose_k(rows, limit=choose_k(free) + pins.unlabelled)
     experts = experts_at(k or choose_k(rows), grouped, tree, params=params, pins=pins)
+    if not experts:
+        raise ConjureError(NO_LABELS)
     chosen = len(experts)
+    measured = metrics(experts, grouped)
+    feasible = is_feasible(experts, measured, params=params)
     support = {lab: len(c) for lab, c in chapters_of(grouped).items()}
-    taken = {eid for eid, d in decided.items() if d.get("home")}
+    taken = {
+        eid
+        for eid, d in decided.items()
+        if d.get("home") or d.get("status") == "accepted"
+    }
     for e in experts:
         if e.get("id"):
             e["added"] = [c for c in e["home"] if c not in pins.homes]
@@ -801,8 +880,8 @@ def propose(
         "label_report": label_report(chapters, labels, second=second, params=params),
         "sweep": rows,
         "chosen_k": chosen,
-        "chosen_feasible": any(r["k"] == chosen and r["feasible"] for r in rows),
-        "metrics": metrics(experts, grouped),
+        "chosen_feasible": feasible,
+        "metrics": measured,
         "foundations": foundations(experts, grouped, params=params),
         "baselines": {
             "per_source": baseline(chapters, labels, "source"),
@@ -828,6 +907,15 @@ def read_decisions(shelf: Path) -> dict:
     _check_version(data, path)
     data.setdefault("experts", {})
     data.setdefault("review", [])
+    for eid, entry in data["experts"].items():
+        for name in ("home", "ref", "labels"):
+            value = entry.get(name, [])
+            if not isinstance(value, list) or not all(
+                isinstance(x, str) for x in value
+            ):
+                raise ConjureError(
+                    f"{path}: `{name}` of {eid} must be a list of strings, not {value!r}"
+                )
     return data
 
 
@@ -852,7 +940,7 @@ def read_plan(shelf: Path) -> dict:
 
     Each expert gets the decided fields (:data:`DECIDED_FIELDS`) from its entry
     in ``experts.json``, ``status`` defaulting to ``proposed``. A decided ``home``
-    replaces the computed one, except that chapters ``added`` to it since stay
+    (an empty one decides nothing) replaces the computed one, except that chapters ``added`` to it since stay
     until some entry places them, and chapters the shelf no longer has go.
     Decisions for an id the computed plan no longer has are listed under
     ``stale_decisions``.
@@ -871,13 +959,18 @@ def read_plan(shelf: Path) -> dict:
         e.update(
             {"name": "", "scope": "", "not_for": "", "examples": [], "rationale": ""}
         )
+        entry = decided.get(e["id"], {})
         e.update(
-            {k: v for k, v in decided.get(e["id"], {}).items() if k in DECIDED_FIELDS}
+            {
+                k: v
+                for k, v in entry.items()
+                if k in DECIDED_FIELDS and (v or k != "home")
+            }
         )
         e.setdefault("status", "proposed")
-        if "home" in decided.get(e["id"], {}):
+        if entry.get("home"):
             e["home"] = [c for c in e["home"] if c not in gone] + e["added"]
-            e["ref"] = [c for c in e["ref"] if c not in e["home"]]
+        e["ref"] = [c for c in e["ref"] if c not in e["home"]]
     plan["review"] = decisions["review"]
     plan["stale_decisions"] = sorted(set(decided) - {e["id"] for e in plan["experts"]})
     return plan
@@ -902,18 +995,29 @@ def check(shelf: Path) -> dict:
         f"{x}: decisions for an expert the plan no longer has"
         for x in plan["stale_decisions"]
     ]
-    homes = Counter()
+    # The decisions too: a chapter the shelf lacks is left out of the plan, typing errors included.
+    listed = [(e["id"], e) for e in plan["experts"]]
+    listed += read_decisions(shelf)["experts"].items()
+    errors += dict.fromkeys(
+        f"{eid}: unknown chapter {cid}"
+        for eid, e in listed
+        for cid in e.get("home", []) + e.get("ref", [])
+        if cid not in known
+    )
+    homes = {}
     for e in plan["experts"]:
         eid = e["id"]
-        for cid in e.get("home", []) + e.get("ref", []):
-            if cid not in known:
-                errors.append(f"{eid}: unknown chapter {cid}")
-        homes.update(e.get("home", []))
+        for cid in e["home"]:
+            homes.setdefault(cid, []).append(eid)
         if e.get("status") not in STATUSES:
             errors.append(f"{eid}: status {e.get('status')!r} is not one of {STATUSES}")
         if not e.get("name") or not e.get("scope"):
             errors.append(f"{eid}: needs a name and a scope")
-    errors += [f"{c}: home in {n} experts" for c, n in sorted(homes.items()) if n > 1]
+    errors += [
+        f"{c}: home in {len(ids)} experts ({', '.join(ids)})"
+        for c, ids in sorted(homes.items())
+        if len(ids) > 1
+    ]
     placed = {c for e in plan["experts"] for c in e.get("home", []) + e.get("ref", [])}
     errors += [f"{c}: in no expert" for c in sorted(body - placed)]
     waiting = [e["id"] for e in plan["experts"] if e.get("status") != "accepted"]
