@@ -242,7 +242,7 @@ def _bring(root: Path, sid: str, sources: dict, origin: Path, as_link: bool) -> 
         here = root / path
         if path.lower() in taken:
             continue
-        if here.is_symlink() and os.readlink(here) == str(origin):
+        if here.is_symlink() and here.resolve() == real:
             here.unlink()  # left by a run that stopped
         if not as_link and _is_the_file(here, src):
             _sync(here)
