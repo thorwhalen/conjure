@@ -48,8 +48,8 @@ def gather(
     """Bring the file of every source of ``manifest`` into ``root``; returns notes for the user.
 
     Each source gets ``original``: the ``path`` of its file in the bundle, whether it is a
-    ``link``, and whether it was ``moved`` there, so that no other copy may exist. ``how`` is
-    one of:
+    ``link``, and whether it was ``moved`` there, so that no other copy may exist. ``also`` are
+    the paths of files moved there for it before and edited since, which stay. ``how`` is one of:
 
     - ``copy``;
     - ``link``: to the file where it is;
@@ -72,13 +72,15 @@ def gather(
     sources = manifest["sources"]
     _check_folders(root, sources)
     todo = [sid for sid, src in sources.items() if not _holds(root, src)]
-    origins, dead = _origins(sources, folders, needed=todo)
+    origins, dead = _origins(root, sources, folders, needed=todo)
     mine = {sid for sid, src in sources.items() if src.get("role") != "ref"}
     moving = {
         sid
         for sid, origin in origins.items()
         if how == "move" and sid in mine and not origin.path.is_symlink()
     }
+    for sid in sorted(moving - set(todo)):
+        _check_two_files(origins[sid].path, root / sources[sid]["original"]["path"])
     if how != "copy":
         for folder in sorted({root, *(origins[sid].path.parent for sid in moving)}):
             _check_links(folder, how)
@@ -88,7 +90,14 @@ def gather(
             origin = origins.get(sid)
             if sid in todo:
                 as_link = how == "link" or (how == "move" and sid not in moving)
+                was = src.get("original") or {}
                 src["original"] = _bring(root, sid, sources, origin.path, as_link)
+                also = [
+                    *was.get("also", []),
+                    *([was["path"]] if was.get("moved") else []),
+                ]
+                if also := [p for p in also if (root / p).is_file()]:
+                    src["original"]["also"] = also
                 if how == "move" and sid in mine and src["original"]["link"]:
                     elsewhere.add(str(origin.path.resolve().parent))
             if sid in moving:
@@ -107,21 +116,40 @@ def gather(
             f"Stopped: {str(e).rstrip('.')}. {moved if how == 'move' else ''}"
             "Run the same command again to go on."
         ) from e
-    return [
-        f"Files of its own chapters are links to files in {folder}, moved there before, "
-        "or never here: keep that folder where it is."
-        for folder in sorted(elsewhere)
-    ] + [
-        f"{link} is a link that leads nowhere, and was left as it is. If a bundle was renamed "
-        "or moved, put it back where it was."
-        for link in dead
-    ]
+    return (
+        [
+            f"Files of its own chapters are links to files in {folder}, moved there before, "
+            "or never here: keep that folder where it is."
+            for folder in sorted(elsewhere)
+        ]
+        + [
+            f"{src['file']} was not moved: the bundle holds a copy of it, and where you said "
+            "there is no file of that name as it was when the bundle was built."
+            for sid, src in sources.items()
+            if how == "move"
+            and sid in mine
+            and sid not in origins
+            and not src["original"].get("moved")
+        ]
+        + [
+            f"{link} is a link that leads nowhere, and was left as it is. If a bundle was renamed "
+            "or moved, put it back where it was."
+            for link in dead
+        ]
+    )
 
 
-def carried(root: Path) -> list:
-    """The files under the bundle's ``sources/``: not the links, nor what a system hides there."""
-    found = (root / ORIGINALS_DIR).rglob("[!.]*")
-    return sorted(p for p in found if p.is_file() and not p.is_symlink())
+def carried(root: Path, manifest: dict) -> tuple:
+    """``(files, unnamed)``: the files under the bundle's ``sources/``, and those of them that no
+    source of ``manifest`` names. Not the links, nor what a system hides there."""
+    named = set()
+    for original in (
+        s["original"] for s in manifest["sources"].values() if "original" in s
+    ):
+        named |= {root / p for p in (original["path"], *original.get("also", []))}
+    found = named | set((root / ORIGINALS_DIR).rglob("[!.]*"))
+    files = sorted(p for p in found if p.is_file() and not p.is_symlink())
+    return files, [p for p in files if p not in named]
 
 
 def _holds(root: Path, src: dict) -> bool:
@@ -132,7 +160,10 @@ def _holds(root: Path, src: dict) -> bool:
 
 def _is_the_file(path: Path, src: dict) -> bool:
     is_file = path.is_file() and not path.is_symlink()
-    return is_file and sha256_file(path) == src["sha256"]
+    try:
+        return is_file and sha256_file(path) == src["sha256"]
+    except OSError as e:
+        raise ConjureError(f"{path} cannot be read: {e}.") from e
 
 
 def _folder_of(sid: str, src: dict) -> Path:
@@ -150,11 +181,13 @@ def _check_folders(root: Path, sources: dict) -> None:
             )
 
 
-def _origins(sources: dict, folders: Iterable, *, needed: list) -> tuple:
+def _origins(root: Path, sources: dict, folders: Iterable, *, needed: list) -> tuple:
     """``({source id: its file under folders}, [links that lead nowhere])``.
 
     Files are known by name and hash, and an error if a ``needed`` one is not there. A file
-    is taken before a link to one. Bundles are not searched: their files are theirs.
+    is taken before a link to one, but a source whose file was moved to ``root`` keeps the link
+    that leads there: another source may have been read from a file with the same bytes.
+    Bundles are not searched: their files are theirs.
     """
     names = {src["file"] for src in sources.values()}
     found, dead = defaultdict(list), []
@@ -175,17 +208,34 @@ def _origins(sources: dict, folders: Iterable, *, needed: list) -> tuple:
                     found[path.name].append(_Origin(path, _seen(path)))
                 elif path.is_symlink():
                     dead.append(path)
-    hashes = {o: sha256_file(o.path) for files in found.values() for o in files}
+    hashes, unread = {}, {}
+    for o in (o for files in found.values() for o in files):
+        try:
+            hashes[o] = sha256_file(o.path)
+        except OSError as e:  # it matters only if no other file is the one
+            unread[o.path.name] = f"{o.path} cannot be read ({e.strerror or e})"
     origins, used = {}, set()
     for sid, src in sources.items():
-        same = {o for o in found[src["file"]] if hashes[o] == src["sha256"]}
+        same = {o for o in found[src["file"]] if hashes.get(o) == src["sha256"]}
         if same:
-            origins[sid] = min(same, key=lambda o: (o in used, o.path.is_symlink(), o))
+            moved_to = (src.get("original") or {}).get("moved") and (
+                root / src["original"]["path"]
+            ).resolve()
+            origins[sid] = min(
+                same,
+                key=lambda o: (
+                    not (moved_to and o.path.resolve() == moved_to),
+                    o in used,
+                    o.path.is_symlink(),
+                    o,
+                ),
+            )
             used.add(origins[sid])
     if missing := [sources[sid]["file"] for sid in needed if sid not in origins]:
         raise ConjureError(
             f"Not found, or changed since the bundle was built: {', '.join(missing)}. "
-            "Nothing was gathered."
+            + "".join(f"{unread[name]}. " for name in sorted({*missing} & {*unread}))
+            + "Nothing was gathered."
         )
     return origins, dead
 
@@ -284,11 +334,19 @@ def _give_way(origin: _Origin, here: Path) -> None:
     """Put a link to ``here`` in the place of ``origin``, if that loses nothing."""
     if origin.path.is_symlink():  # two sources of one file, or another run was faster
         return
-    if origin.path.samefile(here):
-        raise ConjureError(f"{here} is {origin.path} itself, not a copy of it.")
+    _check_two_files(origin.path, here)
     if _seen(origin.path) != origin.seen:
         raise ConjureError(f"{origin.path} changed meanwhile: it was left as it is.")
     _put_link(origin.path, here)
+
+
+def _check_two_files(path: Path, here: Path) -> None:
+    """Stop when both are one file: one name cannot give way to a link to the other."""
+    if path.samefile(here):
+        raise ConjureError(
+            f"{path} and {here} are two names (hard links) of one file, so there is nothing to "
+            "move: leave both, as --how copy does, or delete the first yourself."
+        )
 
 
 def _put_link(place: Path, here: Path) -> None:

@@ -638,7 +638,7 @@ def originals_section(manifest: dict) -> str:
         return ""
     only = (
         "Never delete them: some were moved here and may have no other copy.\n"
-        if any(o.get("moved") for o in originals)
+        if any(o.get("moved") or o.get("also") for o in originals)
         else ""
     )
     return (

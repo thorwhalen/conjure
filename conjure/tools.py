@@ -646,17 +646,23 @@ def check_release(
 ) -> dict:
     """Whether the bundle may be published (see :mod:`conjure.rights`).
 
-    Holds source text whose rights are not declared open, a first-person voice
+    Holds source text whose rights are not declared open, a file in ``sources/`` that no
+    source names, a first-person voice
     without recorded consent, and a link among the supplements or in ``sources/`` that
     works only on this machine. Raises (the command line exits non-zero) when it holds.
     """
     b = _bundle(bundle)
     manifest = b.load()
+    files, unnamed = (
+        [p.relative_to(b.root).as_posix() for p in some]
+        for some in _originals.carried(b.root, manifest)
+    )
     report = _rights.check_release(
         manifest,
         allow_text=allow_text,
         allow_first_person=allow_first_person,
-        files=[p.relative_to(b.root).as_posix() for p in _originals.carried(b.root)],
+        files=files,
+        unnamed=unnamed,
     )
     inside = _rights.carried_supplements(manifest)
     # A link may have come after its folder was listed.

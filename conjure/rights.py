@@ -58,10 +58,12 @@ def check_release(
     allow_text: bool = False,
     allow_first_person: bool = False,
     files: Sequence[str] = (),
+    unnamed: Sequence[str] = (),
 ) -> dict:
     """``{"ok", "problems"}``: whether the bundle may be published as it is.
 
     ``files`` are what its ``sources/`` holds: the files the sources were read from.
+    ``unnamed`` are those of them that no source names, so whose rights nothing says.
     """
     problems = []
     if not allow_text:
@@ -74,6 +76,12 @@ def check_release(
             problems.append(
                 f"The bundle holds {len(files)} file(s) in sources/ ({few(files)}), and the "
                 f"rights of {', '.join(closed)} are not open. {PUBLISH_WITHOUT_FILES}"
+            )
+        elif unnamed:
+            problems.append(
+                f"No source names {len(unnamed)} file(s) in sources/ ({few(unnamed)}), so nothing "
+                "says what their rights are. Before publishing: move them out of the bundle, or "
+                "pass `--allow-text` to take responsibility."
             )
         if closed and manifest.get("include_text", True):
             problems.append(
