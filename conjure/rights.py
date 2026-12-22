@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: MIT
 """What a bundle may carry when it is published, and what its notice must say.
 
-Not legal advice: a mechanical hold that makes the publisher decide. Two things
+Not legal advice: a mechanical hold that makes the publisher decide. Three things
 are held until declared:
 
 - **source text** whose rights are not open (:data:`OPEN_RIGHTS`): declare the
   rights, rebuild with ``--no-text``, or pass ``allow_text``;
+- **a supplement** (``conjure supplement``) inside the bundle whose rights are not
+  open, on the same terms, or one outside it, which readers would not have and
+  whose path says where things are on the builder's machine;
 - **first-person voice** (``voice="first"``, the agent speaking as the author)
   until the author's consent is recorded, or the author is recorded as deceased,
   or ``allow_first_person`` is passed.
@@ -51,6 +54,28 @@ def check_release(
                 f"declare each source's rights ({', '.join(OPEN_RIGHTS)}) with `conjure rights`, "
                 "or rebuild without text (`--no-text`), or pass `--allow-text` to take responsibility."
             )
+    inside = carried_supplements(manifest)
+    outside = [s for s in manifest.get("supplements", []) if s not in inside]
+    if outside:
+        problems.append(
+            f"{len(outside)} supplement(s) lie outside the bundle, so AGENTS.md points at files "
+            "its readers will not have. Before publishing: move them into the bundle's folder "
+            "and list them again, and drop the old lines (`conjure supplement <bundle> <path> "
+            "--remove`)."
+        )
+    closed = [
+        f"{s['path']} (rights: {s['rights']})"
+        for s in inside
+        if s["rights"] not in OPEN_RIGHTS
+    ]
+    if closed and not allow_text:
+        problems.append(
+            "The bundle's folder holds "
+            + ", ".join(closed)
+            + ", added beside the corpus. Before publishing: declare its rights "
+            f"({', '.join(OPEN_RIGHTS)}) with `conjure supplement <bundle> <path> --rights ...`, "
+            "or move it out and drop it (`--remove`), or pass `--allow-text` to take responsibility."
+        )
     if manifest.get("voice") == "first" and not allow_first_person:
         if manifest.get("consent") not in CONSENTS:
             problems.append(
@@ -60,6 +85,13 @@ def check_release(
                 "`--allow-first-person` to take responsibility."
             )
     return {"ok": not problems, "problems": problems}
+
+
+def carried_supplements(manifest: dict) -> list:
+    """The supplements inside the bundle's folder, which are published with it."""
+    return [
+        s for s in manifest.get("supplements", []) if s["path"].split("/")[0] != ".."
+    ]
 
 
 def carries(manifest: dict) -> str:
@@ -100,6 +132,10 @@ def notice_lines(manifest: dict) -> list:
             lines.append(
                 "The parts of this bundle derived from CC BY-SA sources are shared under the same licence."
             )
+    beside = carried_supplements(manifest)
+    if beside:
+        lines += ["", "## Beside the corpus", ""]
+        lines += [f"- `{s['path']}` (rights: {s['rights']})" for s in beside]
     voice = manifest.get("voice", "reported")
     lines += [
         "",

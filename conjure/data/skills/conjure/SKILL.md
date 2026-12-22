@@ -36,16 +36,19 @@ or run it yourself, task by task, with subagents:
 
 ## Several books: decide the experts first
 
-When the user has several books on overlapping subjects, do not build one expert per book by default. Put one row per chapter in `<shelf>/chapters.jsonl` (`source`, `chapter`, `title`, `synopsis`, and `author`, `kind`, draft `themes` when known), then:
+When the user has several books on overlapping subjects, do not build one expert per book by default. Put one row per chapter in `<shelf>/chapters.jsonl` (`source`, `chapter`, `title`, `synopsis`, and `author`, `book`, `year`, `edition`, `identifier`, `rights`, `kind`, draft `themes` when known), then:
 
 ```bash
 conjure label-chapters <shelf>     # agent: labels.jsonl (add --second, on another model, for a stability check)
 conjure partition <shelf>          # code: plan.json, with the per-book and per-author baselines
 conjure name-experts <shelf>       # agent: experts.json with names, scopes, merge and split proposals
 conjure check-partition <shelf>    # after the user edits experts.json and accepts each expert
+conjure build <books> --plan <shelf> --expert <id> --out <bundle>   # one bundle per accepted expert
 ```
 
-Show the user the plan (experts, their chapters, the baselines, the review proposals). Accepting an expert is the user's decision; never set `"status": "accepted"` in `experts.json` yourself.
+Show the user the plan (experts, their chapters, the baselines, the review proposals). Accepting an expert is the user's decision; never set `"status": "accepted"` in `experts.json` yourself. `build --plan` finds the chapter files through the `parts.json` that `split-chapters --chapters <shelf>/chapters.jsonl --source <book id>` writes.
+
+Reports, datasets or newer papers that belong beside an expert: `conjure supplement <bundle> <path> --when "<when to read it>"` lists them in its `AGENTS.md`, outside the corpus.
 
 To store sources as one PDF per chapter under a size cap: `conjure split-chapters <pdf> --out <dir>` (add `--outline-from <original.pdf>` for an OCR copy, or `--chapters <chapters.jsonl> --source <id>` for a PDF without bookmarks). Check `uncovered_pages` in the result.
 
