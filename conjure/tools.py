@@ -546,11 +546,13 @@ def partition(
     A shelf is a folder with ``chapters.jsonl`` (one row per chapter of several
     books) and, once labelled, ``labels.jsonl``. Labels are grouped into experts
     (not one per book); the per-book and per-author cuts are scored as
-    baselines. Decisions in ``experts.json`` are kept. See
+    baselines. Decisions in ``experts.json`` are kept, and the chapters of an
+    accepted expert stay with it. See
     :mod:`conjure.partitioning`; the knobs are :class:`conjure.partitioning.Params`.
 
     Args:
-        k: The number of experts (0: the largest feasible number).
+        k: The number of experts (0: the largest feasible number; once homes are decided,
+            at most those experts plus the groups they have no part of).
         min_chapters: Chapters an expert needs to be feasible.
         max_experts: Largest number of experts tried.
         max_memberships: Experts one chapter may belong to.
@@ -576,9 +578,10 @@ def partition(
         "baselines": plan["baselines"],
         "foundations": plan["foundations"],
         "orphans": plan["orphans"],
+        "pins": plan["pins"],
         "experts": [
             {x: e[x] for x in ("id", "name", "status", "labels")}
-            | {"chapters": len(e["home"] + e["ref"])}
+            | {"chapters": len(e["home"] + e["ref"]), "added": e["added"]}
             for e in plan["experts"]
         ],
         "label_report": {
@@ -661,8 +664,13 @@ def name_experts(
 
 
 def check_partition(shelf: str) -> dict:
-    """Re-validate a plan after a person edited it; ``ready`` once every expert is accepted."""
-    return _partition.check(Path(shelf))
+    """Re-validate a plan after a person edited it; ``ready`` once every expert is accepted.
+
+    An expert accepted since the last run gets its chapters and labels recorded in
+    ``experts.json``, so a later ``partition`` cannot move them.
+    """
+    frozen = _partition.freeze_accepted(Path(shelf))
+    return {**_partition.check(Path(shelf)), "frozen": frozen}
 
 
 # --------------------------------------------------------------------------- split
