@@ -22,6 +22,7 @@ conjure.tools
       consent
       deepen
       emit
+      gather
       install_skills
       label_chapters
       lint

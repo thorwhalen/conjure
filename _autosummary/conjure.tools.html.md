@@ -35,6 +35,7 @@ depth asks for, then `merge`, `lint` and `emit` fold it in.
 | [`consent`](#conjure.tools.consent)(bundle, value)                             | Record the author's consent to a first-person agent: `given` or `deceased`.                                                                              |
 | [`deepen`](#conjure.tools.deepen)(bundle, \*[, depth, facets, executor, ...]) | Do the planned judgement work, then merge, lint and emit: "go deeper".                                                                                   |
 | [`emit`](#conjure.tools.emit)(bundle, \*[, targets])                        | Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.                                                                             |
+| [`gather`](#conjure.tools.gather)(bundle, sources, \*[, how])                 | Bring the files the bundle was read from into its `sources/` folder.                                                                                     |
 | [`install_skills`](#conjure.tools.install_skills)(\*[, target])                       | Link the `conjure` skill and the `conjure-worker` subagent into Claude Code.                                                                             |
 | [`label_chapters`](#conjure.tools.label_chapters)(shelf, \*[, second, executor, ...]) | Have an agent induce the label set and label every chapter (`labels.jsonl`).                                                                             |
 | [`lint`](#conjure.tools.lint)(bundle)                                       | Check every agent-written layer against the text: anchors, quotes, positions, links.                                                                     |
@@ -128,8 +129,8 @@ An expert accepted since the last run gets its chapters and labels recorded in
 Whether the bundle may be published (see [`conjure.rights`](conjure.rights.html.md#conjure.rights)).
 
 Holds source text whose rights are not declared open, a first-person voice
-without recorded consent, and a link among the supplements that works only on
-this machine. Raises (the command line exits non-zero) when it holds.
+without recorded consent, and a link among the supplements or in `sources/` that
+works only on this machine. Raises (the command line exits non-zero) when it holds.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -167,6 +168,24 @@ Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
 
 `targets`: comma-separated adapter names; default, those chosen at build time.
 
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.gather(bundle, sources, `*`, how='copy')
+
+Bring the files the bundle was read from into its `sources/` folder.
+
+Finds them by name and hash, so a file that changed since the build is refused. Run
+again after a stop, it goes on where it was.
+
+* **Parameters:**
+  * **bundle** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The bundle folder.
+  * **sources** – Where the files are: a folder, a file, or a list of them. For an expert
+    of a plan, the folder under which the books were split.
+  * **how** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `copy` (default); `link`, to the files where they are; or `move`: the
+    files of the expert’s home chapters come into the bundle, which then holds the
+    only copy, and a link stays in their place, so the other experts still find
+    them; the files of chapters it shares are linked.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 

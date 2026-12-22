@@ -20,6 +20,7 @@ A **bundle** is the agent `conjure` builds: one plain folder. Its machine layer,
   author.md                    the author's reasoning moves and blind spots (agents)
   literature.jsonl  packages.jsonl  exam/items.jsonl   (agents)
   scripts/  tests/             formula implementations (agents)
+  sources/<book>/              the files it was read from (``conjure gather``)
   skills/<slug>/               generated: the entry skill
   dist/claude/                 generated: the Claude Code plugin
 ```
@@ -29,6 +30,7 @@ A **bundle** is the agent `conjure` builds: one plain folder. Its machine layer,
 | [`SCRIPTS_FILE`](#conjure.base.SCRIPTS_FILE)   | Records of the tested scripts agents wrote for the source's formulas.               |
 |-----------------------------------------------------------------|-------------------------------------------------------------------------------------|
 | [`FORMULAS_FILE`](#conjure.base.FORMULAS_FILE)  | Formulas extracted from the text (`extract/`), not to be confused with the scripts. |
+| [`ORIGINALS_DIR`](#conjure.base.ORIGINALS_DIR)  | The files the corpus was read from, when they were gathered.                        |
 
 ### Functions
 
@@ -84,6 +86,10 @@ A problem the user can fix; the message says how.
 ### conjure.base.FORMULAS_FILE *= 'formulas.jsonl'*
 
 Formulas extracted from the text (`extract/`), not to be confused with the scripts.
+
+### conjure.base.ORIGINALS_DIR *= 'sources'*
+
+The files the corpus was read from, when they were gathered.
 
 ### conjure.base.SCRIPTS_FILE *= 'scripts.jsonl'*
 

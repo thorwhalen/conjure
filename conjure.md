@@ -1,4 +1,4 @@
-> built 2026-12-22 04:13 UTC from 21883d3 (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-22 15:19 UTC from 31a6aab (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -64,6 +64,20 @@ conjure build ./books --plan ./shelf --expert bread-baking --out ./bread-expert 
 ```
 
 The last step needs each book split into chapter files that carry the shelf’s chapter ids: `conjure split-chapters book.pdf --out ./books/book-chapters --chapters ./shelf/chapters.jsonl --source <book id>`. The bundle has one source per chapter, the expert’s own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in `chapters.jsonl` gives.
+
+A build reads the files where they are. To have them in the bundle, for a figure or a page the text renders badly:
+
+```bash
+conjure gather ./bread-expert ./books --how copy
+```
+
+| `--how`   | The expert’s own chapters                                                    | The chapters it shares              |
+|-----------|------------------------------------------------------------------------------|-------------------------------------|
+| `copy`    | copied                                                                       | copied                              |
+| `link`    | linked                                                                       | linked                              |
+| `move`    | moved, with a link left in their place, so the other experts still find them | linked: their own expert moves them |
+
+After a `move` the bundle holds the only copy of those files: do not delete, rename or move the bundle, or the links lead nowhere until it is back. `conjure check-release` holds a bundle with files whose rights are not open, or with links that work only on your machine: publish a copy of it, made without `sources/`.
 
 A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`. The code never overwrites them; when you accept an expert it adds that expert’s chapters there, so a rerun after new books cannot move them. A `home` is the expert’s full list of chapters: to move, split or merge, copy the list from `plan.json`, edit it, and run `conjure partition` again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as `unreviewed` until you add it to a `home`; acceptance does not cover the chapters an expert only shares (`ref`), which follow the labels. To let an expert be regrouped, delete its `home` and `labels` and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
 
@@ -144,6 +158,7 @@ Imports are light: the line formats in [`conjure.anchors`](_autosummary/conjure.
 | [`lint`](_autosummary/conjure.lint.html.md#conjure.lint)(bundle)                    | Check every agent-written layer against the text: anchors, quotes, positions, links.      |
 | [`mcp`](_autosummary/conjure.mcp.html.md#module-conjure.mcp)                       | A built agent's corpus as an MCP server (`conjure serve <bundle>`; needs `conjure[mcp]`). |
 | [`merge`](_autosummary/conjure.merge.html.md#conjure.merge)(bundle, \*[, by])        | Fold the part files agents wrote into the bundle's layers and record them.                |
+| [`originals`](_autosummary/conjure.originals.html.md#module-conjure.originals)           | The files a bundle was read from, brought into its `sources/` folder.                     |
 | [`partitioning`](_autosummary/conjure.partitioning.html.md#module-conjure.partitioning)     | Propose a set of experts from the chapter notes of several books: the partition step.     |
 | [`rights`](_autosummary/conjure.rights.html.md#conjure.rights)(bundle, source, value) | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                        |
 | [`runtime`](_autosummary/conjure.runtime.html.md#module-conjure.runtime)               | The built agent's corpus tools: search, open, outline, positions, quote check.            |
@@ -397,7 +412,7 @@ wrong when the second was split from the first one’s file. The files cannot te
 
 `(expert, sources)`: the plan’s entry with its `notes`, and one record per file to build it from.
 
-A record holds `path`, `source_id`, `title`, `chapter` (its id), `role`
+A record holds `path`, `source_id`, `title`, `chapter` (its id), `book`, `role`
 (`home` or `ref`) and the [`BOOK_FIELDS`](_autosummary/conjure.assemble.html.md#conjure.assemble.BOOK_FIELDS) of its row. `given` holds
 values for the fields rows lack: of one book only, since one author, year or
 licence is not true of two.
@@ -439,6 +454,7 @@ A **bundle** is the agent `conjure` builds: one plain folder. Its machine layer,
   author.md                    the author's reasoning moves and blind spots (agents)
   literature.jsonl  packages.jsonl  exam/items.jsonl   (agents)
   scripts/  tests/             formula implementations (agents)
+  sources/<book>/              the files it was read from (``conjure gather``)
   skills/<slug>/               generated: the entry skill
   dist/claude/                 generated: the Claude Code plugin
 ```
@@ -448,6 +464,7 @@ A **bundle** is the agent `conjure` builds: one plain folder. Its machine layer,
 | [`SCRIPTS_FILE`](_autosummary/conjure.base.html.md#conjure.base.SCRIPTS_FILE)   | Records of the tested scripts agents wrote for the source's formulas.               |
 |-----------------------------------------------------------------|-------------------------------------------------------------------------------------|
 | [`FORMULAS_FILE`](_autosummary/conjure.base.html.md#conjure.base.FORMULAS_FILE)  | Formulas extracted from the text (`extract/`), not to be confused with the scripts. |
+| [`ORIGINALS_DIR`](_autosummary/conjure.base.html.md#conjure.base.ORIGINALS_DIR)  | The files the corpus was read from, when they were gathered.                        |
 
 ### Functions
 
@@ -503,6 +520,10 @@ A problem the user can fix; the message says how.
 ### conjure.base.FORMULAS_FILE *= 'formulas.jsonl'*
 
 Formulas extracted from the text (`extract/`), not to be confused with the scripts.
+
+### conjure.base.ORIGINALS_DIR *= 'sources'*
+
+The files the corpus was read from, when they were gathered.
 
 ### conjure.base.SCRIPTS_FILE *= 'scripts.jsonl'*
 
@@ -1086,6 +1107,60 @@ Fold the part files agents wrote into the bundle’s layers and record them.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+# _autosummary/conjure.originals.html.md
+
+# conjure.originals
+
+The files a bundle was read from, brought into its `sources/` folder.
+
+`conjure build` reads files where they are and records, per source, the name and the
+hash of its file. [`gather()`](_autosummary/conjure.originals.html.md#conjure.originals.gather) finds those files again by name and hash, so what it
+brings in is what was read, and puts each under `sources/<book>/` as a copy, a link, or
+the file itself, moved.
+
+A move may leave the only copy in the bundle, so losing a file is the error everything here
+avoids: a file is made only where there is none, in a folder of the bundle’s own; the
+original gives way to a link in one rename, once its copy is on the disk and has the right
+hash, and only if it is still as it was read; and a run that stopped leaves every file
+readable where it was, for the next run to go on from. (Killed in the middle of a copy, it
+also leaves that part of a copy, which nothing uses.)
+
+### Functions
+
+| [`carried`](_autosummary/conjure.originals.html.md#conjure.originals.carried)(root)                                  | The files under the bundle's `sources/`: not the links, nor what a system hides there.   |
+|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
+| [`gather`](_autosummary/conjure.originals.html.md#conjure.originals.gather)(root, manifest, folders, \*, how, save) | Bring the file of every source of `manifest` into `root`; returns notes for the user.    |
+
+### conjure.originals.carried(root)
+
+The files under the bundle’s `sources/`: not the links, nor what a system hides there.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.originals.gather(root, manifest, folders, `*`, how, save)
+
+Bring the file of every source of `manifest` into `root`; returns notes for the user.
+
+Each source gets `original`: the `path` of its file in the bundle, whether it is a
+`link`, and whether it was `moved` there, so that no other copy may exist. `how` is
+one of:
+
+- `copy`;
+- `link`: to the file where it is;
+- `move`: the file comes here and leaves a link in its place, so that `parts.json`
+  stays true and an expert that shares the chapter still finds it. A chapter this
+  expert only shares (its `role` is `ref`) is linked: it is its own expert’s to
+  move. So is a file that is a link already, as one moved into another bundle is.
+
+A file the bundle holds already stays as it is. `save()` writes `manifest`: it is called
+after each file, and before a moved one gives way, so what is on the disk always says
+what the bundle holds.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
 
 # _autosummary/conjure.partitioning.html.md
@@ -1915,6 +1990,7 @@ depth asks for, then `merge`, `lint` and `emit` fold it in.
 | [`consent`](_autosummary/conjure.tools.html.md#conjure.tools.consent)(bundle, value)                             | Record the author's consent to a first-person agent: `given` or `deceased`.                                                                              |
 | [`deepen`](_autosummary/conjure.tools.html.md#conjure.tools.deepen)(bundle, \*[, depth, facets, executor, ...]) | Do the planned judgement work, then merge, lint and emit: "go deeper".                                                                                   |
 | [`emit`](_autosummary/conjure.tools.html.md#conjure.tools.emit)(bundle, \*[, targets])                        | Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.                                                                             |
+| [`gather`](_autosummary/conjure.tools.html.md#conjure.tools.gather)(bundle, sources, \*[, how])                 | Bring the files the bundle was read from into its `sources/` folder.                                                                                     |
 | [`install_skills`](_autosummary/conjure.tools.html.md#conjure.tools.install_skills)(\*[, target])                       | Link the `conjure` skill and the `conjure-worker` subagent into Claude Code.                                                                             |
 | [`label_chapters`](_autosummary/conjure.tools.html.md#conjure.tools.label_chapters)(shelf, \*[, second, executor, ...]) | Have an agent induce the label set and label every chapter (`labels.jsonl`).                                                                             |
 | [`lint`](_autosummary/conjure.tools.html.md#conjure.tools.lint)(bundle)                                       | Check every agent-written layer against the text: anchors, quotes, positions, links.                                                                     |
@@ -2008,8 +2084,8 @@ An expert accepted since the last run gets its chapters and labels recorded in
 Whether the bundle may be published (see [`conjure.rights`](_autosummary/conjure.rights.html.md#conjure.rights)).
 
 Holds source text whose rights are not declared open, a first-person voice
-without recorded consent, and a link among the supplements that works only on
-this machine. Raises (the command line exits non-zero) when it holds.
+without recorded consent, and a link among the supplements or in `sources/` that
+works only on this machine. Raises (the command line exits non-zero) when it holds.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -2047,6 +2123,24 @@ Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
 
 `targets`: comma-separated adapter names; default, those chosen at build time.
 
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.gather(bundle, sources, `*`, how='copy')
+
+Bring the files the bundle was read from into its `sources/` folder.
+
+Finds them by name and hash, so a file that changed since the build is refused. Run
+again after a stop, it goes on where it was.
+
+* **Parameters:**
+  * **bundle** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The bundle folder.
+  * **sources** – Where the files are: a folder, a file, or a list of them. For an expert
+    of a plan, the folder under which the books were split.
+  * **how** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `copy` (default); `link`, to the files where they are; or `move`: the
+    files of the expert’s home chapters come into the bundle, which then holds the
+    only copy, and a link stays in their place, so the other experts still find
+    them; the files of chapters it shares are linked.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -2263,7 +2357,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 04:13 UTC** from commit 21883d3 on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-22 15:19 UTC** from commit 31a6aab on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2272,7 +2366,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 21883d3b8ba8e1080c324d29b231e4e2c8e794f6 |
+| Commit              | 31a6aabc0b4c17c5dc1c20550482e2161db798ef |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2283,9 +2377,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 50969772687                                                                   |
+| Run          | 51093435047                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 21883d3b8ba8e1080c324d29b231e4e2c8e794f6 (in the history of the built commit) |
+| Event commit | 31a6aabc0b4c17c5dc1c20550482e2161db798ef (in the history of the built commit) |
 
 ## Tools
 
@@ -2316,7 +2410,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout 21883d3b8ba8e1080c324d29b231e4e2c8e794f6
+git checkout 31a6aabc0b4c17c5dc1c20550482e2161db798ef
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

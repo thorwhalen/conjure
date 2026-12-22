@@ -19,13 +19,14 @@
 - [conjure.lint](_autosummary/conjure.lint.html.md): Check every agent-written layer against the text: anchors, quotes, positions, links.
 - [conjure.mcp](_autosummary/conjure.mcp.html.md): A built agent’s corpus as an MCP server (conjure serve &lt;bundle&gt;; needs conjure&#91;mcp&#93;).
 - [conjure.merge](_autosummary/conjure.merge.html.md): Fold the part files agents wrote into the bundle’s layers and record them.
+- [conjure.originals](_autosummary/conjure.originals.html.md): The files a bundle was read from, brought into its sources/ folder.
 - [conjure.partitioning](_autosummary/conjure.partitioning.html.md): Propose a set of experts from the chapter notes of several books: the partition step.
 - [conjure.rights](_autosummary/conjure.rights.html.md): Declare a source’s rights (public-domain, cc-by, own-work, … or a description).
 - [conjure.runtime](_autosummary/conjure.runtime.html.md): The built agent’s corpus tools: search, open, outline, positions, quote check.
 - [conjure.split](_autosummary/conjure.split.html.md): Split a book’s PDF into one PDF per chapter, each under a size cap.
 - [conjure.tools](_autosummary/conjure.tools.html.md): The verbs of conjure: the single list every surface is built from.
 - [For AI agents](ai-agents.html.md): conjure ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 04:13 UTC from commit 21883d3 on branch main, for conjure...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 15:19 UTC from commit 31a6aab on branch main, for conjure...
 
 ## Optional
 

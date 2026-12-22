@@ -75,6 +75,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/conjure.lint.html">conjure.lint</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/conjure.mcp.html">conjure.mcp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/conjure.merge.html">conjure.merge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/conjure.originals.html">conjure.originals</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/conjure.partitioning.html">conjure.partitioning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/conjure.rights.html">conjure.rights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/conjure.runtime.html">conjure.runtime</a></li>
@@ -152,237 +153,240 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="20"><span class="sd">      author.md                    the author's reasoning moves and blind spots (agents)</span>
 </span><span data-line="21"><span class="sd">      literature.jsonl  packages.jsonl  exam/items.jsonl   (agents)</span>
 </span><span data-line="22"><span class="sd">      scripts/  tests/             formula implementations (agents)</span>
-</span><span data-line="23"><span class="sd">      skills/&lt;slug&gt;/               generated: the entry skill</span>
-</span><span data-line="24"><span class="sd">      dist/claude/                 generated: the Claude Code plugin</span>
-</span><span data-line="25"><span class="sd">"""</span>
-</span><span data-line="26">
-</span><span data-line="27"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
-</span><span data-line="28">
-</span><span data-line="29"><span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">dt</span>
-</span><span data-line="30">
-</span><span data-line="31"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
-</span><span data-line="32"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-</span><span data-line="33"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-</span><span data-line="34"><span class="kn">import</span><span class="w"> </span><span class="nn">unicodedata</span>
-</span><span data-line="35"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-</span><span data-line="36"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-</span><span data-line="37"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Optional</span>
-</span><span data-line="38">
-</span><span data-line="39"><span class="n">MANIFEST_FILE</span> <span class="o">=</span> <span class="s2">"conjure.json"</span>
-</span><span data-line="40"><span class="n">CORPUS_DIR</span> <span class="o">=</span> <span class="s2">"corpus"</span>
-</span><span data-line="41"><span class="n">TEXT_DIR</span> <span class="o">=</span> <span class="s2">"text"</span>
-</span><span data-line="42"><span class="n">EXTRACT_DIR</span> <span class="o">=</span> <span class="s2">"extract"</span>
-</span><span data-line="43"><span class="n">PARTS_DIR</span> <span class="o">=</span> <span class="s2">"parts"</span>
-</span><span data-line="44"><span class="n">NOTES_DIR</span> <span class="o">=</span> <span class="s2">"notes"</span>
-</span><span data-line="45"><span class="n">MAP_MD</span> <span class="o">=</span> <span class="s2">"map.md"</span>
-</span><span data-line="46"><span class="n">MAP_JSON</span> <span class="o">=</span> <span class="s2">"map.json"</span>
-</span><span data-line="47"><span class="n">GISTS_FILE</span> <span class="o">=</span> <span class="s2">"gists.md"</span>
-</span><span data-line="48"><span class="n">TAKEAWAYS_FILE</span> <span class="o">=</span> <span class="s2">"takeaways.md"</span>
-</span><span data-line="49"><span class="n">POSITIONS_FILE</span> <span class="o">=</span> <span class="s2">"positions.jsonl"</span>
-</span><span data-line="50"><span class="c1">#: Records of the tested scripts agents wrote for the source's formulas.</span>
-</span><span data-line="51"><span class="n">SCRIPTS_FILE</span> <span class="o">=</span> <span class="s2">"scripts.jsonl"</span>
-</span><span data-line="52"><span class="c1">#: Formulas extracted from the text (``extract/``), not to be confused with the scripts.</span>
-</span><span data-line="53"><span class="n">FORMULAS_FILE</span> <span class="o">=</span> <span class="s2">"formulas.jsonl"</span>
-</span><span data-line="54"><span class="n">GLOSSARY_FILE</span> <span class="o">=</span> <span class="s2">"glossary.md"</span>
-</span><span data-line="55"><span class="n">AUTHOR_FILE</span> <span class="o">=</span> <span class="s2">"author.md"</span>
-</span><span data-line="56"><span class="n">LITERATURE_FILE</span> <span class="o">=</span> <span class="s2">"literature.jsonl"</span>
-</span><span data-line="57"><span class="n">PACKAGES_FILE</span> <span class="o">=</span> <span class="s2">"packages.jsonl"</span>
-</span><span data-line="58"><span class="n">EXAM_DIR</span> <span class="o">=</span> <span class="s2">"exam"</span>
-</span><span data-line="59"><span class="n">EXAM_FILE</span> <span class="o">=</span> <span class="s2">"items.jsonl"</span>
-</span><span data-line="60"><span class="n">SKILLS_DIR</span> <span class="o">=</span> <span class="s2">"skills"</span>
-</span><span data-line="61"><span class="n">DIST_DIR</span> <span class="o">=</span> <span class="s2">"dist"</span>
-</span><span data-line="62"><span class="n">MANIFEST_VERSION</span> <span class="o">=</span> <span class="mi">1</span>
-</span><span data-line="63">
-</span><span data-line="64">
+</span><span data-line="23"><span class="sd">      sources/&lt;book&gt;/              the files it was read from (``conjure gather``)</span>
+</span><span data-line="24"><span class="sd">      skills/&lt;slug&gt;/               generated: the entry skill</span>
+</span><span data-line="25"><span class="sd">      dist/claude/                 generated: the Claude Code plugin</span>
+</span><span data-line="26"><span class="sd">"""</span>
+</span><span data-line="27">
+</span><span data-line="28"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+</span><span data-line="29">
+</span><span data-line="30"><span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">dt</span>
+</span><span data-line="31">
+</span><span data-line="32"><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+</span><span data-line="33"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+</span><span data-line="34"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+</span><span data-line="35"><span class="kn">import</span><span class="w"> </span><span class="nn">unicodedata</span>
+</span><span data-line="36"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+</span><span data-line="37"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span data-line="38"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Optional</span>
+</span><span data-line="39">
+</span><span data-line="40"><span class="n">MANIFEST_FILE</span> <span class="o">=</span> <span class="s2">"conjure.json"</span>
+</span><span data-line="41"><span class="n">CORPUS_DIR</span> <span class="o">=</span> <span class="s2">"corpus"</span>
+</span><span data-line="42"><span class="n">TEXT_DIR</span> <span class="o">=</span> <span class="s2">"text"</span>
+</span><span data-line="43"><span class="n">EXTRACT_DIR</span> <span class="o">=</span> <span class="s2">"extract"</span>
+</span><span data-line="44"><span class="n">PARTS_DIR</span> <span class="o">=</span> <span class="s2">"parts"</span>
+</span><span data-line="45"><span class="n">NOTES_DIR</span> <span class="o">=</span> <span class="s2">"notes"</span>
+</span><span data-line="46"><span class="n">MAP_MD</span> <span class="o">=</span> <span class="s2">"map.md"</span>
+</span><span data-line="47"><span class="n">MAP_JSON</span> <span class="o">=</span> <span class="s2">"map.json"</span>
+</span><span data-line="48"><span class="n">GISTS_FILE</span> <span class="o">=</span> <span class="s2">"gists.md"</span>
+</span><span data-line="49"><span class="n">TAKEAWAYS_FILE</span> <span class="o">=</span> <span class="s2">"takeaways.md"</span>
+</span><span data-line="50"><span class="n">POSITIONS_FILE</span> <span class="o">=</span> <span class="s2">"positions.jsonl"</span>
+</span><span data-line="51"><span class="c1">#: Records of the tested scripts agents wrote for the source's formulas.</span>
+</span><span data-line="52"><span class="n">SCRIPTS_FILE</span> <span class="o">=</span> <span class="s2">"scripts.jsonl"</span>
+</span><span data-line="53"><span class="c1">#: Formulas extracted from the text (``extract/``), not to be confused with the scripts.</span>
+</span><span data-line="54"><span class="n">FORMULAS_FILE</span> <span class="o">=</span> <span class="s2">"formulas.jsonl"</span>
+</span><span data-line="55"><span class="n">GLOSSARY_FILE</span> <span class="o">=</span> <span class="s2">"glossary.md"</span>
+</span><span data-line="56"><span class="n">AUTHOR_FILE</span> <span class="o">=</span> <span class="s2">"author.md"</span>
+</span><span data-line="57"><span class="n">LITERATURE_FILE</span> <span class="o">=</span> <span class="s2">"literature.jsonl"</span>
+</span><span data-line="58"><span class="n">PACKAGES_FILE</span> <span class="o">=</span> <span class="s2">"packages.jsonl"</span>
+</span><span data-line="59"><span class="c1">#: The files the corpus was read from, when they were gathered.</span>
+</span><span data-line="60"><span class="n">ORIGINALS_DIR</span> <span class="o">=</span> <span class="s2">"sources"</span>
+</span><span data-line="61"><span class="n">EXAM_DIR</span> <span class="o">=</span> <span class="s2">"exam"</span>
+</span><span data-line="62"><span class="n">EXAM_FILE</span> <span class="o">=</span> <span class="s2">"items.jsonl"</span>
+</span><span data-line="63"><span class="n">SKILLS_DIR</span> <span class="o">=</span> <span class="s2">"skills"</span>
+</span><span data-line="64"><span class="n">DIST_DIR</span> <span class="o">=</span> <span class="s2">"dist"</span>
+</span><span data-line="65"><span class="n">MANIFEST_VERSION</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span data-line="66">
+</span><span data-line="67">
 <div class="viewcode-block" id="ConjureError">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.ConjureError">[docs]</a>
-</span><span data-line="65"><span class="k">class</span><span class="w"> </span><span class="nc">ConjureError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
-</span><span data-line="66"><span class="w">    </span><span class="sd">"""A problem the user can fix; the message says how."""</span></div>
+</span><span data-line="68"><span class="k">class</span><span class="w"> </span><span class="nc">ConjureError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+</span><span data-line="69"><span class="w">    </span><span class="sd">"""A problem the user can fix; the message says how."""</span></div>
 
-</span><span data-line="67">
-</span><span data-line="68">
+</span><span data-line="70">
+</span><span data-line="71">
 <div class="viewcode-block" id="sha256_text">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.sha256_text">[docs]</a>
-</span><span data-line="69"><span class="k">def</span><span class="w"> </span><span class="nf">sha256_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="70"><span class="w">    </span><span class="sd">"""The SHA-256 of ``text`` (UTF-8), as hex.</span>
-</span><span data-line="71">
-</span><span data-line="72"><span class="sd">    &gt;&gt;&gt; sha256_text('abc')[:12]</span>
-</span><span data-line="73"><span class="sd">    'ba7816bf8f01'</span>
-</span><span data-line="74"><span class="sd">    """</span>
-</span><span data-line="75">    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span></div>
+</span><span data-line="72"><span class="k">def</span><span class="w"> </span><span class="nf">sha256_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="73"><span class="w">    </span><span class="sd">"""The SHA-256 of ``text`` (UTF-8), as hex.</span>
+</span><span data-line="74">
+</span><span data-line="75"><span class="sd">    &gt;&gt;&gt; sha256_text('abc')[:12]</span>
+</span><span data-line="76"><span class="sd">    'ba7816bf8f01'</span>
+</span><span data-line="77"><span class="sd">    """</span>
+</span><span data-line="78">    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span></div>
 
-</span><span data-line="76">
-</span><span data-line="77">
+</span><span data-line="79">
+</span><span data-line="80">
 <div class="viewcode-block" id="sha256_file">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.sha256_file">[docs]</a>
-</span><span data-line="78"><span class="k">def</span><span class="w"> </span><span class="nf">sha256_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="79"><span class="w">    </span><span class="sd">"""The SHA-256 of a file's bytes, read in chunks."""</span>
-</span><span data-line="80">    <span class="n">h</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">()</span>
-</span><span data-line="81">    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-</span><span data-line="82">        <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="nb">iter</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">20</span><span class="p">),</span> <span class="sa">b</span><span class="s2">""</span><span class="p">):</span>
-</span><span data-line="83">            <span class="n">h</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
-</span><span data-line="84">    <span class="k">return</span> <span class="n">h</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span></div>
+</span><span data-line="81"><span class="k">def</span><span class="w"> </span><span class="nf">sha256_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="82"><span class="w">    </span><span class="sd">"""The SHA-256 of a file's bytes, read in chunks."""</span>
+</span><span data-line="83">    <span class="n">h</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">()</span>
+</span><span data-line="84">    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+</span><span data-line="85">        <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="nb">iter</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">20</span><span class="p">),</span> <span class="sa">b</span><span class="s2">""</span><span class="p">):</span>
+</span><span data-line="86">            <span class="n">h</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</span><span data-line="87">    <span class="k">return</span> <span class="n">h</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span></div>
 
-</span><span data-line="85">
-</span><span data-line="86">
+</span><span data-line="88">
+</span><span data-line="89">
 <div class="viewcode-block" id="slugify">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.slugify">[docs]</a>
-</span><span data-line="87"><span class="k">def</span><span class="w"> </span><span class="nf">slugify</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_length</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">40</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="88"><span class="w">    </span><span class="sd">"""A lowercase, hyphenated, ASCII form of ``text``, usable as a skill name.</span>
-</span><span data-line="89">
-</span><span data-line="90"><span class="sd">    &gt;&gt;&gt; slugify("Thinking, Fast and Slow (2nd ed.)")</span>
-</span><span data-line="91"><span class="sd">    'thinking-fast-and-slow-2nd-ed'</span>
-</span><span data-line="92"><span class="sd">    &gt;&gt;&gt; slugify("Élan vital")</span>
-</span><span data-line="93"><span class="sd">    'elan-vital'</span>
-</span><span data-line="94"><span class="sd">    """</span>
-</span><span data-line="95">    <span class="n">ascii_text</span> <span class="o">=</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="s2">"NFKD"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"ascii"</span><span class="p">,</span> <span class="s2">"ignore"</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
-</span><span data-line="96">    <span class="n">slug</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^a-z0-9]+"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="n">ascii_text</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"-"</span><span class="p">)</span>
-</span><span data-line="97">    <span class="k">return</span> <span class="n">slug</span><span class="p">[:</span><span class="n">max_length</span><span class="p">]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"-"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"corpus"</span></div>
+</span><span data-line="90"><span class="k">def</span><span class="w"> </span><span class="nf">slugify</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_length</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">40</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="91"><span class="w">    </span><span class="sd">"""A lowercase, hyphenated, ASCII form of ``text``, usable as a skill name.</span>
+</span><span data-line="92">
+</span><span data-line="93"><span class="sd">    &gt;&gt;&gt; slugify("Thinking, Fast and Slow (2nd ed.)")</span>
+</span><span data-line="94"><span class="sd">    'thinking-fast-and-slow-2nd-ed'</span>
+</span><span data-line="95"><span class="sd">    &gt;&gt;&gt; slugify("Élan vital")</span>
+</span><span data-line="96"><span class="sd">    'elan-vital'</span>
+</span><span data-line="97"><span class="sd">    """</span>
+</span><span data-line="98">    <span class="n">ascii_text</span> <span class="o">=</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="s2">"NFKD"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"ascii"</span><span class="p">,</span> <span class="s2">"ignore"</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+</span><span data-line="99">    <span class="n">slug</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^a-z0-9]+"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="n">ascii_text</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"-"</span><span class="p">)</span>
+</span><span data-line="100">    <span class="k">return</span> <span class="n">slug</span><span class="p">[:</span><span class="n">max_length</span><span class="p">]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"-"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"corpus"</span></div>
 
-</span><span data-line="98">
-</span><span data-line="99">
+</span><span data-line="101">
+</span><span data-line="102">
 <div class="viewcode-block" id="approx_tokens">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.approx_tokens">[docs]</a>
-</span><span data-line="100"><span class="k">def</span><span class="w"> </span><span class="nf">approx_tokens</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span data-line="101"><span class="w">    </span><span class="sd">"""A rough token count (four characters a token), for plans and estimates."""</span>
-</span><span data-line="102">    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">)</span></div>
+</span><span data-line="103"><span class="k">def</span><span class="w"> </span><span class="nf">approx_tokens</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="104"><span class="w">    </span><span class="sd">"""A rough token count (four characters a token), for plans and estimates."""</span>
+</span><span data-line="105">    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">)</span></div>
 
-</span><span data-line="103">
-</span><span data-line="104">
-</span><span data-line="105"><span class="c1"># seam candidate: a dol store over the bundle folder, when bundles move off the local disk.</span>
+</span><span data-line="106">
+</span><span data-line="107">
+</span><span data-line="108"><span class="c1"># seam candidate: a dol store over the bundle folder, when bundles move off the local disk.</span>
 <div class="viewcode-block" id="Bundle">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.Bundle">[docs]</a>
-</span><span data-line="106"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="107"><span class="k">class</span><span class="w"> </span><span class="nc">Bundle</span><span class="p">:</span>
-</span><span data-line="108"><span class="w">    </span><span class="sd">"""Paths into one bundle folder. Holds no state beyond its root."""</span>
-</span><span data-line="109">
-</span><span data-line="110">    <span class="n">root</span><span class="p">:</span> <span class="n">Path</span>
-</span><span data-line="111">
-</span><span data-line="112">    <span class="nd">@classmethod</span>
-</span><span data-line="113">    <span class="k">def</span><span class="w"> </span><span class="nf">at</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">root</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Bundle"</span><span class="p">:</span>
-</span><span data-line="114">        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span><span class="o">.</span><span class="n">resolve</span><span class="p">())</span>
-</span><span data-line="115">
-</span><span data-line="116">    <span class="nd">@property</span>
-</span><span data-line="117">    <span class="k">def</span><span class="w"> </span><span class="nf">manifest_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="118">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="n">MANIFEST_FILE</span>
-</span><span data-line="119">
-</span><span data-line="120">    <span class="k">def</span><span class="w"> </span><span class="nf">source_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="121">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="n">CORPUS_DIR</span> <span class="o">/</span> <span class="n">source</span>
+</span><span data-line="109"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="110"><span class="k">class</span><span class="w"> </span><span class="nc">Bundle</span><span class="p">:</span>
+</span><span data-line="111"><span class="w">    </span><span class="sd">"""Paths into one bundle folder. Holds no state beyond its root."""</span>
+</span><span data-line="112">
+</span><span data-line="113">    <span class="n">root</span><span class="p">:</span> <span class="n">Path</span>
+</span><span data-line="114">
+</span><span data-line="115">    <span class="nd">@classmethod</span>
+</span><span data-line="116">    <span class="k">def</span><span class="w"> </span><span class="nf">at</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">root</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Bundle"</span><span class="p">:</span>
+</span><span data-line="117">        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span><span class="o">.</span><span class="n">resolve</span><span class="p">())</span>
+</span><span data-line="118">
+</span><span data-line="119">    <span class="nd">@property</span>
+</span><span data-line="120">    <span class="k">def</span><span class="w"> </span><span class="nf">manifest_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="121">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="n">MANIFEST_FILE</span>
 </span><span data-line="122">
-</span><span data-line="123">    <span class="k">def</span><span class="w"> </span><span class="nf">text_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="124">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">source_dir</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="o">/</span> <span class="n">TEXT_DIR</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">.md"</span>
+</span><span data-line="123">    <span class="k">def</span><span class="w"> </span><span class="nf">source_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="124">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="n">CORPUS_DIR</span> <span class="o">/</span> <span class="n">source</span>
 </span><span data-line="125">
-</span><span data-line="126">    <span class="k">def</span><span class="w"> </span><span class="nf">skill_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="127">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="n">SKILLS_DIR</span> <span class="o">/</span> <span class="n">slug</span>
+</span><span data-line="126">    <span class="k">def</span><span class="w"> </span><span class="nf">text_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="127">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">source_dir</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="o">/</span> <span class="n">TEXT_DIR</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">.md"</span>
 </span><span data-line="128">
-</span><span data-line="129">    <span class="k">def</span><span class="w"> </span><span class="nf">exists</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="130">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">manifest_path</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
+</span><span data-line="129">    <span class="k">def</span><span class="w"> </span><span class="nf">skill_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="130">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="n">SKILLS_DIR</span> <span class="o">/</span> <span class="n">slug</span>
 </span><span data-line="131">
+</span><span data-line="132">    <span class="k">def</span><span class="w"> </span><span class="nf">exists</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="133">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">manifest_path</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
+</span><span data-line="134">
 <div class="viewcode-block" id="Bundle.load">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.Bundle.load">[docs]</a>
-</span><span data-line="132">    <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="133"><span class="w">        </span><span class="sd">"""The manifest, or a :class:`ConjureError` saying how to make one."""</span>
-</span><span data-line="134">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="135">            <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span>
-</span><span data-line="136">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="si">}</span><span class="s2"> is not a conjure bundle (no </span><span class="si">{</span><span class="n">MANIFEST_FILE</span><span class="si">}</span><span class="s2">); "</span>
-</span><span data-line="137">                <span class="sa">f</span><span class="s2">"make one with `conjure build &lt;source&gt; --out </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="si">}</span><span class="s2">`."</span>
-</span><span data-line="138">            <span class="p">)</span>
-</span><span data-line="139">        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">manifest_path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span></div>
+</span><span data-line="135">    <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="136"><span class="w">        </span><span class="sd">"""The manifest, or a :class:`ConjureError` saying how to make one."""</span>
+</span><span data-line="137">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="138">            <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span>
+</span><span data-line="139">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="si">}</span><span class="s2"> is not a conjure bundle (no </span><span class="si">{</span><span class="n">MANIFEST_FILE</span><span class="si">}</span><span class="s2">); "</span>
+</span><span data-line="140">                <span class="sa">f</span><span class="s2">"make one with `conjure build &lt;source&gt; --out </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="si">}</span><span class="s2">`."</span>
+</span><span data-line="141">            <span class="p">)</span>
+</span><span data-line="142">        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">manifest_path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span></div>
 
-</span><span data-line="140">
+</span><span data-line="143">
 <div class="viewcode-block" id="Bundle.save">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.Bundle.save">[docs]</a>
-</span><span data-line="141">    <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">manifest</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="142"><span class="w">        </span><span class="sd">"""Write the manifest atomically, keys in a stable order."""</span>
-</span><span data-line="143">        <span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="144">        <span class="n">tmp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">manifest_path</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".json.tmp"</span><span class="p">)</span>
-</span><span data-line="145">        <span class="n">tmp</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
-</span><span data-line="146">            <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">manifest</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span>
-</span><span data-line="147">        <span class="p">)</span>
-</span><span data-line="148">        <span class="n">tmp</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">manifest_path</span><span class="p">)</span></div>
+</span><span data-line="144">    <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">manifest</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="145"><span class="w">        </span><span class="sd">"""Write the manifest atomically, keys in a stable order."""</span>
+</span><span data-line="146">        <span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="147">        <span class="n">tmp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">manifest_path</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".json.tmp"</span><span class="p">)</span>
+</span><span data-line="148">        <span class="n">tmp</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+</span><span data-line="149">            <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">manifest</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span>
+</span><span data-line="150">        <span class="p">)</span>
+</span><span data-line="151">        <span class="n">tmp</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">manifest_path</span><span class="p">)</span></div>
 </div>
 
-</span><span data-line="149">
-</span><span data-line="150">
+</span><span data-line="152">
+</span><span data-line="153">
 <div class="viewcode-block" id="write_text">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.write_text">[docs]</a>
-</span><span data-line="151"><span class="k">def</span><span class="w"> </span><span class="nf">write_text</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="152"><span class="w">    </span><span class="sd">"""Write ``text`` to ``path``, creating folders; returns the path."""</span>
-</span><span data-line="153">    <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="154">    <span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
-</span><span data-line="155">    <span class="k">return</span> <span class="n">path</span></div>
+</span><span data-line="154"><span class="k">def</span><span class="w"> </span><span class="nf">write_text</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="155"><span class="w">    </span><span class="sd">"""Write ``text`` to ``path``, creating folders; returns the path."""</span>
+</span><span data-line="156">    <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="157">    <span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+</span><span data-line="158">    <span class="k">return</span> <span class="n">path</span></div>
 
-</span><span data-line="156">
-</span><span data-line="157">
+</span><span data-line="159">
+</span><span data-line="160">
 <div class="viewcode-block" id="read_jsonl">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.read_jsonl">[docs]</a>
-</span><span data-line="158"><span class="k">def</span><span class="w"> </span><span class="nf">read_jsonl</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-</span><span data-line="159"><span class="w">    </span><span class="sd">"""The records of a JSON-lines file; an absent file has none.</span>
-</span><span data-line="160">
-</span><span data-line="161"><span class="sd">    Blank lines are skipped; a line that is not JSON raises a</span>
-</span><span data-line="162"><span class="sd">    :class:`ConjureError` naming the file and line.</span>
-</span><span data-line="163"><span class="sd">    """</span>
-</span><span data-line="164">    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span data-line="165">        <span class="k">return</span> <span class="p">[]</span>
-</span><span data-line="166">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="167">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span> <span class="mi">1</span><span class="p">):</span>
-</span><span data-line="168">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-</span><span data-line="169">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="170">                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">))</span>
-</span><span data-line="171">            <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="172">                <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> is not a JSON line: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span data-line="173">    <span class="k">return</span> <span class="n">out</span></div>
+</span><span data-line="161"><span class="k">def</span><span class="w"> </span><span class="nf">read_jsonl</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span data-line="162"><span class="w">    </span><span class="sd">"""The records of a JSON-lines file; an absent file has none.</span>
+</span><span data-line="163">
+</span><span data-line="164"><span class="sd">    Blank lines are skipped; a line that is not JSON raises a</span>
+</span><span data-line="165"><span class="sd">    :class:`ConjureError` naming the file and line.</span>
+</span><span data-line="166"><span class="sd">    """</span>
+</span><span data-line="167">    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span data-line="168">        <span class="k">return</span> <span class="p">[]</span>
+</span><span data-line="169">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="170">    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="171">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+</span><span data-line="172">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="173">                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">))</span>
+</span><span data-line="174">            <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="175">                <span class="k">raise</span> <span class="n">ConjureError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> is not a JSON line: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span data-line="176">    <span class="k">return</span> <span class="n">out</span></div>
 
-</span><span data-line="174">
-</span><span data-line="175">
+</span><span data-line="177">
+</span><span data-line="178">
 <div class="viewcode-block" id="write_jsonl">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.write_jsonl">[docs]</a>
-</span><span data-line="176"><span class="k">def</span><span class="w"> </span><span class="nf">write_jsonl</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">records</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="177"><span class="w">    </span><span class="sd">"""Write ``records`` as JSON lines."""</span>
-</span><span data-line="178">    <span class="k">return</span> <span class="n">write_text</span><span class="p">(</span>
-</span><span data-line="179">        <span class="n">path</span><span class="p">,</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span><span class="p">)</span>
-</span><span data-line="180">    <span class="p">)</span></div>
+</span><span data-line="179"><span class="k">def</span><span class="w"> </span><span class="nf">write_jsonl</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">records</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="180"><span class="w">    </span><span class="sd">"""Write ``records`` as JSON lines."""</span>
+</span><span data-line="181">    <span class="k">return</span> <span class="n">write_text</span><span class="p">(</span>
+</span><span data-line="182">        <span class="n">path</span><span class="p">,</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span><span class="p">)</span>
+</span><span data-line="183">    <span class="p">)</span></div>
 
-</span><span data-line="181">
-</span><span data-line="182">
+</span><span data-line="184">
+</span><span data-line="185">
 <div class="viewcode-block" id="parts_of">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.parts_of">[docs]</a>
-</span><span data-line="183"><span class="k">def</span><span class="w"> </span><span class="nf">parts_of</span><span class="p">(</span><span class="n">manifest</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-</span><span data-line="184"><span class="w">    </span><span class="sd">"""``(source id, part record)`` pairs in reading order, for one source or all."""</span>
-</span><span data-line="185">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="186">    <span class="k">for</span> <span class="n">sid</span><span class="p">,</span> <span class="n">src</span> <span class="ow">in</span> <span class="n">manifest</span><span class="p">[</span><span class="s2">"sources"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="187">        <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">sid</span> <span class="o">==</span> <span class="n">source</span><span class="p">:</span>
-</span><span data-line="188">            <span class="n">out</span> <span class="o">+=</span> <span class="p">[(</span><span class="n">sid</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">src</span><span class="p">[</span><span class="s2">"parts"</span><span class="p">]]</span>
-</span><span data-line="189">    <span class="k">return</span> <span class="n">out</span></div>
+</span><span data-line="186"><span class="k">def</span><span class="w"> </span><span class="nf">parts_of</span><span class="p">(</span><span class="n">manifest</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span data-line="187"><span class="w">    </span><span class="sd">"""``(source id, part record)`` pairs in reading order, for one source or all."""</span>
+</span><span data-line="188">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="189">    <span class="k">for</span> <span class="n">sid</span><span class="p">,</span> <span class="n">src</span> <span class="ow">in</span> <span class="n">manifest</span><span class="p">[</span><span class="s2">"sources"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="190">        <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">sid</span> <span class="o">==</span> <span class="n">source</span><span class="p">:</span>
+</span><span data-line="191">            <span class="n">out</span> <span class="o">+=</span> <span class="p">[(</span><span class="n">sid</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">src</span><span class="p">[</span><span class="s2">"parts"</span><span class="p">]]</span>
+</span><span data-line="192">    <span class="k">return</span> <span class="n">out</span></div>
 
-</span><span data-line="190">
-</span><span data-line="191">
-</span><span data-line="192"><span class="c1"># manifest helpers shared by every module that reads or records into a manifest</span>
 </span><span data-line="193">
 </span><span data-line="194">
+</span><span data-line="195"><span class="c1"># manifest helpers shared by every module that reads or records into a manifest</span>
+</span><span data-line="196">
+</span><span data-line="197">
 <div class="viewcode-block" id="now">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.now">[docs]</a>
-</span><span data-line="195"><span class="k">def</span><span class="w"> </span><span class="nf">now</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="196"><span class="w">    </span><span class="sd">"""The current UTC time, ISO format, to the second."""</span>
-</span><span data-line="197">    <span class="k">return</span> <span class="n">dt</span><span class="o">.</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">dt</span><span class="o">.</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(</span><span class="n">timespec</span><span class="o">=</span><span class="s2">"seconds"</span><span class="p">)</span></div>
+</span><span data-line="198"><span class="k">def</span><span class="w"> </span><span class="nf">now</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="199"><span class="w">    </span><span class="sd">"""The current UTC time, ISO format, to the second."""</span>
+</span><span data-line="200">    <span class="k">return</span> <span class="n">dt</span><span class="o">.</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">dt</span><span class="o">.</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(</span><span class="n">timespec</span><span class="o">=</span><span class="s2">"seconds"</span><span class="p">)</span></div>
 
-</span><span data-line="198">
-</span><span data-line="199">
+</span><span data-line="201">
+</span><span data-line="202">
 <div class="viewcode-block" id="log_event">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.log_event">[docs]</a>
-</span><span data-line="200"><span class="k">def</span><span class="w"> </span><span class="nf">log_event</span><span class="p">(</span><span class="n">manifest</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="201"><span class="w">    </span><span class="sd">"""Append a timestamped line to the manifest's log."""</span>
-</span><span data-line="202">    <span class="n">manifest</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"log"</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"at"</span><span class="p">:</span> <span class="n">now</span><span class="p">(),</span> <span class="s2">"what"</span><span class="p">:</span> <span class="n">what</span><span class="p">})</span></div>
+</span><span data-line="203"><span class="k">def</span><span class="w"> </span><span class="nf">log_event</span><span class="p">(</span><span class="n">manifest</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="204"><span class="w">    </span><span class="sd">"""Append a timestamped line to the manifest's log."""</span>
+</span><span data-line="205">    <span class="n">manifest</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"log"</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"at"</span><span class="p">:</span> <span class="n">now</span><span class="p">(),</span> <span class="s2">"what"</span><span class="p">:</span> <span class="n">what</span><span class="p">})</span></div>
 
-</span><span data-line="203">
-</span><span data-line="204">
+</span><span data-line="206">
+</span><span data-line="207">
 <div class="viewcode-block" id="known_sections">
 <a class="viewcode-back" href="../../_autosummary/conjure.base.html#conjure.base.known_sections">[docs]</a>
-</span><span data-line="205"><span class="k">def</span><span class="w"> </span><span class="nf">known_sections</span><span class="p">(</span><span class="n">manifest</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="206"><span class="w">    </span><span class="sd">"""``{source id: set of part numbers}``, for anchor checks."""</span>
-</span><span data-line="207">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="208">        <span class="n">sid</span><span class="p">:</span> <span class="p">{</span><span class="n">p</span><span class="p">[</span><span class="s2">"seq"</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">s</span><span class="p">[</span><span class="s2">"parts"</span><span class="p">]}</span> <span class="k">for</span> <span class="n">sid</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">manifest</span><span class="p">[</span><span class="s2">"sources"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-</span><span data-line="209">    <span class="p">}</span></div>
+</span><span data-line="208"><span class="k">def</span><span class="w"> </span><span class="nf">known_sections</span><span class="p">(</span><span class="n">manifest</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="209"><span class="w">    </span><span class="sd">"""``{source id: set of part numbers}``, for anchor checks."""</span>
+</span><span data-line="210">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="211">        <span class="n">sid</span><span class="p">:</span> <span class="p">{</span><span class="n">p</span><span class="p">[</span><span class="s2">"seq"</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">s</span><span class="p">[</span><span class="s2">"parts"</span><span class="p">]}</span> <span class="k">for</span> <span class="n">sid</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">manifest</span><span class="p">[</span><span class="s2">"sources"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span data-line="212">    <span class="p">}</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

@@ -78,6 +78,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.lint.html">conjure.lint</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.mcp.html">conjure.mcp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.merge.html">conjure.merge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.originals.html">conjure.originals</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.partitioning.html">conjure.partitioning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.rights.html">conjure.rights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.runtime.html">conjure.runtime</a></li>
@@ -186,6 +187,35 @@ data-aria-dark="Switch to auto color mode">
 </span></pre></div>
 </div>
 <p>The last step needs each book split into chapter files that carry the shelf’s chapter ids: <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">split-chapters</span> <span class="pre">book.pdf</span> <span class="pre">--out</span> <span class="pre">./books/book-chapters</span> <span class="pre">--chapters</span> <span class="pre">./shelf/chapters.jsonl</span> <span class="pre">--source</span> <span class="pre">&lt;book</span> <span class="pre">id&gt;</span></code>. The bundle has one source per chapter, the expert’s own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in <code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code> gives.</p>
+<p>A build reads the files where they are. To have them in the bundle, for a figure or a page the text renders badly:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>gather<span class="w"> </span>./bread-expert<span class="w"> </span>./books<span class="w"> </span>--how<span class="w"> </span>copy
+</span></pre></div>
+</div>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">--how</span></code></p></th>
+<th class="head"><p>The expert’s own chapters</p></th>
+<th class="head"><p>The chapters it shares</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">copy</span></code></p></td>
+<td><p>copied</p></td>
+<td><p>copied</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">link</span></code></p></td>
+<td><p>linked</p></td>
+<td><p>linked</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">move</span></code></p></td>
+<td><p>moved, with a link left in their place, so the other experts still find them</p></td>
+<td><p>linked: their own expert moves them</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>After a <code class="docutils literal notranslate"><span class="pre">move</span></code> the bundle holds the only copy of those files: do not delete, rename or move the bundle, or the links lead nowhere until it is back. <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">check-release</span></code> holds a bundle with files whose rights are not open, or with links that work only on your machine: publish a copy of it, made without <code class="docutils literal notranslate"><span class="pre">sources/</span></code>.</p>
 <p>A chapter has one home expert and may be shared with up to two more. <code class="docutils literal notranslate"><span class="pre">plan.json</span></code> is computed and rewritten on every run; your decisions (names, moves, <code class="docutils literal notranslate"><span class="pre">&quot;status&quot;:</span> <span class="pre">&quot;accepted&quot;</span></code>) live in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>. The code never overwrites them; when you accept an expert it adds that expert’s chapters there, so a rerun after new books cannot move them. A <code class="docutils literal notranslate"><span class="pre">home</span></code> is the expert’s full list of chapters: to move, split or merge, copy the list from <code class="docutils literal notranslate"><span class="pre">plan.json</span></code>, edit it, and run <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">partition</span></code> again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as <code class="docutils literal notranslate"><span class="pre">unreviewed</span></code> until you add it to a <code class="docutils literal notranslate"><span class="pre">home</span></code>; acceptance does not cover the chapters an expert only shares (<code class="docutils literal notranslate"><span class="pre">ref</span></code>), which follow the labels. To let an expert be regrouped, delete its <code class="docutils literal notranslate"><span class="pre">home</span></code> and <code class="docutils literal notranslate"><span class="pre">labels</span></code> and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in <a class="reference external" href="https://github.com/thorwhalen/conjure/blob/HEAD/docs/research/r7-partition-synthesis.md"><span class="xref myst">docs/research/r7-partition-synthesis.md</span></a>.</p>
 </section>
 <section id="one-file-per-chapter">
@@ -219,7 +249,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 04:13 UTC from <a href="https://github.com/thorwhalen/conjure/commit/21883d3b8ba8e1080c324d29b231e4e2c8e794f6">21883d3</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 15:19 UTC from <a href="https://github.com/thorwhalen/conjure/commit/31a6aabc0b4c17c5dc1c20550482e2161db798ef">31a6aab</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>

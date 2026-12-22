@@ -35,6 +35,7 @@ Imports are light: the line formats in [`conjure.anchors`](conjure.anchors.html.
 | [`lint`](conjure.lint.html.md#conjure.lint)(bundle)                    | Check every agent-written layer against the text: anchors, quotes, positions, links.      |
 | [`mcp`](conjure.mcp.html.md#module-conjure.mcp)                       | A built agent's corpus as an MCP server (`conjure serve <bundle>`; needs `conjure[mcp]`). |
 | [`merge`](conjure.merge.html.md#conjure.merge)(bundle, \*[, by])        | Fold the part files agents wrote into the bundle's layers and record them.                |
+| [`originals`](conjure.originals.html.md#module-conjure.originals)           | The files a bundle was read from, brought into its `sources/` folder.                     |
 | [`partitioning`](conjure.partitioning.html.md#module-conjure.partitioning)     | Propose a set of experts from the chapter notes of several books: the partition step.     |
 | [`rights`](conjure.rights.html.md#conjure.rights)(bundle, source, value) | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                        |
 | [`runtime`](conjure.runtime.html.md#module-conjure.runtime)               | The built agent's corpus tools: search, open, outline, positions, quote check.            |

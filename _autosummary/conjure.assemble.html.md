@@ -48,7 +48,7 @@ wrong when the second was split from the first one’s file. The files cannot te
 
 `(expert, sources)`: the plan’s entry with its `notes`, and one record per file to build it from.
 
-A record holds `path`, `source_id`, `title`, `chapter` (its id), `role`
+A record holds `path`, `source_id`, `title`, `chapter` (its id), `book`, `role`
 (`home` or `ref`) and the [`BOOK_FIELDS`](#conjure.assemble.BOOK_FIELDS) of its row. `given` holds
 values for the fields rows lack: of one book only, since one author, year or
 licence is not true of two.

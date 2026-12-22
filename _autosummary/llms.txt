@@ -17,6 +17,7 @@
 - [conjure.lint](conjure.lint.html.md): Check every agent-written layer against the text: anchors, quotes, positions, links.
 - [conjure.mcp](conjure.mcp.html.md): A built agent’s corpus as an MCP server (conjure serve &lt;bundle&gt;; needs conjure&#91;mcp&#93;).
 - [conjure.merge](conjure.merge.html.md): Fold the part files agents wrote into the bundle’s layers and record them.
+- [conjure.originals](conjure.originals.html.md): The files a bundle was read from, brought into its sources/ folder.
 - [conjure.partitioning](conjure.partitioning.html.md): Propose a set of experts from the chapter notes of several books: the partition step.
 - [conjure.rights](conjure.rights.html.md): Declare a source’s rights (public-domain, cc-by, own-work, … or a description).
 - [conjure.runtime](conjure.runtime.html.md): The built agent’s corpus tools: search, open, outline, positions, quote check.
