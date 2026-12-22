@@ -148,10 +148,26 @@ def ranges_from_table(
         last = _physical(b or a, labels, first - 1, row, floor=start, told=told)
         _refuse_own_pages_twice(a, b or a, first, last, labels, row)
         begins = first_page or (out[0]["first"] if out else first)
-        if _restarts((labels or [])[min(begins, first) - 1 : max(begins, last)]):
-            beyond.append(f"{row.get('title')!r} (cut at physical page {first})")
+        span = (labels or [])[min(begins, first) - 1 : max(begins, first, last)]
+        # a row cut before the first one, or not at all, went back past a restart, if any
+        astray = first < begins or first > last
+        if _restarts(span) or (astray and _restarts(labels or [])):
+            beyond.append(
+                f"{row.get('title')!r} "
+                + (
+                    f"(cut at physical page {first})"
+                    if first <= last
+                    else f"(left out: it starts at physical page {first} and ends at {last})"
+                )
+            )
         elif out and not told:
-            places = [p for p in _places(a, labels) if p >= begins]
+            # an earlier place counts when the whole row fits before the table's start
+            ends = _places(b or a, labels)
+            places = [
+                p
+                for p in _places(a, labels)
+                if p >= begins or any(p <= end < begins for end in ends)
+            ]
             if _apart(places):
                 elsewhere.append(
                     f"{row.get('title')!r} (page {a.strip()} is at physical pages "
@@ -215,8 +231,8 @@ def _number(label) -> Optional[tuple]:
     label = str(label).strip().lower()
     if label.isdecimal():
         return "decimal", int(label)
-    if not label or set(label) - set(_ROMAN):
-        return None
+    if not label or set(label) - set(_ROMAN) or label in "lcdm":
+        return None  # a lone L or C is a left page or a plate sooner than 50 or 100
     values = [_ROMAN[c] for c in label]
     signs = [-1 if v < after else 1 for v, after in zip(values, [*values[1:], 0])]
     return "roman", sum(s * v for s, v in zip(signs, values))
@@ -300,7 +316,7 @@ def _physical(
         for i in list(range(start, len(labels))) + list(range(floor, start)):
             if str(labels[i]).lower() == wanted:
                 return i + 1
-    if label.isdigit() and not told:
+    if label.isdecimal() and not told:
         return int(label)
     bare = labels and [str(x) for x in labels] == [
         str(i) for i in range(1, len(labels) + 1)

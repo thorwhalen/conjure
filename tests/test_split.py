@@ -202,6 +202,29 @@ def test_a_chapter_never_runs_into_the_next_work():
         cut("1-4", "21-24", first_page=1)
 
 
+def test_a_preface_found_in_the_other_work_is_never_passed_over():
+    def numbers(n):
+        return [str(i) for i in range(1, n + 1)]
+
+    def cut(labels, *pages, **kwargs):
+        rows, notes = [{"title": p, "pages": p} for p in pages], []
+        ranges = S.ranges_from_table(rows, labels=labels, notes=notes, **kwargs)
+        return [(r["first"], r["last"]) for r in ranges], " ".join(notes)
+
+    # the first work's preface has no numbers here, the second's has
+    labels = ["Front"] * 3 + numbers(10) + ["i", "ii", "iii"] + numbers(20)
+    ranges, notes = cut(labels, "i-iii", "1-4", "5-10")
+    assert ranges[1] == (17, 20) and "'1-4' (page 1 is at physical pages 4, 17; cut at 17)" in notes
+    # the second work's table: a row out of page order, and one this copy lacks
+    ranges, notes = cut(numbers(10) + ["i", "ii", "iii"] + numbers(20), "i-iii", "1-4", "8-10", "5-7")
+    assert ranges[3] == (5, 7) and "'5-7' (cut at physical page 5)" in notes
+    ranges, notes = cut(numbers(40) + ["i", "ii", "iii"] + numbers(20), "i-iii", "1-8", "9-20", "21-24")
+    assert ranges[3] == (21, 24) and "'21-24' (cut at physical page 21)" in notes
+    # a chapter that starts in one work and ends in the other is not dropped in silence
+    ranges, notes = cut(numbers(30) + ["i", "ii", "iii"] + numbers(12), "i-iii", "1-20", "21-30", first_page=1)
+    assert len(ranges) == 2 and "'1-20' (left out: it starts at physical page 34 and ends at 20)" in notes
+
+
 def test_labels_that_repeat_inside_a_chapter_of_one_book_are_no_second_work():
     body = [str(n) for n in range(1, 31)]
     plates = [*body[:10], "1", "2", "3", "4", *body[10:]]
@@ -216,6 +239,7 @@ def test_labels_that_repeat_inside_a_chapter_of_one_book_are_no_second_work():
     notes = []
     assert cut(blanks, "1-20", "21-30", notes=notes) == [(1, 21), (23, 32)] and not notes
     assert cut(figures, "1-30") == [(1, 34)]
+    assert cut(["L", "R"] * 6, "1-4", "5-12", notes=notes) == [(1, 4), (5, 12)] and not notes
     # a cover labelled 1 before a roman preface
     assert cut(["1", "i", "ii", *body], "i-ii", "1-30", notes=notes) == [(2, 3), (4, 33)] and not notes
 
