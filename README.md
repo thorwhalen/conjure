@@ -56,10 +56,10 @@ conjure label-chapters ./shelf             # an agent induces the labels and lab
 conjure partition ./shelf                  # code groups the labels into experts: plan.json
 conjure name-experts ./shelf               # an agent names and scopes each expert in experts.json, proposes merges and splits
 conjure check-partition ./shelf            # after you edit experts.json and accept each expert
-conjure build ./books --plan ./shelf --expert bread-baking --out ./bread-expert   # one bundle per accepted expert
+conjure build ./books --plan ./shelf --expert bread-baking --out ./experts/bread-baking   # one bundle per accepted expert
 ```
 
-Before you build, test whether the experts can be told apart, and once some are accepted, write the skill that says which one to ask:
+Before you accept them, test whether the experts can be told apart; once they are built, write the skill that says which one to ask:
 
 ```bash
 conjure write-questions ./shelf            # an agent writes questions from each chapter

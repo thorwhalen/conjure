@@ -148,7 +148,7 @@ def test_a_skill_edited_by_hand_is_not_written_over(shelf, tmp_path):
     text = path.read_text(encoding="utf-8")
     assert R.HOW_TO_CHOOSE in text
     tools.roster(str(shelf), out=str(tmp_path / "out"))  # its own is
-    path.write_text(text.replace(R.MADE_BY, "mine"), encoding="utf-8")
+    path.write_text(text.replace("Scope: ", f"Scope: {R.MADE_BY} ").rstrip()[: -len(R.MADE_BY)], encoding="utf-8")
     with pytest.raises(ConjureError, match="taken over by hand"):
         tools.roster(str(shelf), out=str(tmp_path / "out"))
     with pytest.raises(ConjureError, match="No skill name"):
@@ -297,7 +297,55 @@ def test_routes_made_by_hand_are_brought_in(shelf):
     shutil.rmtree(tools.route(str(shelf), by_hand=True, seed=5)["folder"])
     with pytest.raises(ConjureError, match="not of the last run"):
         tools.routing_report(str(shelf), routes=str(routes))
-    shutil.rmtree(folder)
+    again = Path(tools.route(str(shelf), by_hand=True)["folder"])
+    assert tools.routing_report(str(shelf), routes=str(routes))["top_1"] == 1.0  # the same run
+    routes.write_text("[1]\n", encoding="utf-8")
+    with pytest.raises(ConjureError, match="not an object"):
+        tools.routing_report(str(shelf), routes=str(routes))
+    assert tools.routing_report(str(shelf))["top_1"] == 1.0  # what was there stays
+    routes.write_bytes(b"\xff\n")
+    with pytest.raises(ConjureError, match="not UTF-8"):
+        tools.routing_report(str(shelf), routes=str(routes))
+    alone = shelf / "alone.jsonl"
+    alone.write_text("", encoding="utf-8")
+    with pytest.raises(ConjureError, match="no longer beside it"):
+        tools.routing_report(str(shelf), routes=str(alone))
+    for made in (folder, again):
+        shutil.rmtree(made)
+
+
+def test_routes_chosen_by_other_lines_are_not_brought_in(shelf):
+    _one_per_chapter(shelf)
+    home = _home(shelf)
+    folder = Path(tools.route(str(shelf), by_hand=True)["folder"])
+    rows = [{"id": q["id"], "experts": [home[q["question"]]]} for q in read_jsonl(folder / R.ASKED_FILE)]
+    (folder / R.ROUTES_FILE).write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    changed = P.read_decisions(shelf)
+    next(iter(changed["experts"].values()))["scope"] = "Something else."
+    P.write_decisions(shelf, changed)
+    again = Path(tools.route(str(shelf), by_hand=True)["folder"])  # the same questions, in the same order
+    with pytest.raises(ConjureError, match="not of the last run"):
+        tools.routing_report(str(shelf), routes=str(folder / R.ROUTES_FILE))
+    for made in (folder, again):
+        shutil.rmtree(made)
+
+
+def test_a_run_leaves_a_folder_behind_only_with_something_in_it(shelf, tmp_path, monkeypatch):
+    monkeypatch.setattr(tools.tempfile, "tempdir", str(tmp_path))
+    with pytest.raises(ConjureError, match="write-questions"):
+        tools.route(str(shelf), by_hand=True)
+    _one_per_chapter(shelf)
+    tools.route(str(shelf), executor=_router(lambda q: []))
+    assert not list(tmp_path.glob("conjure-route-*"))
+    write = _router(lambda q: [])
+
+    def then_fails(briefs, **kw):
+        return [{**write(briefs, **kw)[0], "returncode": 1}]
+
+    with pytest.raises(ConjureError, match="status 1.*What it wrote is in"):
+        tools.route(str(shelf), executor=then_fails)
+    [left] = tmp_path.glob("conjure-route-*")
+    assert read_jsonl(left / R.ROUTES_FILE)
 
 
 def _plan(monkeypatch, shelf, holds):
@@ -399,6 +447,8 @@ def test_the_writer_of_questions_is_kept_from_the_descriptions(shelf):
         return []
 
     tools.write_questions(str(shelf), executor=writer)
+    with pytest.raises(ConjureError, match="'questions' stopped with status 1"):
+        tools.write_questions(str(shelf), executor=lambda *_, **__: [{"task": "q", "returncode": 1}])
     assert R.QUESTIONS_FILE in seen[0]["prompt"]
     _write_questions(shelf, [{"chapters": ["bread-ferments:1"], "question": "Mine?"}])
     with pytest.raises(ConjureError, match="is there already"):

@@ -866,6 +866,12 @@ def _partition_step(
     run = (resolve(executor) or executors.claude_code)(
         [{"task": task, "prompt": prompt}], bundle=folder, workers=1
     )
+    for one in run or []:
+        if one.get("returncode"):
+            raise ConjureError(
+                f"The agent of step {step!r} stopped with status {one['returncode']}. "
+                f"It said: {one.get('reply') or '(nothing)'}"
+            )
     return {"ran": run}
 
 
@@ -982,6 +988,8 @@ def route(
     """
     # Away from the shelf, where the plan and the questions' chapters are
     folder = Path(tempfile.mkdtemp(prefix="conjure-route-"))
+    routes = folder / _routing.ROUTES_FILE
+    is_kept = False
     try:
         _routing.prepare_router(Path(shelf).expanduser(), folder, seed=seed)
         done = _partition_step(
@@ -993,20 +1001,17 @@ def route(
             dry_run=by_hand,
             where=str(folder),
         )
+        is_kept = by_hand
         if by_hand:
             return {"folder": str(folder), **done}
-        for ran in done["ran"]:
-            if ran.get("returncode"):
-                raise ConjureError(
-                    f"The router stopped with status {ran['returncode']}, so nothing is "
-                    f"scored. It said: {ran.get('reply') or '(nothing)'}"
-                )
-        return {
-            **done,
-            **routing_report(shelf, routes=str(folder / _routing.ROUTES_FILE)),
-        }
+        return {**done, **routing_report(shelf, routes=str(routes))}
+    except ConjureError as e:
+        is_kept = routes.is_file() and routes.stat().st_size > 0
+        if not is_kept:
+            raise
+        raise ConjureError(f"{e} What it wrote is in {routes}.") from e
     finally:
-        if not by_hand:
+        if not is_kept:
             shutil.rmtree(folder, ignore_errors=True)
 
 

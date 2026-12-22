@@ -66,8 +66,17 @@ def _line(text) -> str:
     return " ".join(str(text or "").split())
 
 
+def _text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as e:
+        raise ConjureError(f"{path} is not UTF-8 text: {e}") from e
+
+
 def _rows(path: Path) -> list:
     """The JSON lines of ``path``, each an object."""
+    if path.is_file():
+        _text(path)
     rows = read_jsonl(path)
     for n, row in enumerate(rows, 1):
         if not isinstance(row, dict):
@@ -188,7 +197,7 @@ def write_skill(shelf: Path, out: Path, *, title: str, bundles: Path | None) -> 
         f"{HOW_TO_CHOOSE}\n{roster_text(experts, skills=skills)}\n{MADE_BY}\n"
     )
     path = Path(out) / name / "SKILL.md"
-    if path.is_file() and MADE_BY not in path.read_text(encoding="utf-8"):
+    if path.is_file() and not _text(path).rstrip().endswith(f"\n{MADE_BY}"):
         raise ConjureError(
             f"{path} was not written by `conjure roster`, or was taken over by hand: "
             "move it, or give another title."
@@ -290,29 +299,38 @@ def prepare_router(shelf: Path, folder: Path, *, seed: int) -> None:
 
 
 def take_routes(shelf: Path, path: Path) -> None:
-    """Bring the ``routes.jsonl`` a router wrote elsewhere into the shelf."""
-    path = Path(path)
+    """Bring the ``routes.jsonl`` a router wrote elsewhere into the shelf, once it is checked.
+
+    The files it worked on have to be beside it, the same as in the last run laid out:
+    routes chosen by other lines, or for other questions, say nothing of these.
+    """
+    path, kept = Path(path), Path(shelf) / ROUTER_DIR
     if not path.is_file():
         raise ConjureError(f"The router wrote no {path}.")
-    kept = Path(shelf) / ROUTER_DIR
-    asked = path.with_name(ASKED_FILE)
-    if not kept.is_dir() or (
-        asked.is_file() and asked.read_bytes() != (kept / ASKED_FILE).read_bytes()
-    ):
-        raise ConjureError(
-            f"{path} is not of the last run laid out in {shelf}: "
-            f"run `conjure route {shelf}` again."
-        )
-    write_text(kept / ROUTES_FILE, path.read_text(encoding="utf-8"))
+    for name in (ROSTER_FILE, ASKED_FILE):
+        beside, laid = path.with_name(name), kept / name
+        if not (beside.is_file() and laid.is_file()) or (
+            beside.read_bytes() != laid.read_bytes()
+        ):
+            raise ConjureError(
+                f"{path} is not of the last run laid out in {shelf}, or {name} is no longer "
+                f"beside it: run `conjure route {shelf}` again."
+            )
+    ids = {q["id"] for q in _rows(kept / ASKED_FILE)}
+    experts = {e["id"] for e in named(_partition.read_plan(shelf))}
+    _read_routes(path.parent, ids=ids, experts=experts, name=path.name)
+    write_text(kept / ROUTES_FILE, _text(path))
 
 
-def _read_routes(folder: Path, *, ids: set, experts: set) -> dict:
+def _read_routes(
+    folder: Path, *, ids: set, experts: set, name: str = ROUTES_FILE
+) -> dict:
     """``{question id: [expert id, best first]}`` as the router wrote them, checked."""
     routes, problems = {}, []
-    rows = _rows(folder / ROUTES_FILE)
+    rows = _rows(folder / name)
     if not rows:
         raise ConjureError(
-            f"{folder / ROUTES_FILE} is empty: the router did not finish, so there is "
+            f"{folder / name} is empty: the router did not finish, so there is "
             "nothing to score. Run `conjure route` again."
         )
     for n, row in enumerate(rows, 1):
@@ -332,7 +350,7 @@ def _read_routes(folder: Path, *, ids: set, experts: set) -> dict:
         else:
             routes[qid] = chosen
     if problems:
-        raise ConjureError(f"{folder / ROUTES_FILE}: " + "; ".join(problems))
+        raise ConjureError(f"{folder / name}: " + "; ".join(problems))
     return routes
 
 
@@ -360,10 +378,10 @@ def report(shelf: Path) -> dict:
     """
     shelf = Path(shelf)
     folder = shelf / ROUTER_DIR
-    if not (folder / ROUTES_FILE).is_file():
+    if not all((folder / f).is_file() for f in (ROSTER_FILE, ASKED_FILE, ROUTES_FILE)):
         raise ConjureError(f"Nothing routed yet: run `conjure route {shelf}`.")
     experts = named(_partition.read_plan(shelf))
-    if (folder / ROSTER_FILE).read_text(encoding="utf-8") != roster_text(experts):
+    if _text(folder / ROSTER_FILE) != roster_text(experts):
         raise ConjureError(
             "The experts' lines changed since the router chose by them: "
             f"run `conjure route {shelf}` again."
