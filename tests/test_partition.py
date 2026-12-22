@@ -277,7 +277,7 @@ def test_accepting_freezes_the_home_so_losing_the_plan_loses_no_pin(shelf):
     entry = P.read_decisions(shelf)["experts"][first["id"]]
     assert entry["home"] == first["home"] and entry["labels"] == first["labels"]
     assert tools.check_partition(str(shelf))["frozen"] == []  # once
-    (shelf / P.PLAN_FILE).rename(shelf / "old-plan.json")
+    (shelf / P.PLAN_FILE).replace(shelf / "old-plan.json")
     again = P.propose(shelf, k=2, params=PARAMS)
     kept = next(e for e in again["experts"] if e["id"] == first["id"])
     assert set(first["home"]) <= set(kept["home"])
@@ -431,7 +431,7 @@ def test_acceptance_with_no_chapters_is_never_passed_on(shelf):
     first = P.propose(shelf, params=PARAMS)["experts"][0]
     for entry in ({"status": "accepted"}, {"status": "accepted", "home": []}):
         _decide(shelf, **{first["id"]: entry})
-        (shelf / P.PLAN_FILE).rename(shelf / "old-plan.json")
+        (shelf / P.PLAN_FILE).replace(shelf / "old-plan.json")
         again = P.propose(shelf, params=PARAMS)
         assert all(e["status"] == "proposed" and e["home"] for e in again["experts"])
         assert again["stale_decisions"] == [first["id"]]
