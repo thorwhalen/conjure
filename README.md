@@ -74,7 +74,7 @@ conjure split-chapters scan.pdf --chapters chapters.jsonl --source b1  # no book
 conjure split-chapters book.pdf --by size --max-mb 95                  # whole book in parts under the cap
 ```
 
-When one PDF binds several works and each starts again at page 1, a table's pages alone do not say which work is meant. The command then stops and names both places; `--first-page N` (the physical page where this work's pages start) settles it.
+When one PDF binds several works and each starts again at page 1, a table's pages alone do not say which work is meant. The command then stops and names both places; `--first-page N` (the physical page where this work's pages start) settles it. When only a later chapter could have been cut elsewhere, it cuts and says so under `notes`. This works from the PDF's page labels. A scan often has none: its pages are only counted, so the table must give physical pages, and nothing can be noticed for you.
 
 A chapter over the cap becomes `-part1`, `-part2` files; `parts.json` maps chapters and pages to files and lists any pages no file holds.
 

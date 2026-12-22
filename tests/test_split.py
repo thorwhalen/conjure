@@ -171,9 +171,48 @@ def test_pages_that_restart_need_to_be_told_where_the_work_starts():
         cut(7, [{"title": "One", "pages": "1-2"}])
     with pytest.raises(ConjureError, match="8 pages: no page 9"):
         cut(9)
+    with pytest.raises(ConjureError, match="1 or more"):
+        cut(-1)
     # a cover labelled like the first page is no second place
     [one] = S.ranges_from_table(rows[:1], labels=["1", "1", "2", "3"])
     assert (one["first"], one["last"]) == (1, 3)
+
+
+def test_a_chapter_never_runs_into_the_next_work():
+    labels = [str(n) for n in (*range(1, 11), *range(1, 21))]  # 10 pages, then 20
+
+    def cut(*pages, first_page, notes=None):
+        rows = [{"title": p, "pages": p} for p in pages]
+        ranges = S.ranges_from_table(rows, labels=labels, first_page=first_page, notes=notes)
+        return [(r["first"], r["last"]) for r in ranges]
+
+    for pages in (("1-4", "5-12"), ("1-8", "9-20")):  # past the end; the other work's table
+        with pytest.raises(ConjureError, match="over a place where the page numbers restart: page"):
+            cut(*pages, first_page=1)
+    notes = []
+    assert cut("1-8", "9-20", first_page=11, notes=notes) == [(11, 18), (19, 30)] and not notes
+    # out of page order: page 5 was passed over, so the cut is in doubt, and said to be
+    assert cut("1-4", "8-10", "5-7", first_page=1, notes=notes)[2] == (15, 17)
+    assert "'5-7' (page 5 is at physical pages 5, 15; cut at 15)" in notes[0]
+
+
+def test_a_later_row_that_could_be_in_the_other_work_is_noted():
+    first, second = [str(n) for n in range(1, 13)], [str(n) for n in range(1, 13)]
+    labels = ["i", "ii", "iii", "iv", "v", *first, *second]
+    rows = [{"title": t, "pages": p} for t, p in (("Preface", "i-iii"), ("One", "1-6"), ("Two", "7-12"))]
+    notes = []
+    ranges = S.ranges_from_table(rows, labels=labels, notes=notes)
+    assert [(r["first"], r["last"]) for r in ranges] == [(1, 3), (6, 11), (12, 17)]
+    assert "'One' (page 1 is at physical pages 6, 18; cut at 6)" in notes[0]
+    notes = []
+    S.ranges_from_table(rows, labels=labels[:17], notes=notes)  # one book with a preface
+    assert not notes
+
+
+def test_a_pdf_whose_pages_are_only_counted_says_so():
+    labels = [str(n) for n in range(1, 31)]
+    with pytest.raises(ConjureError, match="write physical pages in the table"):
+        S.ranges_from_table([{"title": "One", "pages": "1-8"}], labels=labels, first_page=11)
 
 
 def test_the_command_splits_the_second_work_of_a_pdf(tmp_path):
@@ -194,6 +233,8 @@ def test_the_command_splits_the_second_work_of_a_pdf(tmp_path):
     with pytest.raises(ConjureError, match=r"physical pages 1, 4"):
         split()
     assert [p.split()[-1] for p in split(first_page=4)["parts"]] == ["p.4-5"]
+    with pytest.raises(ConjureError, match="give the table with --chapters"):
+        tools.split_chapters(str(tmp_path / "omnibus.pdf"), first_page=4)
 
 
 def test_table_pages_are_the_books_labels(tmp_path):

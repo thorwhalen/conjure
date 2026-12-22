@@ -888,13 +888,19 @@ def split_chapters(
     """
     src = Path(pdf)
     dest = Path(out) if out else src.with_name(f"{src.stem}-chapters")
-    ranges = None
+    ranges, notes = None, []
+    if first_page and not chapters:
+        raise ConjureError(
+            "--first-page says where the pages of a chapter table start: give the table with "
+            "--chapters."
+        )
     if chapters:
         ranges = _split.ranges_from_table(
             read_jsonl(Path(chapters)),
             source=source,
             labels=_split.page_labels(src),
             first_page=first_page,
+            notes=notes,
         )
     m = _split.split_pdf(
         src,
@@ -906,6 +912,7 @@ def split_chapters(
         ranges=ranges,
     )
     return {
+        **({"notes": notes} if notes else {}),
         "out": str(dest),
         "files": len(m["files"]),
         "largest_mb": round(max(f["bytes"] for f in m["files"]) / 1e6, 2),

@@ -50,7 +50,7 @@ Show the user the plan (experts, their chapters, the baselines, the review propo
 
 Reports, datasets or newer papers that belong beside an expert: `conjure supplement <bundle> <path> --when "<when to read it>"` lists them in its `AGENTS.md`, outside the corpus.
 
-To store sources as one PDF per chapter under a size cap: `conjure split-chapters <pdf> --out <dir>` (add `--outline-from <original.pdf>` for an OCR copy, or `--chapters <chapters.jsonl> --source <id>` for a PDF without bookmarks). If it stops because a page is in several places (a PDF of several works), open the PDF at the pages it names and pass `--first-page` with the one where this book starts. Check `uncovered_pages` in the result.
+To store sources as one PDF per chapter under a size cap: `conjure split-chapters <pdf> --out <dir>` (add `--outline-from <original.pdf>` for an OCR copy, or `--chapters <chapters.jsonl> --source <id>` for a PDF without bookmarks). If it stops because a page is in several places (a PDF of several works), open the PDF at the pages it names and pass `--first-page` with the one where this book starts. A PDF without page labels (most scans) needs physical pages in the table. Check `uncovered_pages` and `notes` in the result, and open the first page of a chapter or two.
 
 ## Use a built agent
 

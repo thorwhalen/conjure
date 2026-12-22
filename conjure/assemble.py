@@ -40,7 +40,7 @@ def chapter_files(
 
     Two books cut from separate pages of one PDF are right when it binds two works, and
     wrong when the second was split from the first one's file. The files cannot tell, so
-    a line about it is added to ``notes``.
+    ``(the books, a line about it)`` is added to ``notes``.
     """
     found, where, cut = {}, {}, {}
     manifests = {
@@ -86,10 +86,11 @@ def chapter_files(
     for splits in cut.values():
         books = sorted({book for _, book, _, _ in splits})
         if notes is not None and len(books) > 1:
-            notes.append(
+            line = (
                 f"{' and '.join(books)} were cut from one PDF, {splits[0][3]}: check that it "
                 "holds them all."
             )
+            notes.append((books, line))
     return found
 
 
@@ -213,7 +214,11 @@ def expert_sources(
                     **{k: str(row.get(k) or given.get(k, "")) for k in BOOK_FIELDS},
                 }
             )
-    return {**entry, "notes": notes}, sources
+    of = {rows[cid]["source"] for cid, _ in wanted}
+    return {
+        **entry,
+        "notes": [line for books, line in notes if of & set(books)],
+    }, sources
 
 
 def _source_id(row: dict) -> str:
