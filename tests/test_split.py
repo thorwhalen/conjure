@@ -116,6 +116,18 @@ def test_a_table_of_several_books_needs_the_source():
     assert len(S.ranges_from_table(rows, source="c")) == len(S.ranges_from_table(rows[:1])) == 1
 
 
+def test_a_split_never_replaces_another_books_and_names_chapters_as_the_shelf_does(tmp_path):
+    book = _book(tmp_path / "book.pdf")
+    # the partition step names a chapter by its book and number, whatever id its row has
+    rows = [{"id": "own", "source": s, "chapter": "1", "title": s, "pages": "1-2"} for s in "bc"]
+    first = S.ranges_from_table(rows, source="b")
+    m = S.split_pdf(book, tmp_path / "out", ranges=first)
+    assert (m["files"][0]["id"], m["files"][0]["table_pages"]) == ("b:1", "1-2")
+    S.split_pdf(book, tmp_path / "out", ranges=first)  # the same book again
+    with pytest.raises(ConjureError, match="holds the split of b: give another --out"):
+        S.split_pdf(book, tmp_path / "out", ranges=S.ranges_from_table(rows, source="c"))
+
+
 def test_chapter_files_keep_page_labels_and_inner_bookmarks(tmp_path):
     writer = pypdf.PdfWriter()
     for _ in range(8):

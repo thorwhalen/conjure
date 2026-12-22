@@ -32,6 +32,7 @@ from conjure import partitioning as _partition
 from conjure import split as _split
 from conjure import runtime
 from conjure.assemble import expert_sources
+from conjure.base import DIST_DIR, SKILLS_DIR
 from conjure.base import Bundle, ConjureError, read_jsonl, slugify
 from conjure.base import log_event
 from conjure.corpus import add_source, new_manifest
@@ -343,24 +344,45 @@ def supplement(
         rights = rights or known.get("rights", "unknown")
         if not (b.root / name).exists():
             raise ConjureError(f"No file or folder at {path}.")
+        _refuse_unpublishable(b.root, name)
         if not when:
             raise ConjureError(
                 "Say when the agent should read it: --when 'for results later than 2020'."
             )
         listed[name] = {"path": name, "when": when, "rights": rights}
     manifest["supplements"] = list(listed.values())
-    log_event(manifest, f"{'removed' if remove else 'added'} supplement {name}")
+    # A path that leaves the bundle says where things are on this machine: not for the log.
+    shown = "outside the bundle" if name.startswith("..") else name
+    log_event(manifest, f"{'removed' if remove else 'added'} supplement {shown}")
     b.save(manifest)
     _emit.write_notice(b, manifest)
     _emit.write_agents_md(b, manifest)
     return {"supplements": manifest["supplements"]}
 
 
+def _refuse_unpublishable(root: Path, name: str) -> None:
+    """Stop at a supplement inside the bundle that would not be there for its readers."""
+    top = name.split("/")[0]
+    if top == "..":
+        return
+    if top in (SKILLS_DIR, DIST_DIR):
+        raise ConjureError(
+            f"conjure rewrites {top}/ and would delete {name}: keep it in another folder of the "
+            "bundle, such as reports/."
+        )
+    here = root / name
+    for p in [here, *(here.rglob("*") if here.is_dir() else ())]:
+        if not p.resolve().is_relative_to(root):
+            raise ConjureError(
+                f"{p.relative_to(root).as_posix()} is a link to a file outside the bundle, which "
+                "its readers would not have: put a copy there instead."
+            )
+
+
 def _relative(path: str, root: Path) -> str:
     """``path`` as written from ``root``, with forward slashes.
 
-    A link inside ``root`` stays inside, wherever it points: what is published is
-    the folder with what its links hold.
+    A link inside ``root`` is inside, wherever it points.
     """
     here = Path(os.path.abspath(Path(path).expanduser()))
     for folder in here.parents:

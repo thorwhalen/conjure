@@ -32,10 +32,11 @@ def chapter_files(folders: Iterable, rows: dict) -> dict:
 
     ``rows`` are the shelf's chapters by id. What would put one author's text under
     another's name is an error: a chapter that two manifests hold, a manifest (one
-    PDF) holding chapters of several books, and a file whose title is not its
-    chapter's, as when the table was renumbered after the split.
+    PDF) holding chapters of several books, the same pages of one PDF given to two
+    books, and a file whose title or pages are not its chapter's, as when the table
+    was corrected after the split.
     """
-    found, where = {}, {}
+    found, where, cut = {}, {}, {}
     manifests = {
         m.resolve()
         for folder in folders
@@ -53,6 +54,12 @@ def chapter_files(folders: Iterable, rows: dict) -> dict:
                     f"that chapter {title!r}. If the chapters were renumbered, split the book "
                     "again; if only the title was edited, edit it in parts.json too."
                 )
+            pages, now = f.get("table_pages"), rows[f["id"]].get("pages")
+            if pages and now and _pages(pages) != _pages(now):
+                raise ConjureError(
+                    f"{manifest} cut {f['id']} at pages {pages}, and the shelf now says {now}: "
+                    "split the book again."
+                )
             chapters.setdefault(f["id"], []).append(
                 (f.get("part") or 1, manifest.parent / f["file"])
             )
@@ -62,6 +69,7 @@ def chapter_files(folders: Iterable, rows: dict) -> dict:
                 f"{manifest} is one PDF split into the chapters of several books "
                 f"({', '.join(books)}). Split it again with `--source <book id>`."
             )
+        _refuse_shared_pages(manifest, books, cut)
         for cid, files in chapters.items():
             if cid in where:
                 raise ConjureError(
@@ -70,6 +78,35 @@ def chapter_files(folders: Iterable, rows: dict) -> dict:
             where[cid] = manifest
             found[cid] = [path for _, path in sorted(files)]
     return found
+
+
+def _refuse_shared_pages(manifest: Path, books: list, cut: dict) -> None:
+    """Stop when the pages ``manifest`` holds were given to another book by an earlier one.
+
+    ``cut`` collects ``{PDF's hash: [(manifest, book, pages)]}``. Two works bound in one
+    PDF may share the page where one ends and the next begins.
+    """
+    made = json.loads(manifest.read_text(encoding="utf-8"))
+    if not books or not made.get("source_sha256"):
+        return
+    pages = {
+        p
+        for f in made["files"]
+        if f.get("id") and f.get("pages")
+        for p in range(f["pages"][0], f["pages"][1] + 1)
+    }
+    others = cut.setdefault(made["source_sha256"], [])
+    for other, book, theirs in others:
+        if book != books[0] and len(pages & theirs) > 1:
+            raise ConjureError(
+                f"{other} and {manifest} are the same PDF, {made.get('source')}, cut as "
+                f"{book} and as {books[0]}: split each book from its own PDF."
+            )
+    others.append((manifest, books[0], pages))
+
+
+def _pages(text) -> str:
+    return str(text).replace("–", "-").replace(" ", "")
 
 
 def _words(title: str) -> list:

@@ -101,7 +101,7 @@ def ranges_from_table(rows, *, source: str = "", labels: Optional[list] = None) 
     begins on it.
 
     >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
-    [{'title': 'One', 'first': 3, 'last': 9, 'id': None}]
+    [{'title': 'One', 'first': 3, 'last': 9, 'id': None, 'table_pages': '3-9'}]
     >>> [(r["first"], r["last"]) for r in ranges_from_table([{"title": "Preface", "pages": "ii-iii"}, {"title": "One", "pages": "1-2"}], labels=["Cover", "i", "ii", "iii", "1", "2"])]
     [(3, 4), (5, 6)]
     """
@@ -110,7 +110,8 @@ def ranges_from_table(rows, *, source: str = "", labels: Optional[list] = None) 
     if len(books) > 1:
         raise ConjureError(
             f"The table has the chapters of several books ({', '.join(books)}): say which one "
-            "this PDF is, with --source."
+            "this PDF is, with --source (a PDF of several books: once for each, each with its "
+            "own --out)."
         )
     out = []
     cursor = 0  # physical index where the search for the next label starts
@@ -128,7 +129,9 @@ def ranges_from_table(rows, *, source: str = "", labels: Optional[list] = None) 
                     "title": row.get("title") or f"pages {pages}",
                     "first": first,
                     "last": last,
-                    "id": row.get("id") or _row_id(row),
+                    # as the partition step names it, whatever id the row gives itself
+                    "id": _row_id(row) or row.get("id"),
+                    "table_pages": pages,
                 }
             )
     if not out:
@@ -160,6 +163,21 @@ def page_labels(pdf) -> list:
     from pypdf import PdfReader
 
     return _labels(PdfReader(str(pdf)))
+
+
+def _refuse_other_book(manifest: Path, ranges: list) -> None:
+    """Stop before writing over the split of another book in the same folder."""
+    if not manifest.is_file():
+        return
+    old = json.loads(manifest.read_text(encoding="utf-8")).get("files", [])
+    books, new = (
+        {str(r["id"]).rsplit(":", 1)[0] for r in rows if r.get("id")}
+        for rows in (old, ranges)
+    )
+    if books and new and not books & new:
+        raise ConjureError(
+            f"{manifest.parent} holds the split of {', '.join(sorted(books))}: give another --out."
+        )
 
 
 def _uncovered(files: list, n_pages: int) -> list:
@@ -296,6 +314,7 @@ def split_pdf(
             [{"title": stem or pdf.stem, "first": 1, "last": n_pages}],
             "size",
         )
+    _refuse_other_book(out / MANIFEST_FILE, ranges)
     keep = book_outline(outline_from or pdf)
     out.mkdir(parents=True, exist_ok=True)
     files = []
@@ -317,6 +336,7 @@ def split_pdf(
                     "title": r["title"],
                     "chapter": n if by == "chapters" else None,
                     "id": r.get("id"),
+                    **({"table_pages": r["table_pages"]} if "table_pages" in r else {}),
                     "part": k if len(pieces) > 1 else None,
                     "pages": [first, last],
                     "bytes": len(data),

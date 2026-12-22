@@ -12,7 +12,8 @@ LONG = "a-very-long-title-of-a-book-about-bread-and-its-many-ferments"
 ROWS = [
     {"source": LONG, "chapter": "3", "title": "Sourdough", "author": "Ada Quill", "year": 2001,
      "rights": "cc-by", "book": "Bread", "themes": ["bread"]},
-    {"source": LONG, "chapter": "4", "title": "Rye", "author": "Ada Quill", "themes": ["bread"]},
+    {"source": LONG, "chapter": "4", "title": "Rye", "author": "Ada Quill", "pages": "9–14",
+     "themes": ["bread"]},
     {"source": "soups", "sections": "1.1-1.4", "title": "Broth", "author": "Bo Reed", "year": "1980",
      "rights": "own-work", "themes": ["soup", "bread"]},
     {"source": "soups", "chapter": "2", "title": "Stock", "author": "Bo Reed", "themes": ["soup"]},
@@ -97,11 +98,32 @@ def test_a_split_that_does_not_match_the_shelf_is_refused(shelf):
     parts.write_text(json.dumps({"files": [*made["files"][:3], other]}), encoding="utf-8")
     with pytest.raises(ConjureError, match="chapters of several books .*--source"):
         _build(shelf)
-    # split before the chapters were renumbered
+    # split before the chapters were corrected
+    wrong_pages = {**made["files"][2], "table_pages": "9-12"}
+    parts.write_text(json.dumps({"files": [*made["files"][:2], wrong_pages]}), encoding="utf-8")
+    with pytest.raises(ConjureError, match="at pages 9-12, and the shelf now says 9–14"):
+        _build(shelf)
+    # split before they were renumbered
     made["files"][2]["title"] = "Sourdough"
     parts.write_text(json.dumps(made), encoding="utf-8")
     with pytest.raises(ConjureError, match="'Sourdough', but the shelf calls that chapter 'Rye'"):
         _build(shelf)
+
+
+def test_one_pdf_split_as_two_books_is_refused_and_two_works_in_one_pdf_are_not(shelf):
+    def give(book, pages):
+        parts = shelf.parent / "books" / book / "parts.json"
+        made = json.loads(parts.read_text(encoding="utf-8"))
+        files = [{**f, "pages": pages} for f in made["files"] if f["id"]]
+        made = {"files": files, "source": "x.pdf", "source_sha256": "0" * 64}
+        parts.write_text(json.dumps(made), encoding="utf-8")
+
+    give("bread", [1, 9])
+    give("soups", [9, 12])  # one work ends on the page where the next begins
+    _build(shelf)
+    give("soups", [1, 4])  # the command run again for the other book, on the same PDF
+    with pytest.raises(ConjureError, match="are the same PDF, x.pdf"):
+        _build(shelf, "again")
 
 
 def test_an_expert_that_is_not_ready_is_refused(shelf):
@@ -171,18 +193,26 @@ def test_supplements_are_listed_apart_and_held_when_inside(shelf):
             tools.supplement(str(out), **wrong)
 
 
-def test_a_link_inside_the_bundle_is_published_with_what_it_points_at(shelf):
-    out, _ = _build(shelf, rights="cc-by")
-    report = shelf.parent / "closed.md"
-    report.write_text("x", encoding="utf-8")
+def test_a_supplement_readers_would_not_have_is_refused(shelf):
+    out, _ = _build(shelf)
+    outside = shelf.parent / "private-name" / "closed.md"
+    for path in (outside, out / "skills" / "note.md", out / "dist" / "note.md", out / "extra" / "a.md"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x", encoding="utf-8")
+    for folder in ("skills", "dist"):  # conjure rewrites them
+        with pytest.raises(ConjureError, match=f"rewrites {folder}/"):
+            tools.supplement(str(out), str(out / folder / "note.md"), when="x")
+    # a path outside, once dropped, leaves no trace of where it was
+    tools.supplement(str(out), str(outside), when="x")
+    tools.supplement(str(out), str(outside), remove=True)
+    assert "private-name" not in (out / "conjure.json").read_text(encoding="utf-8")
     try:
-        (out / "report.md").symlink_to(report)
+        (out / "extra" / "link.md").symlink_to(outside)
     except OSError:
         pytest.skip("no links here")
-    listed = tools.supplement(str(out), str(out / "report.md"), when="for later results")
-    assert listed["supplements"][0]["path"] == "report.md"
-    with pytest.raises(ConjureError, match="report.md .rights: unknown"):
-        tools.check_release(str(out))
+    for path in ("extra", "extra/link.md"):
+        with pytest.raises(ConjureError, match="extra/link.md is a link"):
+            tools.supplement(str(out), str(out / path), when="x")
 
 
 def test_the_edition_keeps_its_short_flag(capsys, monkeypatch):
