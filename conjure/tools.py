@@ -331,14 +331,24 @@ def gather(bundle: str, sources, *, how: str = "copy") -> dict:
     manifest = b.load()
     folders = [sources] if isinstance(sources, (str, Path)) else list(sources)
 
-    def save():
-        b.save(manifest)
-        _emit.write_notice(b, manifest)
-        _emit.write_agents_md(b, manifest)
+    def save(event: str = ""):
+        """Write where the files are, and nothing else: rights may be declared meanwhile."""
+        now = b.load()
+        for sid, src in manifest["sources"].items():
+            other = now["sources"].get(sid)
+            if other is None or other["sha256"] != src["sha256"]:
+                raise ConjureError("The bundle was built again meanwhile.")
+            other.pop("original", None)
+            if "original" in src:
+                other["original"] = src["original"]
+        if event:
+            log_event(now, event)
+        b.save(now)
+        _emit.write_notice(b, now)
+        _emit.write_agents_md(b, now)
 
     notes = _originals.gather(b.root, manifest, folders, how=how, save=save)
-    log_event(manifest, f"gathered the sources' files ({how})")
-    save()
+    save(f"gathered the sources' files ({how})")
     return {
         "bundle": str(b.root),
         "files": {sid: s["original"]["path"] for sid, s in manifest["sources"].items()},
@@ -584,10 +594,15 @@ def lint(bundle: str) -> dict:
 def emit(bundle: str, *, targets: str = "") -> dict:
     """Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
 
+    On a copy made without the ``sources/`` folder, they no longer speak of its files.
+
     ``targets``: comma-separated adapter names; default, those chosen at build time.
     """
     b = _bundle(bundle)
-    return _emit.emit(b, b.load(), targets=_names(targets) or None)
+    manifest = b.load()
+    if _originals.forget(b.root, manifest):
+        b.save(manifest)
+    return _emit.emit(b, manifest, targets=_names(targets) or None)
 
 
 def status(bundle: str) -> dict:
@@ -607,7 +622,7 @@ def status(bundle: str) -> dict:
         "target": manifest["target"],
         "coverage": _emit.coverage(manifest),
         "remaining": _depth.estimate(tasks),
-        "release": _rights.check_release(manifest),
+        "release": _release(b, manifest),
     }
 
 
@@ -646,17 +661,34 @@ def check_release(
 ) -> dict:
     """Whether the bundle may be published (see :mod:`conjure.rights`).
 
-    Holds source text whose rights are not declared open, a first-person voice
+    Holds source text whose rights are not declared open, a file in ``sources/`` that no
+    source names, a first-person voice
     without recorded consent, and a link among the supplements or in ``sources/`` that
     works only on this machine. Raises (the command line exits non-zero) when it holds.
     """
     b = _bundle(bundle)
-    manifest = b.load()
+    report = _release(
+        b, b.load(), allow_text=allow_text, allow_first_person=allow_first_person
+    )
+    if not report["ok"]:
+        raise ConjureError(" ".join(report["problems"]))
+    return report
+
+
+def _release(
+    b: Bundle, manifest: dict, *, allow_text: bool = False, allow_first_person=False
+) -> dict:
+    """``{"ok", "problems"}``: the rules of :mod:`conjure.rights`, and what is on the disk."""
+    files, unnamed = (
+        [p.relative_to(b.root).as_posix() for p in some]
+        for some in _originals.carried(b.root, manifest)
+    )
     report = _rights.check_release(
         manifest,
         allow_text=allow_text,
         allow_first_person=allow_first_person,
-        files=[p.relative_to(b.root).as_posix() for p in _originals.carried(b.root)],
+        files=files,
+        unnamed=unnamed,
     )
     inside = _rights.carried_supplements(manifest)
     # A link may have come after its folder was listed.
@@ -672,8 +704,14 @@ def check_release(
             f"{_rights.few(lost)}. {_rights.PUBLISH_WITHOUT_FILES}"
         )
         report = {**report, "ok": False, "problems": [*report["problems"], problem]}
-    if not report["ok"]:
-        raise ConjureError(" ".join(report["problems"]))
+    if not (b.root / ORIGINALS_DIR).exists() and any(
+        "original" in s for s in manifest["sources"].values()
+    ):
+        problem = (
+            f"NOTICE.md and AGENTS.md speak of files in {ORIGINALS_DIR}/, which is not here: "
+            "run `conjure emit` on this copy."
+        )
+        report = {**report, "ok": False, "problems": [*report["problems"], problem]}
     return report
 
 
