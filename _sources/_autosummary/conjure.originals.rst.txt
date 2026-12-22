@@ -9,5 +9,6 @@ conjure.originals
    .. autosummary::
    
       carried
+      forget
       gather
    

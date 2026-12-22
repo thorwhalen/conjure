@@ -16,24 +16,33 @@ also leaves that part of a copy, which nothing uses.)
 
 ### Functions
 
-| [`carried`](#conjure.originals.carried)(root)                                  | The files under the bundle's `sources/`: not the links, nor what a system hides there.   |
-|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| [`gather`](#conjure.originals.gather)(root, manifest, folders, \*, how, save) | Bring the file of every source of `manifest` into `root`; returns notes for the user.    |
+| [`carried`](#conjure.originals.carried)(root, manifest)                        | `(files, unnamed)`: the files under the bundle's `sources/`, and those of them that no source of `manifest` names.   |
+|-------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| [`forget`](#conjure.originals.forget)(root, manifest)                         | Drop every `original` when there is no `sources/` folder; whether there was any.                                     |
+| [`gather`](#conjure.originals.gather)(root, manifest, folders, \*, how, save) | Bring the file of every source of `manifest` into `root`; returns notes for the user.                                |
 
-### conjure.originals.carried(root)
+### conjure.originals.carried(root, manifest)
 
-The files under the bundle’s `sources/`: not the links, nor what a system hides there.
+`(files, unnamed)`: the files under the bundle’s `sources/`, and those of them that no
+source of `manifest` names. Not the links, nor what a system hides there.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
+### conjure.originals.forget(root, manifest)
+
+Drop every `original` when there is no `sources/` folder; whether there was any.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### conjure.originals.gather(root, manifest, folders, `*`, how, save)
 
 Bring the file of every source of `manifest` into `root`; returns notes for the user.
 
 Each source gets `original`: the `path` of its file in the bundle, whether it is a
-`link`, and whether it was `moved` there, so that no other copy may exist. `how` is
-one of:
+`link`, and whether it was `moved` there, so that no other copy may exist. `also` are
+the paths of files moved there for it before and edited since, which stay. `how` is one of:
 
 - `copy`;
 - `link`: to the file where it is;

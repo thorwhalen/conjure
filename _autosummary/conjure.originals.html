@@ -103,6 +103,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#conjure.originals.carried"><code class="docutils literal notranslate"><span class="pre">carried()</span></code></a></li>
+<li><a class="reference internal" href="#conjure.originals.forget"><code class="docutils literal notranslate"><span class="pre">forget()</span></code></a></li>
 <li><a class="reference internal" href="#conjure.originals.gather"><code class="docutils literal notranslate"><span class="pre">gather()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -159,10 +160,13 @@ also leaves that part of a copy, which nothing uses.)</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.originals.carried" title="conjure.originals.carried"><code class="xref py py-obj docutils literal notranslate"><span class="pre">carried</span></code></a>(root)</p></td>
-<td><p>The files under the bundle's <code class="docutils literal notranslate"><span class="pre">sources/</span></code>: not the links, nor what a system hides there.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.originals.carried" title="conjure.originals.carried"><code class="xref py py-obj docutils literal notranslate"><span class="pre">carried</span></code></a>(root, manifest)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(files,</span> <span class="pre">unnamed)</span></code>: the files under the bundle's <code class="docutils literal notranslate"><span class="pre">sources/</span></code>, and those of them that no source of <code class="docutils literal notranslate"><span class="pre">manifest</span></code> names.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#conjure.originals.gather" title="conjure.originals.gather"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gather</span></code></a>(root, manifest, folders, *, how, save)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.originals.forget" title="conjure.originals.forget"><code class="xref py py-obj docutils literal notranslate"><span class="pre">forget</span></code></a>(root, manifest)</p></td>
+<td><p>Drop every <code class="docutils literal notranslate"><span class="pre">original</span></code> when there is no <code class="docutils literal notranslate"><span class="pre">sources/</span></code> folder; whether there was any.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#conjure.originals.gather" title="conjure.originals.gather"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gather</span></code></a>(root, manifest, folders, *, how, save)</p></td>
 <td><p>Bring the file of every source of <code class="docutils literal notranslate"><span class="pre">manifest</span></code> into <code class="docutils literal notranslate"><span class="pre">root</span></code>; returns notes for the user.</p></td>
 </tr>
 </tbody>
@@ -170,11 +174,23 @@ also leaves that part of a copy, which nothing uses.)</p>
 </div>
 <dl class="py function">
 <dt class="sig sig-object py" id="conjure.originals.carried">
-<span class="sig-prename descclassname"><span class="pre">conjure.originals.</span></span><span class="sig-name descname"><span class="pre">carried</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/originals.html#carried"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.originals.carried" title="Link to this definition">#</a></dt>
-<dd><p>The files under the bundle’s <code class="docutils literal notranslate"><span class="pre">sources/</span></code>: not the links, nor what a system hides there.</p>
+<span class="sig-prename descclassname"><span class="pre">conjure.originals.</span></span><span class="sig-name descname"><span class="pre">carried</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/originals.html#carried"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.originals.carried" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(files,</span> <span class="pre">unnamed)</span></code>: the files under the bundle’s <code class="docutils literal notranslate"><span class="pre">sources/</span></code>, and those of them that no
+source of <code class="docutils literal notranslate"><span class="pre">manifest</span></code> names. Not the links, nor what a system hides there.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="conjure.originals.forget">
+<span class="sig-prename descclassname"><span class="pre">conjure.originals.</span></span><span class="sig-name descname"><span class="pre">forget</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/originals.html#forget"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.originals.forget" title="Link to this definition">#</a></dt>
+<dd><p>Drop every <code class="docutils literal notranslate"><span class="pre">original</span></code> when there is no <code class="docutils literal notranslate"><span class="pre">sources/</span></code> folder; whether there was any.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -184,8 +200,8 @@ also leaves that part of a copy, which nothing uses.)</p>
 <span class="sig-prename descclassname"><span class="pre">conjure.originals.</span></span><span class="sig-name descname"><span class="pre">gather</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folders</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">how</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/originals.html#gather"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.originals.gather" title="Link to this definition">#</a></dt>
 <dd><p>Bring the file of every source of <code class="docutils literal notranslate"><span class="pre">manifest</span></code> into <code class="docutils literal notranslate"><span class="pre">root</span></code>; returns notes for the user.</p>
 <p>Each source gets <code class="docutils literal notranslate"><span class="pre">original</span></code>: the <code class="docutils literal notranslate"><span class="pre">path</span></code> of its file in the bundle, whether it is a
-<code class="docutils literal notranslate"><span class="pre">link</span></code>, and whether it was <code class="docutils literal notranslate"><span class="pre">moved</span></code> there, so that no other copy may exist. <code class="docutils literal notranslate"><span class="pre">how</span></code> is
-one of:</p>
+<code class="docutils literal notranslate"><span class="pre">link</span></code>, and whether it was <code class="docutils literal notranslate"><span class="pre">moved</span></code> there, so that no other copy may exist. <code class="docutils literal notranslate"><span class="pre">also</span></code> are
+the paths of files moved there for it before and edited since, which stay. <code class="docutils literal notranslate"><span class="pre">how</span></code> is one of:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">copy</span></code>;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">link</span></code>: to the file where it is;</p></li>

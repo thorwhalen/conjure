@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T15:58:00Z",
+  "built_at": "2026-12-22T16:25:03Z",
   "package": {
     "name": "conjure",
     "version": "0.0.1",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "0252f688db8a6a6b9ae168f31afdd82f59292f21",
-    "short_commit": "0252f68",
+    "commit": "921be32c3a58e55adba8e8ff83fa9b1789410c97",
+    "short_commit": "921be32",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/conjure",
-    "commit_url": "https://github.com/thorwhalen/conjure/commit/0252f688db8a6a6b9ae168f31afdd82f59292f21",
+    "commit_url": "https://github.com/thorwhalen/conjure/commit/921be32c3a58e55adba8e8ff83fa9b1789410c97",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/conjure",
-    "sha": "0252f688db8a6a6b9ae168f31afdd82f59292f21",
+    "sha": "921be32c3a58e55adba8e8ff83fa9b1789410c97",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51102315576",
-    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/51102315576",
+    "run_id": "51108451121",
+    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/51108451121",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,7 +56,7 @@
   },
   "site": {
     "modules_documented": 20,
-    "objects_documented": 166
+    "objects_documented": 167
   },
   "pypi": {
     "checked": true,
@@ -64,7 +64,7 @@
     "relation": "unknown",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout 0252f688db8a6a6b9ae168f31afdd82f59292f21\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout 921be32c3a58e55adba8e8ff83fa9b1789410c97\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

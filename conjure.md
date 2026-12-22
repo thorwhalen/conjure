@@ -1,4 +1,4 @@
-> built 2026-12-22 15:58 UTC from 0252f68 (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-22 16:25 UTC from 921be32 (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -822,6 +822,8 @@ Tokens of a part’s text, for chapter sizing.
 
 Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
 
+On a copy made without the `sources/` folder, they no longer speak of its files.
+
 `targets`: comma-separated adapter names; default, those chosen at build time.
 
 * **Return type:**
@@ -1140,24 +1142,33 @@ also leaves that part of a copy, which nothing uses.)
 
 ### Functions
 
-| [`carried`](_autosummary/conjure.originals.html.md#conjure.originals.carried)(root)                                  | The files under the bundle's `sources/`: not the links, nor what a system hides there.   |
-|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| [`gather`](_autosummary/conjure.originals.html.md#conjure.originals.gather)(root, manifest, folders, \*, how, save) | Bring the file of every source of `manifest` into `root`; returns notes for the user.    |
+| [`carried`](_autosummary/conjure.originals.html.md#conjure.originals.carried)(root, manifest)                        | `(files, unnamed)`: the files under the bundle's `sources/`, and those of them that no source of `manifest` names.   |
+|-------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| [`forget`](_autosummary/conjure.originals.html.md#conjure.originals.forget)(root, manifest)                         | Drop every `original` when there is no `sources/` folder; whether there was any.                                     |
+| [`gather`](_autosummary/conjure.originals.html.md#conjure.originals.gather)(root, manifest, folders, \*, how, save) | Bring the file of every source of `manifest` into `root`; returns notes for the user.                                |
 
-### conjure.originals.carried(root)
+### conjure.originals.carried(root, manifest)
 
-The files under the bundle’s `sources/`: not the links, nor what a system hides there.
+`(files, unnamed)`: the files under the bundle’s `sources/`, and those of them that no
+source of `manifest` names. Not the links, nor what a system hides there.
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
+### conjure.originals.forget(root, manifest)
+
+Drop every `original` when there is no `sources/` folder; whether there was any.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### conjure.originals.gather(root, manifest, folders, `*`, how, save)
 
 Bring the file of every source of `manifest` into `root`; returns notes for the user.
 
 Each source gets `original`: the `path` of its file in the bundle, whether it is a
-`link`, and whether it was `moved` there, so that no other copy may exist. `how` is
-one of:
+`link`, and whether it was `moved` there, so that no other copy may exist. `also` are
+the paths of files moved there for it before and edited since, which stay. `how` is one of:
 
 - `copy`;
 - `link`: to the file where it is;
@@ -2257,7 +2268,8 @@ An expert accepted since the last run gets its chapters and labels recorded in
 
 Whether the bundle may be published (see [`conjure.rights`](_autosummary/conjure.rights.html.md#conjure.rights)).
 
-Holds source text whose rights are not declared open, a first-person voice
+Holds source text whose rights are not declared open, a file in `sources/` that no
+source names, a first-person voice
 without recorded consent, and a link among the supplements or in `sources/` that
 works only on this machine. Raises (the command line exits non-zero) when it holds.
 
@@ -2294,6 +2306,8 @@ facet’s tasks go to the executor as one batch.
 ### conjure.tools.emit(bundle, `*`, targets='')
 
 Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
+
+On a copy made without the `sources/` folder, they no longer speak of its files.
 
 `targets`: comma-separated adapter names; default, those chosen at build time.
 
@@ -2582,7 +2596,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 15:58 UTC** from commit 0252f68 on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-22 16:25 UTC** from commit 921be32 on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2591,7 +2605,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 0252f688db8a6a6b9ae168f31afdd82f59292f21 |
+| Commit              | 921be32c3a58e55adba8e8ff83fa9b1789410c97 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2602,9 +2616,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 51102315576                                                                   |
+| Run          | 51108451121                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 0252f688db8a6a6b9ae168f31afdd82f59292f21 (in the history of the built commit) |
+| Event commit | 921be32c3a58e55adba8e8ff83fa9b1789410c97 (in the history of the built commit) |
 
 ## Tools
 
@@ -2635,7 +2649,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout 0252f688db8a6a6b9ae168f31afdd82f59292f21
+git checkout 921be32c3a58e55adba8e8ff83fa9b1789410c97
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

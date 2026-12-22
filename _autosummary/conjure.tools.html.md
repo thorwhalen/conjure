@@ -132,7 +132,8 @@ An expert accepted since the last run gets its chapters and labels recorded in
 
 Whether the bundle may be published (see [`conjure.rights`](conjure.rights.html.md#conjure.rights)).
 
-Holds source text whose rights are not declared open, a first-person voice
+Holds source text whose rights are not declared open, a file in `sources/` that no
+source names, a first-person voice
 without recorded consent, and a link among the supplements or in `sources/` that
 works only on this machine. Raises (the command line exits non-zero) when it holds.
 
@@ -169,6 +170,8 @@ facet’s tasks go to the executor as one batch.
 ### conjure.tools.emit(bundle, `*`, targets='')
 
 Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
+
+On a copy made without the `sources/` folder, they no longer speak of its files.
 
 `targets`: comma-separated adapter names; default, those chosen at build time.
 
