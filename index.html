@@ -81,6 +81,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.originals.html">conjure.originals</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.partitioning.html">conjure.partitioning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.rights.html">conjure.rights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.routing.html">conjure.routing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.runtime.html">conjure.runtime</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.split.html">conjure.split</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.tools.html">conjure.tools</a></li>
@@ -183,10 +184,17 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="2">conjure<span class="w"> </span>partition<span class="w"> </span>./shelf<span class="w">                  </span><span class="c1"># code groups the labels into experts: plan.json</span>
 </span><span data-line="3">conjure<span class="w"> </span>name-experts<span class="w"> </span>./shelf<span class="w">               </span><span class="c1"># an agent names and scopes each expert in experts.json, proposes merges and splits</span>
 </span><span data-line="4">conjure<span class="w"> </span>check-partition<span class="w"> </span>./shelf<span class="w">            </span><span class="c1"># after you edit experts.json and accept each expert</span>
-</span><span data-line="5">conjure<span class="w"> </span>build<span class="w"> </span>./books<span class="w"> </span>--plan<span class="w"> </span>./shelf<span class="w"> </span>--expert<span class="w"> </span>bread-baking<span class="w"> </span>--out<span class="w"> </span>./bread-expert<span class="w">   </span><span class="c1"># one bundle per accepted expert</span>
+</span><span data-line="5">conjure<span class="w"> </span>build<span class="w"> </span>./books<span class="w"> </span>--plan<span class="w"> </span>./shelf<span class="w"> </span>--expert<span class="w"> </span>bread-baking<span class="w"> </span>--out<span class="w"> </span>./experts/bread-baking<span class="w">   </span><span class="c1"># one bundle per accepted expert</span>
 </span></pre></div>
 </div>
-<p>The last step needs each book split into chapter files that carry the shelf’s chapter ids: <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">split-chapters</span> <span class="pre">book.pdf</span> <span class="pre">--out</span> <span class="pre">./books/book-chapters</span> <span class="pre">--chapters</span> <span class="pre">./shelf/chapters.jsonl</span> <span class="pre">--source</span> <span class="pre">&lt;book</span> <span class="pre">id&gt;</span></code>. The bundle has one source per chapter, the expert’s own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in <code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code> gives.</p>
+<p>Before you accept them, test whether the experts can be told apart; once they are built, write the skill that says which one to ask:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>write-questions<span class="w"> </span>./shelf<span class="w">            </span><span class="c1"># an agent writes questions from each chapter</span>
+</span><span data-line="2">conjure<span class="w"> </span>route<span class="w"> </span>./shelf<span class="w">                      </span><span class="c1"># an agent that sees only the experts' names and scopes says who answers each</span>
+</span><span data-line="3">conjure<span class="w"> </span>roster<span class="w"> </span>./shelf<span class="w"> </span>--bundles<span class="w"> </span>./experts<span class="w"> </span><span class="c1"># a skill that lists the accepted experts and how to choose</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">route</span></code> reports how often the first expert named, or one of three, holds the chapter the question came from, next to what a blind pick would score, and which experts are taken for each other. The skill gives, expert by expert, the lines the router chose by.</p>
+<p><code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">build</span> <span class="pre">--plan</span></code> needs each book split into chapter files that carry the shelf’s chapter ids: <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">split-chapters</span> <span class="pre">book.pdf</span> <span class="pre">--out</span> <span class="pre">./books/book-chapters</span> <span class="pre">--chapters</span> <span class="pre">./shelf/chapters.jsonl</span> <span class="pre">--source</span> <span class="pre">&lt;book</span> <span class="pre">id&gt;</span></code>. The bundle has one source per chapter, the expert’s own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in <code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code> gives.</p>
 <p>A build reads the files where they are. To have them in the bundle, for a figure or a page the text renders badly:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>gather<span class="w"> </span>./bread-expert<span class="w"> </span>./books<span class="w"> </span>--how<span class="w"> </span>copy
 </span></pre></div>
@@ -249,7 +257,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 15:19 UTC from <a href="https://github.com/thorwhalen/conjure/commit/31a6aabc0b4c17c5dc1c20550482e2161db798ef">31a6aab</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 15:58 UTC from <a href="https://github.com/thorwhalen/conjure/commit/0252f688db8a6a6b9ae168f31afdd82f59292f21">0252f68</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>

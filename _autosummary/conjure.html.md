@@ -38,6 +38,7 @@ Imports are light: the line formats in [`conjure.anchors`](conjure.anchors.html.
 | [`originals`](conjure.originals.html.md#module-conjure.originals)           | The files a bundle was read from, brought into its `sources/` folder.                     |
 | [`partitioning`](conjure.partitioning.html.md#module-conjure.partitioning)     | Propose a set of experts from the chapter notes of several books: the partition step.     |
 | [`rights`](conjure.rights.html.md#conjure.rights)(bundle, source, value) | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                        |
+| [`routing`](conjure.routing.html.md#module-conjure.routing)               | Which expert to ask: the roster of a partition, and the test of routing by it.            |
 | [`runtime`](conjure.runtime.html.md#module-conjure.runtime)               | The built agent's corpus tools: search, open, outline, positions, quote check.            |
 | [`split`](conjure.split.html.md#module-conjure.split)                   | Split a book's PDF into one PDF per chapter, each under a size cap.                       |
 | [`tools`](conjure.tools.html.md#module-conjure.tools)                   | The verbs of `conjure`: the single list every surface is built from.                      |

@@ -42,15 +42,19 @@ depth asks for, then `merge`, `lint` and `emit` fold it in.
 | [`merge`](#conjure.tools.merge)(bundle, \*[, by])                            | Fold the part files agents wrote into the bundle's layers and record them.                                                                               |
 | [`name_experts`](#conjure.tools.name_experts)(shelf, \*[, executor, model, ...])    | Have an agent name and scope each proposed expert (in `experts.json`) and record merge, split and move proposals; accepting stays the person's decision. |
 | [`partition`](#conjure.tools.partition)(shelf, \*[, k, min_chapters, ...])       | Propose a set of experts from a shelf of chapter notes; writes `plan.json`.                                                                              |
-| [`partition_prompt`](#conjure.tools.partition_prompt)(shelf, step, \*[, out])           | The brief for one agent step over a shelf: what to read, what to write, the rules.                                                                       |
+| [`partition_prompt`](#conjure.tools.partition_prompt)(shelf, step, \*[, out, where])    | The brief for one agent step over a shelf: what to read, what to write, the rules.                                                                       |
 | [`plan`](#conjure.tools.plan)(bundle, \*[, depth, facets])                  | The tasks that take the bundle to its target depth (or to `depth`/`facets`), with a cost estimate.                                                       |
 | [`resolve`](#conjure.tools.resolve)(obj)                                       | A callable from itself or from a `"module:attribute"` string (how the CLI names a seam).                                                                 |
 | [`rights`](#conjure.tools.rights)(bundle, source, value)                      | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                                                                                       |
+| [`roster`](#conjure.tools.roster)(shelf, \*[, out, title, bundles])           | Write the skill that says which of the accepted experts to ask.                                                                                          |
+| [`route`](#conjure.tools.route)(shelf, \*[, seed, by_hand, executor, model]) | Test the experts' descriptions: an agent that sees only them says who answers each question.                                                             |
+| [`routing_report`](#conjure.tools.routing_report)(shelf, \*[, routes])                | How well the experts' descriptions route: hit rates, coverage, and who is taken for whom.                                                                |
 | [`serve`](#conjure.tools.serve)(bundle)                                      | Serve a built agent's corpus as an MCP server over stdio (needs `conjure[mcp]`).                                                                         |
 | [`split_chapters`](#conjure.tools.split_chapters)(pdf, \*[, out, by, level, ...])     | Split a book's PDF into one PDF per chapter, each under a size cap.                                                                                      |
 | [`status`](#conjure.tools.status)(bundle)                                     | What the bundle holds: sources, parts, depth target, coverage, and the work left.                                                                        |
 | [`supplement`](#conjure.tools.supplement)(bundle, path, \*[, when, rights, ...])  | Point the agent at material beside its corpus: a report, a dataset, a folder of papers.                                                                  |
 | [`task_prompt`](#conjure.tools.task_prompt)(b, task)                               | The brief for `task`: who, where, what to read, what to write, and the rules.                                                                            |
+| [`write_questions`](#conjure.tools.write_questions)(shelf, \*[, executor, model, ...]) | Have an agent write test questions from each chapter (`routing/questions.jsonl`), for `route`.                                                           |
 
 ### conjure.tools.QUERY_VERBS *= [<function search>, <function open_part>, <function outline>, <function positions>, <function verify_quote>, <function info>]*
 
@@ -253,9 +257,11 @@ accepted expert stay with it. See
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.partition_prompt(shelf, step, `*`, out='')
+### conjure.tools.partition_prompt(shelf, step, `*`, out='', where='')
 
 The brief for one agent step over a shelf: what to read, what to write, the rules.
+
+`where` is the folder the agent works in (default: the shelf).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -277,6 +283,46 @@ A callable from itself or from a `"module:attribute"` string (how the CLI names 
 
 Declare a source’s rights (`public-domain`, `cc-by`, `own-work`, … or a description).
 
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.roster(shelf, `*`, out='', title='', bundles='')
+
+Write the skill that says which of the accepted experts to ask.
+
+It lists each expert’s name, scope, “not for” line and example questions, from
+`experts.json`, and how to choose: one expert, or up to three when a question spans
+them.
+
+* **Parameters:**
+  * **out** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The folder the skill’s own folder goes in (default: `skills/` in the shelf).
+  * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What the experts are about (default: the shelf folder’s name).
+  * **bundles** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The folder that holds the experts’ bundles, to name the skill of each.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.route(shelf, `*`, seed=0, by_hand=False, executor=None, model='')
+
+Test the experts’ descriptions: an agent that sees only them says who answers each question.
+
+Returns `routing-report`. The experts need a name and a scope, not to be accepted: a
+confused pair is a reason to change them first.
+
+* **Parameters:**
+  * **seed** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Of the order the questions are given in.
+  * **by_hand** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Run no agent: lay out the folder one works in, and return its brief. Then
+    `conjure routing-report SHELF --routes FOLDER/routes.jsonl`.
+  * **model** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Model tier for the agent (default sonnet).
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.routing_report(shelf, `*`, routes='')
+
+How well the experts’ descriptions route: hit rates, coverage, and who is taken for whom.
+
+* **Parameters:**
+  **routes** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The `routes.jsonl` written in the folder of `conjure route --by-hand`,
+  to bring into the shelf first.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -346,3 +392,12 @@ The brief for `task`: who, where, what to read, what to write, and the rules.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### conjure.tools.write_questions(shelf, `*`, executor=None, model='', dry_run=False)
+
+Have an agent write test questions from each chapter (`routing/questions.jsonl`),
+for `route`. Use another model than the one that named the experts, if you can.
+Questions that are there already are kept: move their file away for new ones.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

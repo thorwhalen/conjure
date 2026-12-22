@@ -33,9 +33,13 @@ conjure.tools
       plan
       resolve
       rights
+      roster
+      route
+      routing_report
       serve
       split_chapters
       status
       supplement
       task_prompt
+      write_questions
    
