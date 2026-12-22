@@ -107,6 +107,9 @@ working skill, and returns the plan of the judgement work the depth asks for.
 
 Re-validate a plan after a person edited it; `ready` once every expert is accepted.
 
+An expert accepted since the last run gets its chapters and labels recorded in
+`experts.json`, so a later `partition` cannot move them.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -207,11 +210,13 @@ Propose a set of experts from a shelf of chapter notes; writes `plan.json`.
 A shelf is a folder with `chapters.jsonl` (one row per chapter of several
 books) and, once labelled, `labels.jsonl`. Labels are grouped into experts
 (not one per book); the per-book and per-author cuts are scored as
-baselines. Decisions in `experts.json` are kept. See
+baselines. Decisions in `experts.json` are kept, and the chapters of an
+accepted expert stay with it. See
 [`conjure.partitioning`](conjure.partitioning.html.md#module-conjure.partitioning); the knobs are [`conjure.partitioning.Params`](conjure.partitioning.html.md#conjure.partitioning.Params).
 
 * **Parameters:**
-  * **k** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The number of experts (0: the largest feasible number).
+  * **k** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The number of experts (0: the largest feasible number; once homes are decided,
+    at most those experts plus the groups they have no part of).
   * **min_chapters** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Chapters an expert needs to be feasible.
   * **max_experts** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Largest number of experts tried.
   * **max_memberships** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Experts one chapter may belong to.

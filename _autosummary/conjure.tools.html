@@ -332,6 +332,8 @@ Use it for an expert built across works.</p></li>
 <dt class="sig sig-object py" id="conjure.tools.check_partition">
 <span class="sig-prename descclassname"><span class="pre">conjure.tools.</span></span><span class="sig-name descname"><span class="pre">check_partition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shelf</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/conjure/tools.html#check_partition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#conjure.tools.check_partition" title="Link to this definition">#</a></dt>
 <dd><p>Re-validate a plan after a person edited it; <code class="docutils literal notranslate"><span class="pre">ready</span></code> once every expert is accepted.</p>
+<p>An expert accepted since the last run gets its chapters and labels recorded in
+<code class="docutils literal notranslate"><span class="pre">experts.json</span></code>, so a later <code class="docutils literal notranslate"><span class="pre">partition</span></code> cannot move them.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -475,12 +477,14 @@ merge, split and move proposals; accepting stays the person’s decision.</p>
 <p>A shelf is a folder with <code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code> (one row per chapter of several
 books) and, once labelled, <code class="docutils literal notranslate"><span class="pre">labels.jsonl</span></code>. Labels are grouped into experts
 (not one per book); the per-book and per-author cuts are scored as
-baselines. Decisions in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code> are kept. See
+baselines. Decisions in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code> are kept, and the chapters of an
+accepted expert stay with it. See
 <a class="reference internal" href="conjure.partitioning.html#module-conjure.partitioning" title="conjure.partitioning"><code class="xref py py-mod docutils literal notranslate"><span class="pre">conjure.partitioning</span></code></a>; the knobs are <a class="reference internal" href="conjure.partitioning.html#conjure.partitioning.Params" title="conjure.partitioning.Params"><code class="xref py py-class docutils literal notranslate"><span class="pre">conjure.partitioning.Params</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>k</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – The number of experts (0: the largest feasible number).</p></li>
+<li><p><strong>k</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – The number of experts (0: the largest feasible number; once homes are decided,
+at most those experts plus the groups they have no part of).</p></li>
 <li><p><strong>min_chapters</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Chapters an expert needs to be feasible.</p></li>
 <li><p><strong>max_experts</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Largest number of experts tried.</p></li>
 <li><p><strong>max_memberships</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Experts one chapter may belong to.</p></li>

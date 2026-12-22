@@ -17,10 +17,16 @@ Everything lives in a **shelf** folder, before any expert exists:
   written by an agent (`conjure label-chapters`).
 - `plan.json`: computed, rewritten by every run: the proposed experts, the
   sweep over their number, the label report and the baselines.
-- `experts.json`: decided, never written by the code: each expert’s name,
-  scope, examples, any chapter moves and its status (`conjure name-experts`,
-  then the person), plus the review proposals. [`read_plan()`](#conjure.partitioning.read_plan) lays it over
-  `plan.json`, keyed by stable expert ids ([`expert_id()`](#conjure.partitioning.expert_id)).
+- `experts.json`: decided: each expert’s name, scope, examples, any chapter
+  moves and its status (`conjure name-experts`, then the person), plus the
+  review proposals. [`read_plan()`](#conjure.partitioning.read_plan) lays it over `plan.json`, keyed by stable
+  expert ids ([`expert_id()`](#conjure.partitioning.expert_id)). The code adds one thing to it: when a person
+  accepts an expert, the chapters and labels they accepted
+  ([`freeze_accepted()`](#conjure.partitioning.freeze_accepted)), because the next run rewrites `plan.json`.
+
+A chapter listed in an expert’s `home` in `experts.json` is **pinned**
+([`Pins`](#conjure.partitioning.Pins)): it stays there, and only the other chapters are grouped, into
+the pinned experts or into new ones.
 
 This module is the deterministic half: it groups **labels** (not chapters) by
 average-link agglomeration on the Jaccard overlap of their chapter sets, sweeps
@@ -31,40 +37,47 @@ The agent steps are verbs in [`conjure.tools`](conjure.tools.html.md#module-conj
 
 ### Functions
 
-| [`agglomerate`](#conjure.partitioning.agglomerate)(labels, similarity)                   | Average-link agglomeration of `labels`; returns the merges in order.                                            |
-|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| [`assign`](#conjure.partitioning.assign)(groups, labels, \*, max_memberships)       | Experts from label groups: each chapter's home is the group of its primary label.                               |
-| [`baseline`](#conjure.partitioning.baseline)(chapters, labels, key)                   | The metrics of one expert per value of `key` (`source` or `author`).                                            |
-| [`chapter_id`](#conjure.partitioning.chapter_id)(row)                                   | The id of a chapter row: `<source>:<chapter>`.                                                                  |
-| [`chapters_of`](#conjure.partitioning.chapters_of)(labels)                               | `{label: set of chapter ids}`, inverted from `{chapter id: [labels]}`.                                          |
-| [`check`](#conjure.partitioning.check)(shelf)                                      | Re-validate the plan as it now stands: what blocks building the experts.                                        |
-| [`choose_k`](#conjure.partitioning.choose_k)(rows)                                    | The largest feasible k: the most specific experts that still cover every chapter and each have enough material. |
-| [`co_membership_agreement`](#conjure.partitioning.co_membership_agreement)(a, b)                     | How often two labellings agree on whether a pair of chapters shares a label.                                    |
-| [`cut`](#conjure.partitioning.cut)(labels, merges, k)                            | The `k` groups of labels left after replaying merges until `k` remain.                                          |
-| [`dendrogram`](#conjure.partitioning.dendrogram)(labels, \*[, similarity])              | `(label names, merges)`: the labels' agglomeration, computed once per labelling.                                |
-| [`expert_id`](#conjure.partitioning.expert_id)(labels, support)                        | A stable id for a group of labels: its best-supported label (ties: alphabetical).                               |
-| [`foundations`](#conjure.partitioning.foundations)(experts, labels, \*[, params])        | Labels whose chapters sit in `foundations_span` experts or more, with enough material.                          |
-| [`jaccard`](#conjure.partitioning.jaccard)(a, b)                                     | The Jaccard overlap of two sets (0 when both are empty).                                                        |
-| [`label_report`](#conjure.partitioning.label_report)(chapters, labels, \*[, second, ...]) | The mechanical checks of a labelling: what a person or the labeller fixes first.                                |
-| [`label_similarity`](#conjure.partitioning.label_similarity)(members)                         | `{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.                                    |
-| [`labelled`](#conjure.partitioning.labelled)(chapters)                                | The chapters that take part in labelling (front and back matter are left out).                                  |
-| [`metrics`](#conjure.partitioning.metrics)(experts, chapter_ids)                     | Coverage, sizes, memberships and distinctness of a set of experts.                                              |
-| [`normalise_label`](#conjure.partitioning.normalise_label)(label)                            | A label in its canonical form: lower case, words joined by hyphens.                                             |
-| [`pin_accepted`](#conjure.partitioning.pin_accepted)(experts, previous, decisions, \*)    | Keep what a person accepted: an accepted expert's home chapters stay where they were.                           |
-| [`propose`](#conjure.partitioning.propose)(shelf, \*[, k, params, similarity])       | Group the labels into experts and write the computed `plan.json`.                                               |
-| [`read_chapters`](#conjure.partitioning.read_chapters)(shelf)                              | The validated chapter rows of a shelf, each with its `id`.                                                      |
-| [`read_decisions`](#conjure.partitioning.read_decisions)(shelf)                             | The shelf's `experts.json`: `{"experts": {id: {field: value}}, "review": [...]}`.                               |
-| [`read_labels`](#conjure.partitioning.read_labels)(shelf, chapters, \*[, file])          | `{chapter id: [primary, secondary, ...]}` from a labels file.                                                   |
-| [`read_plan`](#conjure.partitioning.read_plan)(shelf)                                  | The plan as it now stands: `plan.json` with `experts.json` laid over it.                                        |
-| [`stability`](#conjure.partitioning.stability)(labels, k, \*[, params, similarity])    | How well the `k` label groups survive bootstrap resampling of the chapters.                                     |
-| [`supported`](#conjure.partitioning.supported)(labels, \*[, params])                   | The labelling without rare labels (fewer than `min_label_support` chapters).                                    |
-| [`sweep`](#conjure.partitioning.sweep)(labels, \*[, params, similarity, tree])     | One row per candidate number of experts, with its metrics and feasibility.                                      |
-| [`write_decisions`](#conjure.partitioning.write_decisions)(shelf, decisions)                 | Write `experts.json`, indented so a person can edit and diff it.                                                |
+| [`agglomerate`](#conjure.partitioning.agglomerate)(labels, similarity, \*[, apart])       | Average-link agglomeration of `labels`; returns the merges in order.                                                                       |
+|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| [`anchors`](#conjure.partitioning.anchors)(labels[, pins])                            | The labels that get grouped: those that are the primary label of some chapter.                                                             |
+| [`assign`](#conjure.partitioning.assign)(groups, labels, \*, max_memberships[, ...]) | Experts from label groups: each chapter's home is the group of its primary label.                                                          |
+| [`baseline`](#conjure.partitioning.baseline)(chapters, labels, key)                    | The metrics of one expert per value of `key` (`source` or `author`).                                                                       |
+| [`chapter_id`](#conjure.partitioning.chapter_id)(row)                                    | The id of a chapter row: `<source>:<chapter>`.                                                                                             |
+| [`chapters_of`](#conjure.partitioning.chapters_of)(labels)                                | `{label: set of chapter ids}`, inverted from `{chapter id: [labels]}`.                                                                     |
+| [`check`](#conjure.partitioning.check)(shelf)                                       | Re-validate the plan as it now stands: what blocks building the experts.                                                                   |
+| [`choose_k`](#conjure.partitioning.choose_k)(rows, \*[, limit])                        | The largest feasible k: the most specific experts that still cover every chapter and each have enough material.                            |
+| [`co_membership_agreement`](#conjure.partitioning.co_membership_agreement)(a, b)                      | How often two labellings agree on whether a pair of chapters shares a label.                                                               |
+| [`cut`](#conjure.partitioning.cut)(labels, merges, k)                             | The `k` groups of labels left after replaying merges until `k` remain.                                                                     |
+| [`dendrogram`](#conjure.partitioning.dendrogram)(labels, \*[, similarity, pins])         | `(label names, merges)`: the agglomeration of the [`anchors()`](#conjure.partitioning.anchors), computed once per labelling. |
+| [`expert_id`](#conjure.partitioning.expert_id)(labels, support)                         | A stable id for a group of labels: its best-supported label (ties: alphabetical).                                                          |
+| [`experts_at`](#conjure.partitioning.experts_at)(k, labels, tree, \*, params[, pins])    | `k` experts, the pinned ones included, each with a home chapter.                                                                           |
+| [`foundations`](#conjure.partitioning.foundations)(experts, labels, \*[, params])         | Labels whose chapters sit in `foundations_span` experts or more, with enough material.                                                     |
+| [`freeze_accepted`](#conjure.partitioning.freeze_accepted)(shelf)                             | Record in `experts.json` what was accepted: the home chapters and labels of each accepted expert.                                          |
+| [`is_feasible`](#conjure.partitioning.is_feasible)(experts, measured, \*, params)         | Whether experts cover every chapter, are enough, and each has enough material.                                                             |
+| [`jaccard`](#conjure.partitioning.jaccard)(a, b)                                      | The Jaccard overlap of two sets (0 when both are empty).                                                                                   |
+| [`label_groups`](#conjure.partitioning.label_groups)(k, labels, tree, \*[, pins])          | The `k` groups of labels that `tree` gives, every label in one of them.                                                                    |
+| [`label_report`](#conjure.partitioning.label_report)(chapters, labels, \*[, second, ...])  | The mechanical checks of a labelling: what a person or the labeller fixes first.                                                           |
+| [`label_similarity`](#conjure.partitioning.label_similarity)(members)                          | `{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.                                                               |
+| [`labelled`](#conjure.partitioning.labelled)(chapters)                                 | The chapters that take part in labelling (front and back matter are left out).                                                             |
+| [`metrics`](#conjure.partitioning.metrics)(experts, chapter_ids)                      | Coverage, sizes, memberships and distinctness of a set of experts.                                                                         |
+| [`most_groups`](#conjure.partitioning.most_groups)(names[, pins])                         | How many groups the anchors `names` can make: a pinned expert's labels stay together.                                                      |
+| [`normalise_label`](#conjure.partitioning.normalise_label)(label)                             | A label in its canonical form: lower case, words joined by hyphens.                                                                        |
+| [`pins_from`](#conjure.partitioning.pins_from)(decided, labels, \*, known)              | The pins that `experts.json` asks for: every chapter in an entry's `home`.                                                                 |
+| [`propose`](#conjure.partitioning.propose)(shelf, \*[, k, params, similarity])        | Group the labels into experts and write the computed `plan.json`.                                                                          |
+| [`read_chapters`](#conjure.partitioning.read_chapters)(shelf)                               | The validated chapter rows of a shelf, each with its `id`.                                                                                 |
+| [`read_decisions`](#conjure.partitioning.read_decisions)(shelf)                              | The shelf's `experts.json`: `{"experts": {id: {field: value}}, "review": [...]}`.                                                          |
+| [`read_labels`](#conjure.partitioning.read_labels)(shelf, chapters, \*[, file])           | `{chapter id: [primary, secondary, ...]}` from a labels file.                                                                              |
+| [`read_plan`](#conjure.partitioning.read_plan)(shelf)                                   | The plan as it now stands: `plan.json` with `experts.json` laid over it.                                                                   |
+| [`stability`](#conjure.partitioning.stability)(labels, k, \*[, params, ...])            | How well the `k` label groups survive bootstrap resampling of the chapters.                                                                |
+| [`supported`](#conjure.partitioning.supported)(labels, \*[, params])                    | The labelling without rare labels (fewer than `min_label_support` chapters).                                                               |
+| [`sweep`](#conjure.partitioning.sweep)(labels, \*[, params, similarity, tree, ...]) | One row per candidate number of experts, with its metrics and feasibility.                                                                 |
+| [`write_decisions`](#conjure.partitioning.write_decisions)(shelf, decisions)                  | Write `experts.json`, indented so a person can edit and diff it.                                                                           |
 
 ### Classes
 
-| [`Params`](#conjure.partitioning.Params)([min_chapters, min_experts, ...])   | The knobs of the grouping step; every default is a placeholder to tune on real builds.   |
-|---------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
+| [`Params`](#conjure.partitioning.Params)([min_chapters, min_experts, ...])   | The knobs of the grouping step; every default is a placeholder to tune on real builds.       |
+|---------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| [`Pins`](#conjure.partitioning.Pins)([homes, labels])                      | What is decided before grouping: the home of some chapters, and the labels of those experts. |
 
 ### *class* conjure.partitioning.Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0)
 
@@ -72,7 +85,21 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The knobs of the grouping step; every default is a placeholder to tune on real builds.
 
-### conjure.partitioning.agglomerate(labels, similarity)
+### *class* conjure.partitioning.Pins(homes=dict(), labels=dict())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What is decided before grouping: the home of some chapters, and the labels of those experts.
+
+#### *property* groups *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)*
+
+The label groups of the pinned experts that hold labels.
+
+#### *property* unlabelled *: [int](https://docs.python.org/3/builtins/functions.html#int)*
+
+How many pinned experts hold no label, so that no grouping shows them.
+
+### conjure.partitioning.agglomerate(labels, similarity, `*`, apart=())
 
 Average-link agglomeration of `labels`; returns the merges in order.
 
@@ -80,18 +107,40 @@ Each merge is `(i, j)`, the indices of the two clusters joined, where the
 clusters are numbered as in scipy: the labels are `0..n-1` and the cluster
 made by merge `m` is `n + m`. Ties (often at similarity 0, joining
 unrelated groups to reach a small `k`) go to the smaller pair, then the
-smaller indices, so the result is balanced and deterministic. `similarity` maps a sorted label pair to a number
-(absent pairs count as 0).
+smaller indices, so the result is balanced and deterministic. `similarity`
+maps a sorted label pair to a number (absent pairs count as 0).
+
+`apart` lists groups of labels that are given: each is put together first,
+whatever its similarity, and no two of them are ever joined. At a tie they are
+joined last: an unrelated label never goes to a given group for its small size.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### conjure.partitioning.assign(groups, labels, `*`, max_memberships)
+### conjure.partitioning.anchors(labels, pins=Pins(homes={}, labels={}))
+
+The labels that get grouped: those that are the primary label of some chapter.
+
+Each brings its group a home chapter. Any other label is only ever a second
+subject (safety, say) and follows the chapters that have it ([`label_groups()`](#conjure.partitioning.label_groups)),
+unless a pinned expert has no better one.
+
+```pycon
+>>> anchors({"c1": ["bread", "safety"], "c2": ["soup", "bread"]})
+['bread', 'soup']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.partitioning.assign(groups, labels, `*`, max_memberships, pins=Pins(homes={}, labels={}))
 
 Experts from label groups: each chapter’s home is the group of its primary label.
 
 A chapter is referenced by every other group that holds one of its labels, up
-to `max_memberships` experts in all, in the order of its labels.
+to `max_memberships` experts in all, in the order of its labels. A pinned
+chapter’s home is its pinned expert, and its labels’ groups are references.
+Pinned experts carry their `id`.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
@@ -132,12 +181,16 @@ Re-validate the plan as it now stands: what blocks building the experts.
 Recomputes the metrics from the experts with their decisions applied, and
 lists errors (unknown chapter ids, a chapter homed twice, a body chapter in
 no expert, an unknown status, a missing name or scope, decisions for an
-expert the plan no longer has) and what is not yet accepted.
+expert the plan no longer has) and what is not yet accepted: whole experts,
+and chapters that joined an accepted expert later (`unreviewed`; add them to
+a `home` in `experts.json` to accept or move them). Acceptance covers an
+expert’s home chapters: its references follow the labels on every run, and a
+changed reference is not reported.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.partitioning.choose_k(rows)
+### conjure.partitioning.choose_k(rows, `*`, limit=None)
 
 The largest feasible k: the most specific experts that still cover every chapter
 and each have enough material.
@@ -147,6 +200,8 @@ choose: on small shelves it favours too few experts, as r7b warns; the namer
 and the person merge experts from the sweep when it says a smaller k holds
 better. With nothing feasible, the k with the best coverage and minimum size,
 so the person sees the nearest proposal and the plan says it is infeasible.
+
+With a `limit`, the largest feasible k up to it, or else the smallest above.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -168,12 +223,13 @@ The `k` groups of labels left after replaying merges until `k` remain.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### conjure.partitioning.dendrogram(labels, `*`, similarity=None)
+### conjure.partitioning.dendrogram(labels, `*`, similarity=None, pins=Pins(homes={}, labels={}))
 
-`(label names, merges)`: the labels’ agglomeration, computed once per labelling.
+`(label names, merges)`: the agglomeration of the [`anchors()`](#conjure.partitioning.anchors), computed once per labelling.
 
 `similarity` maps `{label: chapter set}` to `{(a, b): number}`; the
-default is [`label_similarity()`](#conjure.partitioning.label_similarity) (Jaccard of chapter sets).
+default is [`label_similarity()`](#conjure.partitioning.label_similarity) (Jaccard of chapter sets). The labels of
+each pinned expert are together from the start and no two of them ever join.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
@@ -193,6 +249,15 @@ lets the decisions in `experts.json` find their expert again.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### conjure.partitioning.experts_at(k, labels, tree, `*`, params, pins=Pins(homes={}, labels={}))
+
+`k` experts, the pinned ones included, each with a home chapter.
+
+Never fewer than are pinned, nor more than there are [`anchors()`](#conjure.partitioning.anchors) for.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
 ### conjure.partitioning.foundations(experts, labels, `*`, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0))
 
 Labels whose chapters sit in `foundations_span` experts or more, with enough material.
@@ -202,6 +267,28 @@ decide (r7b, r7c: a shared core, by analogy with shared experts in MoE models).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.partitioning.freeze_accepted(shelf)
+
+Record in `experts.json` what was accepted: the home chapters and labels of each accepted expert.
+
+Both come from the plan the person accepted, which the next [`propose()`](#conjure.partitioning.propose)
+rewrites. Only an accepted entry that lacks one of them is completed; a list
+already there stays as it is. A chapter another entry has as its `home` was
+moved there, so it is left out; an expert left with none is not completed.
+Returns the ids completed.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### conjure.partitioning.is_feasible(experts, measured, `*`, params)
+
+Whether experts cover every chapter, are enough, and each has enough material.
+
+A pinned expert (one with an `id`) may be small: a person decided it.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### conjure.partitioning.jaccard(a, b)
 
@@ -214,6 +301,17 @@ The Jaccard overlap of two sets (0 when both are empty).
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### conjure.partitioning.label_groups(k, labels, tree, `*`, pins=Pins(homes={}, labels={}))
+
+The `k` groups of labels that `tree` gives, every label in one of them.
+
+A label that is no anchor joins the pinned expert that holds it, or else the
+group that is home to most of its chapters (ties: the first group). Never fewer groups than pinned experts with labels,
+nor more than [`most_groups()`](#conjure.partitioning.most_groups).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
 ### conjure.partitioning.label_report(chapters, labels, `*`, second=None, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0))
 
@@ -243,6 +341,13 @@ Coverage, sizes, memberships and distinctness of a set of experts.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### conjure.partitioning.most_groups(names, pins=Pins(homes={}, labels={}))
+
+How many groups the anchors `names` can make: a pinned expert’s labels stay together.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
 ### conjure.partitioning.normalise_label(label)
 
 A label in its canonical form: lower case, words joined by hyphens.
@@ -255,22 +360,22 @@ A label in its canonical form: lower case, words joined by hyphens.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### conjure.partitioning.pin_accepted(experts, previous, decisions, `*`, known=None)
+### conjure.partitioning.pins_from(decided, labels, `*`, known)
 
-Keep what a person accepted: an accepted expert’s home chapters stay where they were.
+The pins that `experts.json` asks for: every chapter in an entry’s `home`.
 
-`previous` is the experts of the last computed plan and `decisions` the
-`experts` table of `experts.json`. For each accepted expert found in
-`previous`, its home chapters are **pinned**: taken out of every other
-expert’s home and put back as that expert’s home. References elsewhere are
-kept. An accepted expert the new grouping no longer has is carried over,
-with only the labels no new expert holds. Pins on chapters not in `known`
-(a book was re-split, a label went) are dropped, and experts left with no
-home are dropped; the returned `report` names both. The inputs are not
-changed.
+`decided` is the `experts` table of the decisions, `labels` the
+labelling to group and `known` the chapters of the shelf. A label belongs to
+the pinned expert with most of the chapters whose primary label it is, at a
+tie to one accepted with it. An expert that was not accepted with it needs as
+many of those chapters as are pinned nowhere: moving one chapter does not move
+its subject. A label an expert was accepted with but which is the primary
+label of none of its chapters is left free (it means something else now, or a
+new book is about it), unless it is the primary label of no chapter at all.
 
-Returns `(experts, report)`, `report` being `{"pinned": n,
-"carried_over": [ids], "pins_dropped": [chapter ids], "dropped": [ids]}`.
+Returns `(pins, report)`, `report` being `{"pinned": number of chapters,
+"carried_over": [experts left with no label], "pins_dropped": [chapters the
+shelf no longer has], "dropped": [experts left with no chapter]}`.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
@@ -279,12 +384,18 @@ Returns `(experts, report)`, `report` being `{"pinned": n,
 
 Group the labels into experts and write the computed `plan.json`.
 
-Never touches `experts.json` (the decisions); the home chapters of experts
-accepted there stay pinned ([`pin_accepted()`](#conjure.partitioning.pin_accepted)). Returns the plan with the
+The home chapters decided in `experts.json` stay where they are
+([`pins_from()`](#conjure.partitioning.pins_from)), those of experts accepted since the last run included
+([`freeze_accepted()`](#conjure.partitioning.freeze_accepted)). A chapter that joins such an expert is listed
+under its `added`: nobody has reviewed it there. Returns the plan with the
 decisions laid over it, as [`read_plan()`](#conjure.partitioning.read_plan) does.
 
 * **Parameters:**
-  * **k** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The number of experts (0: the largest feasible, [`choose_k()`](#conjure.partitioning.choose_k)).
+  * **k** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The number of experts, the pinned ones included (0: the largest
+    feasible, [`choose_k()`](#conjure.partitioning.choose_k); with decided homes, at most those experts plus
+    the groups they have no part of). Fewer are made when there are not enough
+    primary labels for `k`, and never fewer than are pinned. With a `k` of
+    your own, accepting one expert can still change how the rest are grouped.
   * **params** ([`Params`](#conjure.partitioning.Params)) – The grouping knobs ([`Params`](#conjure.partitioning.Params)).
   * **similarity** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – `{label: chapter set} -> {(a, b): number}`; default
     Jaccard of chapter sets ([`label_similarity()`](#conjure.partitioning.label_similarity)).
@@ -324,13 +435,16 @@ run on a first draft. Unknown chapter ids raise a `ConjureError`.
 The plan as it now stands: `plan.json` with `experts.json` laid over it.
 
 Each expert gets the decided fields (`DECIDED_FIELDS`) from its entry
-in `experts.json`, `status` defaulting to `proposed`. Decisions for an
-id the computed plan no longer has are listed under `stale_decisions`.
+in `experts.json`, `status` defaulting to `proposed`. A decided `home`
+(an empty one decides nothing) replaces the computed one, except that chapters `added` to it since stay
+until some entry places them, and chapters the shelf no longer has go.
+Decisions for an id the computed plan no longer has are listed under
+`stale_decisions`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.partitioning.stability(labels, k, `*`, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0), similarity=None)
+### conjure.partitioning.stability(labels, k, `*`, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0), similarity=None, pins=Pins(homes={}, labels={}))
 
 How well the `k` label groups survive bootstrap resampling of the chapters.
 
@@ -338,7 +452,7 @@ For each resample the labels are regrouped from the resampled chapters; the
 score is the Jaccard overlap of the label pairs grouped together in the
 original and in the resample (over the labels both contain), averaged over
 resamples. Pairs, not best-matching groups, so the score does not rise just
-because `k` does.
+because `k` does. Pairs that `pins` puts together are not counted.
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
@@ -353,11 +467,13 @@ Chapters left with no label drop out; [`propose()`](#conjure.partitioning.propos
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.partitioning.sweep(labels, `*`, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0), similarity=None, tree=())
+### conjure.partitioning.sweep(labels, `*`, params=Params(min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0), similarity=None, tree=(), pins=Pins(homes={}, labels={}))
 
 One row per candidate number of experts, with its metrics and feasibility.
 
-`tree` is a precomputed [`dendrogram()`](#conjure.partitioning.dendrogram) of `labels` (computed if empty).
+The rows describe the experts that would be built, the pinned ones included.
+[`is_feasible()`](#conjure.partitioning.is_feasible) says which could be used as they are. `tree` is a precomputed [`dendrogram()`](#conjure.partitioning.dendrogram) of `labels`
+(computed if empty).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
