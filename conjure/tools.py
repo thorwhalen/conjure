@@ -28,11 +28,11 @@ from conjure import depth as _depth
 from conjure import executors
 from conjure import rights as _rights
 from conjure import emit as _emit
+from conjure import originals as _originals
 from conjure import partitioning as _partition
 from conjure import split as _split
 from conjure import runtime
-from conjure.assemble import check_gather, expert_sources
-from conjure.assemble import gather as gather_files
+from conjure.assemble import expert_sources
 from conjure.base import DIST_DIR, ORIGINALS_DIR, SKILLS_DIR
 from conjure.base import Bundle, ConjureError, read_jsonl, slugify
 from conjure.base import log_event
@@ -120,7 +120,6 @@ def build(
     scope: str = "",
     plan: str = "",
     expert: str = "",
-    gather: str = "",
 ) -> dict:
     """Build an expert agent from a book, an author's articles, or a folder of papers.
 
@@ -161,20 +160,12 @@ def build(
             Use it for an expert built across works.
         plan: A shelf folder, or its ``plan.json``.
         expert: The id of the plan's expert to build.
-        gather: With ``plan``, bring the chapters' files into the bundle's ``sources/``:
-            ``copy``, ``link``, or ``move`` (the expert's home chapters move and leave a
-            link in their place; the ones it shares are linked). Default: they stay where
-            they are.
     """
     reader = resolve(reader)
     if bool(plan) != bool(expert):
         raise ConjureError(
             "plan= and expert= go together: the shelf, and the id of one of its accepted "
             "experts (`conjure check-partition <shelf>` says which are not accepted yet)."
-        )
-    if gather and not plan:
-        raise ConjureError(
-            "gather= brings in the chapter files of a plan's expert: give plan= and expert=."
         )
     given = {
         "author": author,
@@ -237,8 +228,6 @@ def build(
             "voice='first' speaks as one author: give exactly one --author, or use the "
             "default reported voice, which keeps several authors apart."
         )
-    if gather:
-        check_gather(gather, bundle.root, no_text=no_text)
     manifest = new_manifest(
         title=label, slug=slug, author=author, voice=voice, scope=scope
     )
@@ -262,15 +251,11 @@ def build(
             reader=reader,
         )
         if built:
-            manifest["sources"][sid] |= {k: item[k] for k in ("chapter", "role")}
-    if gather:
-        manifest["originals"] = gather
+            manifest["sources"][sid] |= {
+                k: item[k] for k in ("chapter", "role", "book")
+            }
     bundle.save(manifest)
     written = _emit.emit(bundle, manifest)
-    if (
-        gather
-    ):  # last: the files are read where they were, and moved once all else is done
-        gather_files(bundle.root, items, gather)
     tasks = _depth.plan(manifest, manifest["target"], instructions_dir=FACETS_DIR)
     notes = built.get("notes")
     return {
@@ -324,6 +309,43 @@ def add(
     b.save(manifest)
     _emit.emit(b, manifest)
     return {"added": added, "next": f"conjure plan {b.root}"}
+
+
+def gather(bundle: str, sources, *, how: str = "copy") -> dict:
+    """Bring the files the bundle was read from into its ``sources/`` folder.
+
+    Finds them by name and hash, so a file that changed since the build is refused. Run
+    again after a stop, it goes on where it was.
+
+    Args:
+        bundle: The bundle folder.
+        sources: Where the files are: a folder, a file, or a list of them. For an expert
+            of a plan, the folder under which the books were split.
+        how: ``copy`` (default); ``link``, to the files where they are; or ``move``: the
+            files of the expert's home chapters come into the bundle, which then holds the
+            only copy, and a link stays in their place, so the other experts still find
+            them; the files of chapters it shares are linked.
+    """
+    b = _bundle(bundle)
+    manifest = b.load()
+    folders = [sources] if isinstance(sources, (str, Path)) else list(sources)
+    try:
+        notes = _originals.gather(b.root, manifest, folders, how=how)
+        log_event(manifest, f"gathered the sources' files ({how})")
+        b.save(manifest)
+        _emit.write_notice(b, manifest)
+        _emit.write_agents_md(b, manifest)
+    except OSError as e:
+        raise ConjureError(
+            f"Stopped: {e}. Every file can still be opened where it was, through a link if it "
+            "was moved, so do not delete the bundle. Run the same command again to go on."
+        ) from e
+    return {
+        "bundle": str(b.root),
+        "files": {sid: s["original"]["path"] for sid, s in manifest["sources"].items()},
+        "links": [s for s, v in manifest["sources"].items() if v["original"]["link"]],
+        **({"notes": notes} if notes else {}),
+    }
 
 
 def supplement(
@@ -626,8 +648,8 @@ def check_release(
     """Whether the bundle may be published (see :mod:`conjure.rights`).
 
     Holds source text whose rights are not declared open, a first-person voice
-    without recorded consent, and a link among the supplements or the chapters' files
-    (``sources/``) that works only on this machine. Raises (the command line exits non-zero) when it holds.
+    without recorded consent, and a link among the supplements or in ``sources/`` that
+    works only on this machine. Raises (the command line exits non-zero) when it holds.
     """
     b = _bundle(bundle)
     manifest = b.load()
@@ -635,16 +657,22 @@ def check_release(
         manifest,
         allow_text=allow_text,
         allow_first_person=allow_first_person,
+        carries_files=bool(_originals.carried(b.root)),
     )
     inside = _rights.carried_supplements(manifest)
     # A link may have come after its folder was listed.
-    held = [s["path"] for s in inside]
-    if (b.root / ORIGINALS_DIR).is_dir():
-        held.append(ORIGINALS_DIR)
-    lost = sorted({link for path in held for link in _links_lost(b.root, path)})
+    lost = [link for s in inside for link in _links_lost(b.root, s["path"])]
     if lost:
+        problem = f"Links its readers would not have: {', '.join(lost)}. Put copies there instead."
+        report = {**report, "ok": False, "problems": [*report["problems"], problem]}
+    if (b.root / ORIGINALS_DIR).is_dir() and (
+        lost := _links_lost(b.root, ORIGINALS_DIR)
+    ):
         shown = ", ".join(lost[:_MAX_NAMED]) + (" …" if len(lost) > _MAX_NAMED else "")
-        problem = f"{len(lost)} link(s) its readers would not have: {shown}. Put copies there instead, or take them out."
+        problem = (
+            f"{len(lost)} of the sources' files are links that work only on this machine: {shown}. "
+            f"Publish without the {ORIGINALS_DIR}/ folder, or `conjure gather --how copy`."
+        )
         report = {**report, "ok": False, "problems": [*report["problems"], problem]}
     if not report["ok"]:
         raise ConjureError(" ".join(report["problems"]))
@@ -948,6 +976,7 @@ def split_chapters(
 _dispatch_funcs = [
     build,
     add,
+    gather,
     supplement,
     plan,
     brief,

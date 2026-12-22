@@ -9,36 +9,22 @@ so an expert across books still attributes every view to who holds it.
 The files are the ones :func:`conjure.split.split_pdf` wrote: a ``parts.json``
 beside them says which chapter each holds. A chapter cut into several files
 under the size cap gives one source per file, in order.
-
-:func:`gather` then puts those files in the bundle's ``sources/``, by moving, copying
-or linking them.
 """
 
 from __future__ import annotations
 
 import json
-import os
 import re
-import shutil
 from collections import Counter
 from pathlib import Path
 from typing import Iterable, Optional
 
-from conjure.base import (
-    ORIGINALS_DIR,
-    ORIGINALS_INDEX,
-    ConjureError,
-    sha256_file,
-    slugify,
-    write_text,
-)
+from conjure.base import ConjureError, slugify
 from conjure.partitioning import check, read_chapters, read_plan
 from conjure.split import MANIFEST_FILE
 
 #: What a chapter row may say of its book, passed on to the source built from it.
 BOOK_FIELDS = ("author", "year", "edition", "identifier", "rights")
-#: How the chapters' files can come into the bundle.
-GATHER = ("move", "copy", "link")
 
 
 def chapter_files(
@@ -180,8 +166,8 @@ def expert_sources(
 ) -> tuple:
     """``(expert, sources)``: the plan's entry with its ``notes``, and one record per file to build it from.
 
-    A record holds ``path``, ``source_id``, ``title``, ``chapter`` (its id), ``book``,
-    ``role`` (``home`` or ``ref``) and the :data:`BOOK_FIELDS` of its row. ``given`` holds
+    A record holds ``path``, ``source_id``, ``title``, ``chapter`` (its id), ``book``, ``role``
+    (``home`` or ``ref``) and the :data:`BOOK_FIELDS` of its row. ``given`` holds
     values for the fields rows lack: of one book only, since one author, year or
     licence is not true of two.
     """
@@ -249,101 +235,3 @@ def _title(row: dict) -> str:
     book = row.get("book") or row["source"]
     chapter = f"ch. {row['chapter']} of " if row.get("chapter") else ""
     return f"{row['title']} ({chapter}{book})"
-
-
-def check_gather(how: str, root: Path, *, no_text: bool = False) -> None:
-    """Stop, before anything is built, when :func:`gather` could not do ``how`` in ``root``."""
-    if how not in GATHER:
-        raise ConjureError(f"gather is one of {', '.join(GATHER)}; got {how!r}.")
-    if no_text and how != "link":
-        raise ConjureError(
-            f"--no-text keeps the sources out of the bundle, and --gather {how} would put their "
-            "files in it: use one or the other."
-        )
-    folder = root / ORIGINALS_DIR
-    if folder.exists() and any(folder.iterdir()):
-        raise ConjureError(
-            f"{folder} already holds files, and --gather would write among them: choose "
-            "another --out."
-        )
-    if how == "copy":
-        return
-    folder.mkdir(parents=True, exist_ok=True)
-    probe = folder / f".link-{os.getpid()}"
-    try:
-        probe.symlink_to(folder)
-    except OSError as e:
-        raise ConjureError(
-            f"--gather {how} makes links, and this folder does not take them ({e}): use "
-            "--gather copy."
-        ) from e
-    probe.unlink()
-
-
-def gather(root: Path, sources: Iterable[dict], how: str) -> list:
-    """Put the file of each of ``sources`` (:func:`expert_sources`) under ``root/sources/<book>/``.
-
-    - ``copy``: a copy of each.
-    - ``link``: a link to each, where it is.
-    - ``move``: the files of the expert's home chapters move here and leave a link in their
-      place, so that ``parts.json`` stays true and the next expert, which may share them, still
-      finds them. The files of chapters it only shares are linked: they are their home's to
-      move. So is a file that an earlier build moved away.
-
-    Writes and returns the index, one entry per file: its ``chapter``, ``role``, ``source``
-    (the id anchors carry), ``title`` and ``file``. It names no place outside the bundle.
-    """
-    folder = root / ORIGINALS_DIR
-    index, taken = [], {ORIGINALS_INDEX}
-    try:
-        for item in sources:
-            origin = Path(item["path"])
-            name = _free_name(f"{slugify(item['book'])}/{origin.name}", taken)
-            here = folder / name
-            here.parent.mkdir(parents=True, exist_ok=True)
-            if how == "copy":
-                shutil.copy2(origin, here)
-            elif how == "move" and item["role"] == "home" and not origin.is_symlink():
-                _move(origin, here)
-            else:
-                here.symlink_to(origin.resolve())
-            entry = {k: item[k] for k in ("chapter", "role", "title")}
-            index.append({**entry, "source": item["source_id"], "file": name})
-    except OSError as e:
-        raise ConjureError(
-            f"The bundle is built, but its files could not all be gathered ({e}). What was "
-            f"moved before that is in {folder}, and nowhere else: keep it."
-        ) from e
-    finally:
-        text = json.dumps({"files": index}, indent=2, ensure_ascii=False)
-        write_text(folder / ORIGINALS_INDEX, text + "\n")
-    return index
-
-
-def _move(origin: Path, here: Path) -> None:
-    """Move ``origin`` to ``here`` and leave a link. The file is never in neither place."""
-    shutil.copy2(origin, here)
-    if sha256_file(origin) != sha256_file(here):
-        raise ConjureError(
-            f"{here} is not what was copied from {origin}: nothing moved."
-        )
-    link = origin.with_name(f".{origin.name}.link")
-    link.symlink_to(here.resolve())
-    try:
-        link.replace(origin)
-    except OSError:
-        link.unlink()
-        raise
-
-
-def _free_name(name: str, taken: set) -> str:
-    """``name``, or ``name-2`` when another book or folder gave it already. Adds it to ``taken``.
-
-    Names that differ in case only are one name on some disks.
-    """
-    path, n, free = Path(name), 1, name
-    while free.lower() in taken:
-        n += 1
-        free = path.with_name(f"{path.stem}-{n}{path.suffix}").as_posix()
-    taken.add(free.lower())
-    return free

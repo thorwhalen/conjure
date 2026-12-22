@@ -36,11 +36,18 @@ CHANGES = (
 
 
 def check_release(
-    manifest: dict, *, allow_text: bool = False, allow_first_person: bool = False
+    manifest: dict,
+    *,
+    allow_text: bool = False,
+    allow_first_person: bool = False,
+    carries_files: bool = False,
 ) -> dict:
-    """``{"ok", "problems"}``: whether the bundle may be published as it is."""
+    """``{"ok", "problems"}``: whether the bundle may be published as it is.
+
+    ``carries_files``: its folder holds files the sources were read from.
+    """
     problems = []
-    if manifest.get("include_text", True) and not allow_text:
+    if (manifest.get("include_text", True) or carries_files) and not allow_text:
         closed = [
             f"{sid} (rights: {s.get('rights', 'unknown')})"
             for sid, s in manifest["sources"].items()
@@ -97,9 +104,12 @@ def carried_supplements(manifest: dict) -> list:
 def carries(manifest: dict) -> str:
     """One sentence on what of the sources the bundle carries."""
     if manifest.get("include_text", True):
-        files = ", and the files it was read from (`sources/`)"
-        carried = files if manifest.get("originals") else ""
-        return f"It carries the sources' extracted text{carried}."
+        originals = [
+            s["original"] for s in manifest["sources"].values() if "original" in s
+        ]
+        files = any(not o["link"] for o in originals)
+        also = ", and files it was read from (`sources/`)" if files else ""
+        return f"It carries the sources' extracted text{also}."
     return (
         "It carries no running text of the sources: paraphrase, quotations of at most 25 words, "
         "the formulas, the titles of numbered definitions and theorems, and the author's terms."

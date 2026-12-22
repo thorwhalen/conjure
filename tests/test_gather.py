@@ -1,0 +1,257 @@
+"""The files a bundle was read from, brought into it: by copy, link or move, and never lost."""
+
+import json
+import os
+import shutil
+
+import pytest
+
+from conjure import originals, tools
+from conjure import partitioning as P
+from conjure.base import Bundle, ConjureError, slugify
+from test_assemble import LONG, ROWS, _build, _split, shelf  # noqa: F401 -- shelf is a fixture
+
+BOOK = slugify(LONG)
+FILES = {
+    f"{BOOK}-ch03-part1": f"sources/{BOOK}/01.md",
+    f"{BOOK}-ch03-part2": f"sources/{BOOK}/00.md",
+    f"{BOOK}-ch04": f"sources/{BOOK}/02.md",
+    "soups-broth": "sources/soups/00.md",
+}
+
+
+@pytest.fixture
+def links(tmp_path):
+    try:
+        (tmp_path / "probe").symlink_to(tmp_path)
+    except OSError:
+        pytest.skip("no links here")
+
+
+@pytest.fixture
+def books(shelf):  # noqa: F811
+    return shelf.parent / "books"
+
+
+def _files(folder):
+    found = (p for p in folder.rglob("*") if p.is_file())
+    return {p.relative_to(folder).as_posix(): p.read_bytes() for p in found}
+
+
+def _links(folder):
+    return {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_symlink()}
+
+
+def _gather(out, books, how):
+    return tools.gather(str(out), str(books), how=how)
+
+
+def test_copies_are_what_was_read_and_the_originals_stay(shelf, books):  # noqa: F811
+    before = _files(books)
+    out, _ = _build(shelf)
+    assert not (out / "sources").exists()
+    done = _gather(out, books, "copy")
+    assert done["files"] == FILES and done["links"] == [] and "notes" not in done
+    m = Bundle.at(out).load()
+    assert {k: s["original"]["path"] for k, s in m["sources"].items()} == FILES
+    assert "Wild yeast" in (out / "sources" / BOOK / "01.md").read_text(encoding="utf-8")
+    assert not _links(out) and _files(books) == before
+    assert "`original` gives" in (out / "AGENTS.md").read_text(encoding="utf-8")
+    assert "and files it was read from" in (out / "NOTICE.md").read_text(encoding="utf-8")
+    # again: nothing to do, even without the originals
+    held = _files(out / "sources")
+    (books / "elsewhere").mkdir()
+    assert _gather(out, books / "elsewhere", "copy")["files"] == FILES
+    assert _files(out / "sources") == held
+
+
+def test_moved_files_leave_a_link_and_the_next_expert_still_finds_them(shelf, books, links):  # noqa: F811
+    P.write_decisions(shelf, {"experts": {
+        "bread": {"name": "Bread baking", "scope": "On bread.", "status": "accepted"},
+        "soup": {"name": "Soups", "scope": "On soup.", "status": "accepted"}}})  # fmt: skip
+    _split(books / "stock", [(P.chapter_id(ROWS[3]), None, "Skim the stock.")])
+    before = _files(books)
+    bread, _ = _build(shelf, "bread")
+    assert _gather(bread, books, "move")["links"] == ["soups-broth"]  # its own expert moves it
+    assert _links(books) == {"bread/00.md", "bread/01.md", "bread/02.md"}
+    assert _links(bread) == {"sources/soups/00.md"}
+    soup, _ = _build(shelf, "soup", expert="soup")
+    assert _gather(soup, books, "move")["links"] == []
+    assert _links(books) >= {"soups/00.md", "stock/00.md"}
+    assert "Simmer" in (bread / "sources/soups/00.md").read_text(encoding="utf-8")  # two links
+    assert _files(books) == before
+    # another build of the same expert takes nothing from the first, and says who has the files
+    again, _ = _build(shelf, "again")
+    done = _gather(again, books, "move")
+    assert len(done["links"]) == 4 and str(bread / "sources" / BOOK) in done["notes"][0]
+    assert _links(bread) == {"sources/soups/00.md"} and _files(books) == before
+    # and a run again changes nothing
+    assert _gather(bread, books, "move")["links"] == ["soups-broth"]
+    assert _files(books) == before and _links(bread) == {"sources/soups/00.md"}
+
+
+def test_a_link_can_become_a_copy_and_a_copy_a_move(shelf, books, links):  # noqa: F811
+    before = _files(books)
+    out, _ = _build(shelf)
+    assert _gather(out, books, "link")["links"] == list(FILES)
+    assert _links(out) == set(FILES.values()) and not _links(books)
+    assert _gather(out, books, "copy")["files"] == FILES and not _links(out)
+    _gather(out, books, "move")
+    assert len(_links(books)) == 3 and _files(books) == before
+    assert set(_files(out / "sources").values()) <= set(before.values())
+
+
+def test_nothing_is_written_over(shelf, books):  # noqa: F811
+    out, _ = _build(shelf)
+    mine = out / "sources" / BOOK / "01.md"
+    mine.parent.mkdir(parents=True)
+    mine.write_text("mine", encoding="utf-8")
+    done = _gather(out, books, "copy")
+    assert mine.read_text(encoding="utf-8") == "mine"
+    assert done["files"][f"{BOOK}-ch03-part1"] == f"sources/{BOOK}/01-2.md"
+
+
+def test_two_files_of_one_name_are_both_kept(shelf, books):  # noqa: F811
+    rye = P.chapter_id(ROWS[1])
+    listed = json.loads((books / "bread/parts.json").read_text(encoding="utf-8"))["files"]
+    listed = [f for f in listed if f["id"] != rye]
+    (books / "bread/parts.json").write_text(json.dumps({"files": listed}), encoding="utf-8")
+    _split(books / "volume-2", [(rye, None, "Rye again.")])  # its 00.md is not the first folder's
+    out, _ = _build(shelf)
+    files = _gather(out, books, "copy")["files"]
+    assert files[f"{BOOK}-ch04"] == f"sources/{BOOK}/00-2.md"
+    assert "Rye again" in (out / files[f"{BOOK}-ch04"]).read_text(encoding="utf-8")
+
+
+def test_what_cannot_be_done_is_refused_before_anything_is(shelf, books, monkeypatch):  # noqa: F811
+    out, _ = _build(shelf)
+    bare, _ = _build(shelf, "bare", no_text=True)
+    chapter = books / "bread" / "02.md"
+    text = chapter.read_text(encoding="utf-8")
+    for bundle, folder, how, message in [
+        (out, books, "steal", "copy, link, move"),
+        (bare, books, "copy", "carry no source text"),
+        (out, books / "nowhere", "copy", "Nothing at"),
+        (out, books / "soups", "copy", "Not found, or changed .*01.md"),
+        (out, out / "corpus", "copy", "inside the bundle"),
+    ]:
+        with pytest.raises(ConjureError, match=message):
+            _gather(bundle, folder, how)
+    chapter.write_text(text + "An addition.", encoding="utf-8")
+    with pytest.raises(ConjureError, match="changed since the bundle was built: 02.md"):
+        _gather(out, books, "copy")
+    chapter.write_text(text, encoding="utf-8")
+    link = originals.Path.symlink_to
+    for refusing in (out, books / "bread"):  # the disk of the books takes them too, or not
+
+        def no_links(self, target, *args, refusing=refusing, **kwargs):
+            if self.parent == refusing:
+                raise OSError("a privilege is not held")
+            return link(self, target, *args, **kwargs)
+
+        monkeypatch.setattr("pathlib.Path.symlink_to", no_links)
+        with pytest.raises(ConjureError, match="use --how copy|privilege is not held"):
+            _gather(out, books, "move")
+    assert not (out / "sources").exists() and not (bare / "sources").exists()
+
+
+@pytest.mark.parametrize("stop", ["full disk", "ctrl-c", "bad copy", "no rename"])
+def test_a_move_that_stops_loses_nothing_and_goes_on_from_there(
+    shelf, books, links, monkeypatch, stop  # noqa: F811
+):  # fmt: skip
+    before, out = _files(books), _build(shelf)[0]
+    calls = []
+
+    def second(real, then):
+        def call(*args, **kwargs):
+            calls.append(1)
+            return then(*args) if len(calls) == 2 else real(*args, **kwargs)
+
+        return call
+
+    def half(data, copy):
+        copy.write(data.read(5))
+        raise OSError(28, "No space left on device")
+
+    def interrupted(data, copy):
+        copy.write(data.read(5))
+        raise KeyboardInterrupt
+
+    def refused(*args):
+        raise OSError("not permitted")
+
+    with monkeypatch.context() as patch:
+        if stop == "no rename":
+            patch.setattr("pathlib.Path.replace", second(originals.Path.replace, refused))
+        else:
+            then = {"full disk": half, "ctrl-c": interrupted, "bad copy": lambda *_: None}[stop]
+            patch.setattr(shutil, "copyfileobj", second(shutil.copyfileobj, then))
+        kind = KeyboardInterrupt if stop == "ctrl-c" else ConjureError
+        with pytest.raises(kind, match="" if stop == "ctrl-c" else "where it was"):
+            _gather(out, books, "move")
+    assert _files(books) == before  # every file is still where it was, through a link or not
+    assert len(_links(books)) == 1
+    assert _gather(out, books, "move")["files"] == FILES
+    assert _files(books) == before and len(_links(books)) == 3
+    assert set(_files(out / "sources")) == {f.removeprefix("sources/") for f in FILES.values()}
+
+
+def test_a_copy_is_on_the_disk_before_its_original_gives_way(shelf, books, links, monkeypatch):  # noqa: F811
+    out, _ = _build(shelf)
+    steps = []
+    sync, leave = os.fsync, originals._leave_link
+    monkeypatch.setattr(os, "fsync", lambda fd: (steps.append("sync"), sync(fd)))
+    monkeypatch.setattr(
+        originals, "_leave_link", lambda *a: (steps.append("swap"), leave(*a))
+    )
+    _gather(out, books, "move")
+    assert steps.count("swap") == 3 and steps[0] == "sync"
+    assert all(steps[i - 1] == "sync" for i, step in enumerate(steps) if step == "swap")
+
+
+def test_a_run_that_another_one_overtook_does_not_empty_the_file(shelf, books, links, monkeypatch):  # noqa: F811
+    """The other run moves the file here between this one's look and its copy."""
+    before = _files(books)
+    out, _ = _build(shelf)
+    late, _ = Bundle.at(out).load(), None
+    copy, met = originals._copy, []
+
+    def overtaken(origin, here, *, sha256):
+        if not met:
+            met.append(here)
+            copy(origin, here, sha256=sha256)
+            originals._leave_link(origin, here)
+        return copy(origin, here, sha256=sha256)
+
+    monkeypatch.setattr(originals, "_copy", overtaken)
+    originals.gather(out, late, [books], how="move")
+    assert _files(books) == before and met[0].read_bytes() in before.values()
+
+
+def test_a_release_holds_the_files_as_it_holds_the_text(shelf, books, links):  # noqa: F811
+    out, _ = _build(shelf)
+    _gather(out, books, "move")
+    with pytest.raises(ConjureError, match="1 of the sources' files are links.*soups/00.md"):
+        tools.check_release(str(out), allow_text=True)
+    # no text, and links that someone made into files by hand
+    bare, m = _build(shelf, "bare", no_text=True)
+    assert tools.check_release(str(bare))["ok"]
+    _gather(bare, books, "link")
+    with pytest.raises(ConjureError, match="4 of the sources' files are links"):
+        tools.check_release(str(bare))
+    for path in FILES.values():
+        data = (bare / path).read_bytes()
+        (bare / path).unlink()
+        (bare / path).write_bytes(data)
+    with pytest.raises(ConjureError, match="carries the text of"):
+        tools.check_release(str(bare))
+
+
+def test_a_bundle_that_is_not_of_a_plan_can_have_its_files_too(tmp_path):
+    papers = tmp_path / "papers"
+    papers.mkdir()
+    for name in ("one", "two"):
+        (papers / f"{name}.md").write_text(f"# {name}\n\nOn {name}.\n", encoding="utf-8")
+    tools.build(str(papers), out=str(tmp_path / "out"))
+    done = tools.gather(str(tmp_path / "out"), [str(papers / "one.md"), str(papers / "two.md")])
+    assert done["files"] == {"one": "sources/one/one.md", "two": "sources/two/two.md"}

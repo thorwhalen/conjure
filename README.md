@@ -61,15 +61,19 @@ conjure build ./books --plan ./shelf --expert bread-baking --out ./bread-expert 
 
 The last step needs each book split into chapter files that carry the shelf's chapter ids: `conjure split-chapters book.pdf --out ./books/book-chapters --chapters ./shelf/chapters.jsonl --source <book id>`. The bundle has one source per chapter, the expert's own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in `chapters.jsonl` gives.
 
-The chapter files stay where they are. `--gather` brings them into the bundle's `sources/`, with an `index.json` that says which chapter each holds:
+A build reads the files where they are. To have them in the bundle, for a figure or a page the text renders badly:
 
-| `--gather` | The expert's own chapters | The chapters it shares |
+```bash
+conjure gather ./bread-expert ./books --how copy
+```
+
+| `--how` | The expert's own chapters | The chapters it shares |
 |---|---|---|
 | `copy` | copied | copied |
 | `link` | linked | linked |
 | `move` | moved, with a link left in their place, so the other experts still find them | linked: their own expert moves them |
 
-After a `move`, the bundle holds your only copy of those files. `conjure check-release` holds a bundle whose text rights are not open, or with links that work only on your machine.
+After a `move` the bundle holds the only copy of those files: do not delete it or move it elsewhere. `conjure check-release` holds a bundle with files whose rights are not open, or with links that work only on your machine.
 
 A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`. The code never overwrites them; when you accept an expert it adds that expert's chapters there, so a rerun after new books cannot move them. A `home` is the expert's full list of chapters: to move, split or merge, copy the list from `plan.json`, edit it, and run `conjure partition` again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as `unreviewed` until you add it to a `home`; acceptance does not cover the chapters an expert only shares (`ref`), which follow the labels. To let an expert be regrouped, delete its `home` and `labels` and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
 

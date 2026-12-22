@@ -507,9 +507,8 @@ def split_pdf(
         for k, (first, last, data) in enumerate(pieces, 1):
             name = f"{base}-part{k}.pdf" if len(pieces) > 1 else f"{base}.pdf"
             path = out / name
-            if (
-                path.is_symlink()
-            ):  # `build --gather move` took the file: leave its copy be
+            # `conjure gather --how move` took the file: leave the moved one as it is
+            if path.is_symlink():
                 path.unlink()
             path.write_bytes(data)
             files.append(

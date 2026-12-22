@@ -20,7 +20,7 @@ A **bundle** is the agent ``conjure`` builds: one plain folder. Its machine laye
       author.md                    the author's reasoning moves and blind spots (agents)
       literature.jsonl  packages.jsonl  exam/items.jsonl   (agents)
       scripts/  tests/             formula implementations (agents)
-      sources/                     the chapters' own files, when gathered (``build --gather``)
+      sources/<book>/              the files it was read from (``conjure gather``)
       skills/<slug>/               generated: the entry skill
       dist/claude/                 generated: the Claude Code plugin
 """
@@ -56,9 +56,8 @@ GLOSSARY_FILE = "glossary.md"
 AUTHOR_FILE = "author.md"
 LITERATURE_FILE = "literature.jsonl"
 PACKAGES_FILE = "packages.jsonl"
-#: The files an expert's chapters were read from, one folder per book, and what each holds.
+#: The files the corpus was read from, when they were gathered.
 ORIGINALS_DIR = "sources"
-ORIGINALS_INDEX = "index.json"
 EXAM_DIR = "exam"
 EXAM_FILE = "items.jsonl"
 SKILLS_DIR = "skills"

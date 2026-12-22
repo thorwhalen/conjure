@@ -38,8 +38,8 @@ from conjure.base import (
     GISTS_FILE,
     GLOSSARY_FILE,
     LITERATURE_FILE,
+    MANIFEST_FILE,
     ORIGINALS_DIR,
-    ORIGINALS_INDEX,
     PACKAGES_FILE,
     POSITIONS_FILE,
     TAKEAWAYS_FILE,
@@ -632,13 +632,14 @@ def write_agents_md(bundle: Bundle, manifest: dict) -> Path:
 
 
 def originals_section(manifest: dict) -> str:
-    """Where the chapters' own files are, when they were gathered (``build --gather``)."""
-    if not manifest.get("originals"):
+    """Where the files the corpus was read from are, once gathered."""
+    if not any("original" in s for s in manifest["sources"].values()):
         return ""
     return (
-        "\n## The chapters' own files\n\n"
-        f"`{ORIGINALS_DIR}/{ORIGINALS_INDEX}` gives the file of each source. Open one to check a "
-        "figure, a table or a page that the text does not render well.\n"
+        "\n## The files it was read from\n\n"
+        f"They are in `{ORIGINALS_DIR}/`. In `{MANIFEST_FILE}`, a source's `original` gives the "
+        "path of its file. Open it to check a figure, a table or a page that the text does not "
+        "render well.\n"
     )
 
 
