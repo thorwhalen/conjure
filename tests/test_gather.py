@@ -398,27 +398,100 @@ def test_a_file_no_source_names_holds_a_release(shelf):  # noqa: F811
 
 def test_a_named_file_counts_whatever_its_name(tmp_path):
     (tmp_path / "sources").mkdir()
-    for name in (".notes.md", ".DS_Store"):
+    (tmp_path / "sources" / ".tool").mkdir()
+    for name in (".notes.md", ".DS_Store", "Thumbs.db", "desktop.ini", ".tool/app.json"):
         (tmp_path / "sources" / name).write_bytes(b"x")
     manifest = {"sources": {"a": {"original": {"path": "sources/.notes.md", "link": False}}}}
     files, unnamed = originals.carried(tmp_path, manifest)
     assert [p.name for p in files] == [".notes.md"] and unnamed == []
 
 
-def test_a_moved_file_that_was_edited_is_still_not_to_be_deleted(shelf, books, links, tmp_path):  # noqa: F811
+def test_moved_files_that_were_edited_are_still_not_to_be_deleted(shelf, books, links, tmp_path):  # noqa: F811
     backup = tmp_path / "backup"
     shutil.copytree(books, backup)
     out, _ = _build(shelf)
     _gather(out, books, "move")
-    edited = out / "sources" / BOOK / "01.md"
-    edited.write_text("edited here", encoding="utf-8")
-    for _ in range(2):  # and a second run says the same
-        done = _gather(out, backup, "copy")
-        assert done["files"][f"{BOOK}-ch03-part1"] == f"sources/{BOOK}/01-2.md"
-        original = Bundle.at(out).load()["sources"][f"{BOOK}-ch03-part1"]["original"]
-        assert original["also"] == [f"sources/{BOOK}/01.md"] and not original.get("moved")
+    moved = [out / path for path in _files(out) if path.startswith("sources/") and not (out / path).is_symlink()]
+    assert len(moved) == 3
+    for file in moved:
+        file.write_text(f"edited {file.name}", encoding="utf-8")
+
+    def original():
+        return Bundle.at(out).load()["sources"][f"{BOOK}-ch03-part1"]["original"]
+
+    first, second = f"sources/{BOOK}/01.md", f"sources/{BOOK}/01-2.md"
+    for how in ("copy", "copy", "link"):  # and it stays so
+        _gather(out, backup, how)
+        assert original()["path"] == second and original()["also"] == [first]
+        assert not original().get("moved")
         assert "Never delete them" in (out / "AGENTS.md").read_text(encoding="utf-8")
-    assert edited.read_text(encoding="utf-8") == "edited here"
+        (out / second).unlink() if how == "copy" else None
+    assert original()["link"] and "and files it was read from" in (out / "NOTICE.md").read_text(encoding="utf-8")
+    assert all(file.read_text(encoding="utf-8") == f"edited {file.name}" for file in moved)
+    for source in Bundle.at(out).load()["sources"]:
+        tools.rights(str(out), source, "public-domain")
+    with pytest.raises(ConjureError) as held:  # for its links, and not as files no source names
+        tools.check_release(str(out))
+    assert "are links" in str(held.value) and "No source names" not in str(held.value)
+    (out / first).unlink()  # taken away by hand: nothing speaks of it any more
+    _gather(out, backup, "copy")
+    assert original() == {"path": first, "link": False}
+
+
+def test_two_bundles_and_a_backup_never_leave_a_circle(shelf, books, links, tmp_path):  # noqa: F811
+    backup = tmp_path / "backup"
+    shutil.copytree(books, backup)
+    out, _ = _build(shelf)
+    _gather(out, books, "move")
+    (out / "sources" / BOOK / "01.md").unlink()
+    _gather(out, backup, "link")
+    _gather(out, books, "link")
+    for file in (books / "bread" / "01.md", out / "sources" / BOOK / "01.md"):
+        assert file.read_bytes() == (backup / "bread" / "01.md").read_bytes()
+
+
+def test_rights_declared_during_a_run_stay(shelf, books, monkeypatch):  # noqa: F811
+    out, m = _build(shelf)
+    first, *_ = m["sources"]
+    real = originals._copy
+
+    def copy(*args, **kwargs):
+        tools.rights(str(out), first, "public-domain")
+        real(*args, **kwargs)
+
+    monkeypatch.setattr(originals, "_copy", copy)
+    _gather(out, books, "copy")
+    now = Bundle.at(out).load()
+    assert now["sources"][first]["rights"] == "public-domain"
+    assert {k: s["original"]["path"] for k, s in now["sources"].items()} == FILES
+
+
+def test_a_copy_made_without_the_files_does_not_speak_of_them(shelf, books, tmp_path):  # noqa: F811
+    out, m = _build(shelf)
+    _gather(out, books, "copy")
+    for source in m["sources"]:
+        tools.rights(str(out), source, "public-domain")
+    copy = tmp_path / "copy"
+    shutil.copytree(out, copy, ignore=shutil.ignore_patterns("sources"))
+    if (copy / "corpus").exists() and not (copy / "corpus" / "sources").exists():
+        shutil.copytree(out / "corpus", copy / "corpus", dirs_exist_ok=True)
+    with pytest.raises(ConjureError, match="run `conjure emit` on this copy"):
+        tools.check_release(str(copy))
+    assert not tools.status(str(copy))["release"]["ok"]
+    tools.emit(str(copy))
+    assert tools.check_release(str(copy))["ok"] and tools.status(str(copy))["release"]["ok"]
+    assert "files it was read from" not in (copy / "AGENTS.md").read_text(encoding="utf-8")
+    assert "files it was read from" not in (copy / "NOTICE.md").read_text(encoding="utf-8")
+    tools.emit(str(out))  # and the bundle itself still does
+    assert "The files it was read from" in (out / "AGENTS.md").read_text(encoding="utf-8")
+
+
+def test_status_says_what_a_release_would(shelf, books, links):  # noqa: F811
+    out, _ = _build(shelf, no_text=True)
+    assert tools.status(str(out))["release"]["ok"]
+    _gather(out, books, "link")
+    report = tools.status(str(out))["release"]
+    assert not report["ok"] and "are links" in report["problems"][0]
 
 
 def test_files_of_the_same_bytes_stay_each_with_its_source(tmp_path, links, monkeypatch):
@@ -451,7 +524,9 @@ def test_a_move_says_what_it_did_not_move(shelf, books, links):  # noqa: F811
     _gather(out, books, "copy")
     (books / "bread" / "01.md").write_text("edited", encoding="utf-8")
     done = _gather(out, books, "move")
-    assert ["01.md was not moved" in n for n in done["notes"]] == [True]
+    [note] = done["notes"]
+    assert f"Not moved: 01.md of {BOOK}-ch03-part1. " in note and "may be the only one" in note
+    assert "Never delete them" in (out / "AGENTS.md").read_text(encoding="utf-8")
     assert (books / "bread" / "01.md").read_text(encoding="utf-8") == "edited"
 
 
@@ -468,6 +543,12 @@ def test_two_names_of_one_file_are_said_before_anything_is_done(shelf, books, li
         _gather(out, books, "move")
     assert not _links(books)
     assert _gather(out, books, "copy")["files"] == FILES
+    other, _ = _build(shelf, "other")  # one that a hand has put there before the first run
+    (other / "sources" / BOOK).mkdir(parents=True)
+    os.link(books / "bread" / "02.md", other / "sources" / BOOK / "02.md")
+    with pytest.raises(ConjureError, match="^[^S].*two names .hard links. of one file"):
+        _gather(other, books, "move")
+    assert not _links(books)
 
 
 def test_a_file_that_cannot_be_read_is_named(shelf, books, monkeypatch):  # noqa: F811
@@ -482,6 +563,44 @@ def test_a_file_that_cannot_be_read_is_named(shelf, books, monkeypatch):  # noqa
     monkeypatch.setattr(originals, "sha256_file", refused)
     with pytest.raises(ConjureError, match="01.md cannot be read .Permission denied.. Nothing was gathered"):
         _gather(out, books, "copy")
+    assert not (out / "sources").exists()
     (books / "again").mkdir()
     shutil.copy(books / "bread" / "01.md", books / "again" / "01.md")  # another that can be
     assert _gather(out, books, "copy")["files"] == FILES
+
+
+@pytest.mark.parametrize("call", ["is_file", "walk"])
+def test_a_folder_that_cannot_be_read_is_named_too(shelf, books, monkeypatch, call):  # noqa: F811
+    out, _ = _build(shelf)
+    error = PermissionError(13, "Permission denied", str(books / "bread"))
+    if call == "walk":
+        walk = os.walk
+
+        def refused(top, onerror=None):
+            onerror(error)
+            return ((f, d, n) for f, d, n in walk(top) if not f.endswith("bread"))
+
+        monkeypatch.setattr(originals.os, "walk", refused)
+    else:
+        seen = originals._seen
+
+        def refused(path):
+            if path.parent.name == "bread":
+                raise error
+            return seen(path)
+
+        monkeypatch.setattr(originals, "_seen", refused)
+    with pytest.raises(ConjureError, match="Not found, or changed.*bread.* cannot be read .Permission denied"):
+        _gather(out, books, "copy")
+
+
+def test_a_file_of_the_bundle_that_cannot_be_read_is_named(shelf, books, monkeypatch):  # noqa: F811
+    out, _ = _build(shelf)
+    _gather(out, books, "copy")
+
+    def refused(path):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(originals, "sha256_file", refused)
+    with pytest.raises(ConjureError, match="sources.* cannot be read"):
+        _gather(out, books, "copy")

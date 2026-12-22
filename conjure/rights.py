@@ -42,7 +42,8 @@ CHANGES = (
 #: How many files a message names before it only counts them.
 _MAX_NAMED = 5
 PUBLISH_WITHOUT_FILES = (
-    "Publish a copy of the bundle, made without its sources/ folder. Do not delete the folder "
+    "Publish a copy of the bundle, made without its sources/ folder, and run `conjure emit` on "
+    "the copy, so that its pages do not speak of the files. Do not delete the folder "
     "here: a file that was moved into it may have no other copy."
 )
 
@@ -137,7 +138,7 @@ def carries(manifest: dict) -> str:
         originals = [
             s["original"] for s in manifest["sources"].values() if "original" in s
         ]
-        files = any(not o["link"] for o in originals)
+        files = any(not o["link"] or o.get("also") for o in originals)
         also = ", and files it was read from (`sources/`)" if files else ""
         return f"It carries the sources' extracted text{also}."
     return (
