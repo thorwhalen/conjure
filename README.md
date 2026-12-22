@@ -67,7 +67,7 @@ conjure route ./shelf                      # an agent that sees only the experts
 conjure roster ./shelf --bundles ./experts # a skill that lists the accepted experts and how to choose
 ```
 
-`route` reports how often the first expert named, or one of three, holds the chapter the question came from, next to what a blind pick would score, and which experts are taken for each other. The roster is the very text the router chose by.
+`route` reports how often the first expert named, or one of three, holds the chapter the question came from, next to what a blind pick would score, and which experts are taken for each other. The skill gives, expert by expert, the lines the router chose by.
 
 `conjure build --plan` needs each book split into chapter files that carry the shelf's chapter ids: `conjure split-chapters book.pdf --out ./books/book-chapters --chapters ./shelf/chapters.jsonl --source <book id>`. The bundle has one source per chapter, the expert's own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in `chapters.jsonl` gives.
 

@@ -20,6 +20,8 @@ depth asks for, then ``merge``, ``lint`` and ``emit`` fold it in.
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, Optional
@@ -756,7 +758,6 @@ PARTITION_STEPS = {
     "route": {
         "instructions": "route.md",
         "model": "sonnet",
-        "where": _routing.ROUTER_DIR,
         "writes": _routing.ROUTES_FILE,
     },
 }
@@ -826,14 +827,16 @@ def partition(
     }
 
 
-def partition_prompt(shelf: str, step: str, *, out: str = "") -> str:
-    """The brief for one agent step over a shelf: what to read, what to write, the rules."""
+def partition_prompt(shelf: str, step: str, *, out: str = "", where: str = "") -> str:
+    """The brief for one agent step over a shelf: what to read, what to write, the rules.
+
+    ``where`` is the folder the agent works in (default: the shelf)."""
     if step not in PARTITION_STEPS:
         raise ConjureError(
             f"Unknown partition step {step!r}; one of {', '.join(PARTITION_STEPS)}."
         )
     spec = PARTITION_STEPS[step]
-    root = _step_folder(shelf, step)
+    root = Path(where or shelf).expanduser().resolve()
     return (
         f"You are doing one step of a conjure partition, in the folder {root}.\n\n"
         f"Step **{step}**. First read the instructions and follow them exactly: "
@@ -844,21 +847,24 @@ def partition_prompt(shelf: str, step: str, *, out: str = "") -> str:
     )
 
 
-def _step_folder(shelf: str, step: str) -> Path:
-    return Path(shelf).expanduser().resolve() / PARTITION_STEPS[step].get("where", "")
-
-
 def _partition_step(
-    step: str, shelf: str, *, out: str, executor, model: str, dry_run: bool
+    step: str,
+    shelf: str,
+    *,
+    out: str,
+    executor,
+    model: str,
+    dry_run: bool,
+    where: str = "",
 ) -> dict:
-    prompt = partition_prompt(shelf, step, out=out)
+    prompt = partition_prompt(shelf, step, out=out, where=where)
     if dry_run:
         return {"prompt": prompt}
     task = {"id": f"partition-{step}", "model": model or PARTITION_STEPS[step]["model"]}
     # the executor needs only ``root``
-    where = SimpleNamespace(root=_step_folder(shelf, step))
+    folder = SimpleNamespace(root=Path(where or shelf).expanduser().resolve())
     run = (resolve(executor) or executors.claude_code)(
-        [{"task": task, "prompt": prompt}], bundle=where, workers=1
+        [{"task": task, "prompt": prompt}], bundle=folder, workers=1
     )
     return {"ran": run}
 
@@ -940,9 +946,16 @@ def write_questions(
     dry_run: bool = False,
 ) -> dict:
     """Have an agent write test questions from each chapter (``routing/questions.jsonl``),
-    for ``route``. Use another model than the one that named the experts, if you can."""
+    for ``route``. Use another model than the one that named the experts, if you can.
+    Questions that are there already are kept: move their file away for new ones."""
     if not dry_run:
-        (Path(shelf).expanduser() / _routing.ROUTING_DIR).mkdir(exist_ok=True)
+        root = Path(shelf).expanduser()
+        _partition.read_chapters(root)  # a shelf, with chapters to ask about
+        if (root / _routing.QUESTIONS_FILE).is_file():
+            raise ConjureError(
+                f"{root / _routing.QUESTIONS_FILE} is there already: move it to have new questions."
+            )
+        (root / _routing.ROUTING_DIR).mkdir(exist_ok=True)
     return _partition_step(
         "questions", shelf, out="", executor=executor, model=model, dry_run=dry_run
     )
@@ -952,9 +965,9 @@ def route(
     shelf: str,
     *,
     seed: int = 0,
+    by_hand: bool = False,
     executor: Optional[Callable] = None,
     model: str = "",
-    dry_run: bool = False,
 ) -> dict:
     """Test the experts' descriptions: an agent that sees only them says who answers each question.
 
@@ -963,21 +976,51 @@ def route(
 
     Args:
         seed: Of the order the questions are given in.
+        by_hand: Run no agent: lay out the folder one works in, and return its brief. Then
+            ``conjure routing-report SHELF --routes FOLDER/routes.jsonl``.
         model: Model tier for the agent (default sonnet).
-        dry_run: Return the agent's brief only; writes nothing.
+    """
+    # Away from the shelf, where the plan and the questions' chapters are
+    folder = Path(tempfile.mkdtemp(prefix="conjure-route-"))
+    try:
+        _routing.prepare_router(Path(shelf).expanduser(), folder, seed=seed)
+        done = _partition_step(
+            "route",
+            shelf,
+            out="",
+            executor=executor,
+            model=model,
+            dry_run=by_hand,
+            where=str(folder),
+        )
+        if by_hand:
+            return {"folder": str(folder), **done}
+        for ran in done["ran"]:
+            if ran.get("returncode"):
+                raise ConjureError(
+                    f"The router stopped with status {ran['returncode']}, so nothing is "
+                    f"scored. It said: {ran.get('reply') or '(nothing)'}"
+                )
+        return {
+            **done,
+            **routing_report(shelf, routes=str(folder / _routing.ROUTES_FILE)),
+        }
+    finally:
+        if not by_hand:
+            shutil.rmtree(folder, ignore_errors=True)
+
+
+def routing_report(shelf: str, *, routes: str = "") -> dict:
+    """How well the experts' descriptions route: hit rates, coverage, and who is taken for whom.
+
+    Args:
+        routes: The ``routes.jsonl`` written in the folder of ``conjure route --by-hand``,
+            to bring into the shelf first.
     """
     root = Path(shelf).expanduser()
-    if not dry_run:
-        _routing.prepare_router(root, seed=seed)
-    done = _partition_step(
-        "route", shelf, out="", executor=executor, model=model, dry_run=dry_run
-    )
-    return done if dry_run else {**done, **_routing.report(root)}
-
-
-def routing_report(shelf: str) -> dict:
-    """How well the experts' descriptions route: hit rates, coverage, and who is taken for whom."""
-    return _routing.report(Path(shelf).expanduser())
+    if routes:
+        _routing.take_routes(root, Path(routes).expanduser())
+    return _routing.report(root)
 
 
 # --------------------------------------------------------------------------- split

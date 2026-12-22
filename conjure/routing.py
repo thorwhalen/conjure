@@ -12,9 +12,10 @@ that holds the chapter. Its files are in the shelf's ``routing/`` folder:
 
 - ``questions.jsonl``: ``{"chapters": [chapter id...], "question"}``, written by an agent
   from the chapter notes and not from the experts' lines; most have one chapter, some two;
-- ``router/``: where the router works, with the ``roster.md`` it chose from,
+- ``router/``: the last run, with the ``roster.md`` the router chose from,
   ``asked.jsonl`` (the questions, shuffled, without their chapters) and the
-  ``routes.jsonl`` it wrote: ``{"id", "experts": [best first, at most three]}``.
+  ``routes.jsonl`` it wrote: ``{"id", "experts": [best first, at most three]}``. The router
+  works on a copy, in a folder away from the shelf, which holds the answers.
 
 :func:`report` scores them. Standard library only, but for the skill's front matter.
 """
@@ -24,6 +25,7 @@ from __future__ import annotations
 import json
 import random
 from collections import Counter
+from math import comb
 from pathlib import Path
 
 from conjure import partitioning as _partition
@@ -49,6 +51,9 @@ MOST_EXAMPLES = 5
 #: The longest description a skill may have.
 MAX_DESCRIPTION = 1024
 
+#: The last line of a roster skill; one without it is not written over.
+MADE_BY = "<!-- Written by `conjure roster`, which replaces it. Take this line out to keep your edits. -->"
+
 HOW_TO_CHOOSE = f"""\
 1. Take the expert whose scope covers the question. What an expert is **not for** outranks its scope.
 2. When the question spans several subjects, ask up to {MOST_EXPERTS} experts, each for its own part. Keep each answer with its sources, and say where they disagree.
@@ -59,6 +64,15 @@ HOW_TO_CHOOSE = f"""\
 def _line(text) -> str:
     """``text`` on one line, so that nothing in it starts a heading or a list."""
     return " ".join(str(text or "").split())
+
+
+def _rows(path: Path) -> list:
+    """The JSON lines of ``path``, each an object."""
+    rows = read_jsonl(path)
+    for n, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            raise ConjureError(f"{path}: record {n} is not an object")
+    return rows
 
 
 def named(plan: dict) -> list:
@@ -97,14 +111,19 @@ def roster_text(experts: list, *, skills: dict = {}) -> str:
 # the skill
 
 
-def built_experts(folder: Path) -> dict:
-    """``{expert id: its bundle's manifest}`` for the bundles right under ``folder``."""
+def built_experts(folder: Path, *, ids: set) -> dict:
+    """``{expert id: its bundle's manifest}`` for the bundles of ``ids`` right under ``folder``."""
     found = {}
     for path in sorted(Path(folder).glob(f"*/{MANIFEST_FILE}")):
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-        eid = (manifest.get("expert") or {}).get("id")
-        if not eid:
-            continue
+        try:
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            eid = (manifest.get("expert") or {}).get("id")
+        except (ValueError, AttributeError) as e:
+            raise ConjureError(f"{path} is not a bundle's manifest: {e}") from e
+        if not eid or eid not in ids:
+            continue  # a bundle of another plan, or of no plan
+        if not manifest.get("slug"):
+            raise ConjureError(f"{path} does not name its skill (`slug`).")
         if eid in found:
             raise ConjureError(
                 f"Two bundles under {folder} are the expert {eid}: "
@@ -125,25 +144,37 @@ def write_skill(shelf: Path, out: Path, *, title: str, bundles: Path | None) -> 
             f"No accepted expert in {shelf}: accept them in {_partition.DECISIONS_FILE} "
             f"(`conjure check-partition {shelf}` says what is missing)."
         )
-    built = built_experts(bundles) if bundles else {}
+    ids = {e["id"] for e in experts}
+    built = built_experts(bundles, ids=ids) if bundles else {}
     if len({m["slug"] for m in built.values()}) < len(built):
         raise ConjureError(
             f"Two bundles under {bundles} have a skill of the same name."
         )
     left_out = [e["id"] for e in plan["experts"] if e not in experts]
-    notes = [f"Not in the roster, because not accepted: {', '.join(left_out)}."] * bool(
-        left_out
-    )
+    notes = []
+    if left_out:
+        notes.append(
+            "Not in the roster, because not accepted, or without a name or a scope: "
+            f"{', '.join(left_out)}."
+        )
     if bundles and (lacking := [e["id"] for e in experts if e["id"] not in built]):
         notes.append(f"No bundle under {bundles} for: {', '.join(lacking)}.")
     old = [
         e["id"]
         for e in experts
-        if e["id"] in built and {*built[e["id"]]["expert"]["home"]} != {*e["home"]}
+        if e["id"] in built
+        and any(
+            {*(built[e["id"]]["expert"].get(k) or [])} != {*e[k]}
+            for k in ("home", "ref")
+        )
     ]
     if old:
         notes.append(
             f"Built from other chapters than the plan has now: {', '.join(old)}."
+        )
+    if not any(c.isascii() and c.isalnum() for c in title):
+        raise ConjureError(
+            f"No skill name can be made of {title!r}: give a title with some of a-z or 0-9."
         )
     name = f"{slugify(title, max_length=52)}-experts"
     if name in {m["slug"] for m in built.values()}:
@@ -154,9 +185,15 @@ def write_skill(shelf: Path, out: Path, *, title: str, bundles: Path | None) -> 
     skills = {eid: m["slug"] for eid, m in built.items()}
     text = (
         f"{render_frontmatter(front)}\n# {_line(title)}: which expert to ask\n\n"
-        f"{HOW_TO_CHOOSE}\n{roster_text(experts, skills=skills)}"
+        f"{HOW_TO_CHOOSE}\n{roster_text(experts, skills=skills)}\n{MADE_BY}\n"
     )
-    path = write_text(Path(out) / name / "SKILL.md", text)
+    path = Path(out) / name / "SKILL.md"
+    if path.is_file() and MADE_BY not in path.read_text(encoding="utf-8"):
+        raise ConjureError(
+            f"{path} was not written by `conjure roster`, or was taken over by hand: "
+            "move it, or give another title."
+        )
+    write_text(path, text)
     return {
         "skill": str(path),
         "experts": [e["id"] for e in experts],
@@ -174,6 +211,7 @@ def describe(title: str, experts: list) -> str:
     names, room = [], MAX_DESCRIPTION - len(head) - len(", ....")
     for e in experts:
         name = _line(e["name"])
+        name = name if len(name) <= 80 else f"{name[:79]}…"
         if len(", ".join([*names, name])) > room:
             return f"{head}{', '.join(names)}, ..."
         names.append(name)
@@ -190,12 +228,18 @@ def read_questions(shelf: Path) -> list:
     if not path.is_file():
         raise ConjureError(f"No {path}: run `conjure write-questions {shelf}` first.")
     body = {c["id"] for c in _partition.labelled(_partition.read_chapters(shelf))}
-    rows, problems, seen = read_jsonl(path), [], set()
+    rows, problems, seen = _rows(path), [], set()
     for n, row in enumerate(rows, 1):
         question, chapters = _line(row.get("question")), row.get("chapters")
         if not question:
             problems.append(f"line {n}: no question")
-        if not isinstance(chapters, list) or not chapters:
+        elif any("\ud800" <= c <= "\udfff" for c in question):
+            problems.append(f"line {n}: the question has half a character in it")
+        if (
+            not isinstance(chapters, list)
+            or not chapters
+            or not all(isinstance(c, str) for c in chapters)
+        ):
             problems.append(f"line {n}: `chapters` must be a list of chapter ids")
         elif unknown := [c for c in chapters if c not in body]:
             problems.append(
@@ -223,8 +267,11 @@ def _jsonl(rows: list) -> str:
     return "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
 
 
-def prepare_router(shelf: Path, *, seed: int) -> Path:
-    """Lay out the folder the router works in; what it wrote before is of another run, and goes."""
+def prepare_router(shelf: Path, folder: Path, *, seed: int) -> None:
+    """Lay out a run in the shelf, and in ``folder`` the copy the router works on.
+
+    The routes in the shelf are of the run before, and go.
+    """
     experts = named(_partition.read_plan(shelf))
     if len(experts) < 2:
         raise ConjureError(
@@ -232,27 +279,53 @@ def prepare_router(shelf: Path, *, seed: int) -> Path:
             "nothing to choose between. Run `conjure name-experts` first."
         )
     questions = read_questions(shelf)
-    folder = Path(shelf) / ROUTER_DIR
-    write_text(folder / ROSTER_FILE, roster_text(experts))
-    asked = _asked(questions, seed=seed)
-    write_text(
-        folder / ASKED_FILE,
-        _jsonl([{k: q[k] for k in ("id", "question")} for q in asked]),
-    )
-    write_text(folder / ROUTES_FILE, "")
-    return folder
+    asked = [
+        {k: q[k] for k in ("id", "question")} for q in _asked(questions, seed=seed)
+    ]
+    kept = Path(shelf) / ROUTER_DIR
+    write_text(kept / ROUTES_FILE, "")  # first: they do not go with what follows
+    for place in (kept, Path(folder)):
+        write_text(place / ROSTER_FILE, roster_text(experts))
+        write_text(place / ASKED_FILE, _jsonl(asked))
+
+
+def take_routes(shelf: Path, path: Path) -> None:
+    """Bring the ``routes.jsonl`` a router wrote elsewhere into the shelf."""
+    path = Path(path)
+    if not path.is_file():
+        raise ConjureError(f"The router wrote no {path}.")
+    kept = Path(shelf) / ROUTER_DIR
+    asked = path.with_name(ASKED_FILE)
+    if not kept.is_dir() or (
+        asked.is_file() and asked.read_bytes() != (kept / ASKED_FILE).read_bytes()
+    ):
+        raise ConjureError(
+            f"{path} is not of the last run laid out in {shelf}: "
+            f"run `conjure route {shelf}` again."
+        )
+    write_text(kept / ROUTES_FILE, path.read_text(encoding="utf-8"))
 
 
 def _read_routes(folder: Path, *, ids: set, experts: set) -> dict:
     """``{question id: [expert id, best first]}`` as the router wrote them, checked."""
     routes, problems = {}, []
-    for n, row in enumerate(read_jsonl(folder / ROUTES_FILE), 1):
+    rows = _rows(folder / ROUTES_FILE)
+    if not rows:
+        raise ConjureError(
+            f"{folder / ROUTES_FILE} is empty: the router did not finish, so there is "
+            "nothing to score. Run `conjure route` again."
+        )
+    for n, row in enumerate(rows, 1):
         qid, chosen = row.get("id"), row.get("experts")
-        if qid not in ids:
+        if not isinstance(qid, str) or qid not in ids:
             problems.append(f"line {n}: no question {qid!r}")
         elif qid in routes:
             problems.append(f"line {n}: {qid} is answered twice")
-        elif not isinstance(chosen, list) or not set(map(str, chosen)) <= experts:
+        elif (
+            not isinstance(chosen, list)
+            or not all(isinstance(e, str) for e in chosen)
+            or not set(chosen) <= experts
+        ):
             problems.append(f"line {n}: `experts` must be a list of ids of the roster")
         elif len(chosen) > MOST_EXPERTS or len(set(chosen)) < len(chosen):
             problems.append(f"line {n}: at most {MOST_EXPERTS} experts, each once")
@@ -267,8 +340,9 @@ def report(shelf: Path) -> dict:
     """How well the roster routes: what the router chose against who holds each chapter.
 
     - ``top_1``, ``top_3``: of the questions with one chapter, the share whose first
-      expert, or any chosen one, holds it, be it at home there or shared. ``by_chance`` is
-      ``top_1`` for a router that picks blindly;
+      expert, or any chosen one, holds it, be it at home there or shared.
+      ``by_chance`` and ``by_chance_3`` are the same for a router that picks one, or
+      three, blindly;
     - ``coverage``: of the questions that need several chapters, the share for which the
       chosen experts together hold them all;
     - ``shared``: the share of one-chapter questions whose chapter several experts hold, so
@@ -276,6 +350,9 @@ def report(shelf: Path) -> dict:
     - ``confused``: which expert was named first instead of which, most often first: two
       descriptions to write further apart;
     - ``missed``: each question whose first expert was wrong, to read;
+    - ``unheld``: chapters asked about that no expert of the roster holds (an orphan, or the
+      expert has no name or scope yet). No choice is right for their questions, which are
+      left out of the shares;
     - ``untested``: body chapters that no question asks about.
 
     A question the router left out, or for which it named no one, counts as missed. The
@@ -292,7 +369,7 @@ def report(shelf: Path) -> dict:
             f"run `conjure route {shelf}` again."
         )
     questions = {_line(q["question"]): q for q in read_questions(shelf)}
-    asked = {q["id"]: q["question"] for q in read_jsonl(folder / ASKED_FILE)}
+    asked = {q["id"]: q["question"] for q in _rows(folder / ASKED_FILE)}
     if set(asked.values()) != set(questions):
         raise ConjureError(
             f"The questions changed since they were routed: run `conjure route {shelf}` again."
@@ -301,10 +378,14 @@ def report(shelf: Path) -> dict:
     holds = {e["id"]: {*e["home"], *e["ref"]} for e in experts}
     home = {c: e["id"] for e in experts for c in e["home"]}
 
-    first, among, chance, shared, covered = [], [], [], [], []
-    confused, missed = Counter(), []
+    held_by_one = set().union(*holds.values())
+    first, among, chance, chance_3, shared, covered = [], [], [], [], [], []
+    confused, missed, unheld = Counter(), [], set()
     for qid, text in asked.items():
         needs, chosen = set(questions[text]["chapters"]), routes.get(qid, [])
+        if lacking := needs - held_by_one:
+            unheld |= lacking
+            continue
         if len(needs) > 1:
             covered.append(needs <= set().union(*(holds[e] for e in chosen)))
             continue
@@ -313,6 +394,12 @@ def report(shelf: Path) -> dict:
         first.append(bool(chosen) and chosen[0] in right)
         among.append(bool(right & set(chosen)))
         chance.append(len(right) / len(holds))
+        wrong = len(holds) - len(right)
+        chance_3.append(
+            1
+            - comb(wrong, MOST_EXPERTS)
+            / comb(len(holds), min(MOST_EXPERTS, len(holds)))
+        )
         shared.append(len(right) > 1)
         if not first[-1]:
             asked_for, went_to = home.get(chapter), chosen[0] if chosen else None
@@ -326,6 +413,7 @@ def report(shelf: Path) -> dict:
         "top_1": _share(first),
         "top_3": _share(among),
         "by_chance": _share(chance),
+        "by_chance_3": _share(chance_3),
         "coverage": _share(covered),
         "shared": _share(shared),
         "confused": [
@@ -334,6 +422,7 @@ def report(shelf: Path) -> dict:
         ],
         "missed": missed,
         "not_routed": sorted(set(asked) - set(routes)),
+        "unheld": sorted(unheld),
         "untested": sorted(body - tested),
     }
 

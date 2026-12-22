@@ -1,6 +1,6 @@
 # Partition step: questions (to test which expert a question goes to)
 
-Input: `chapters.jsonl` in the shelf folder: one line per chapter, with its title and synopsis. A chapter's id is its `source` and its `chapter` with a colon between, as in `bread-ferments:3`. Read nothing else there. Above all do not open `plan.json` or `experts.json`: the questions test the experts' descriptions, so they must not come from them.
+Input: `chapters.jsonl` in the shelf folder: one line per chapter, with its title and synopsis. A chapter's id is its `source` and its `chapter` with a colon between, as in `bread-ferments:3`; a row without a chapter number has its `sections` instead, as in `bread-ferments:§0009-0010`. Read nothing else there. Above all do not open `plan.json` or `experts.json`: the questions test the experts' descriptions, so they must not come from them.
 
 Write `routing/questions.jsonl` in the shelf folder, one JSON line per question:
 
