@@ -122,7 +122,7 @@ def test_one_pdf_split_as_two_books_is_refused_and_two_works_in_one_pdf_are_not(
     give("soups", [9, 12])  # one work ends on the page where the next begins
     _build(shelf)
     give("soups", [1, 4])  # the command run again for the other book, on the same PDF
-    with pytest.raises(ConjureError, match="are the same PDF, x.pdf"):
+    with pytest.raises(ConjureError, match="are the same PDF, x.pdf.*move away the folder"):
         _build(shelf, "again")
 
 
@@ -206,13 +206,21 @@ def test_a_supplement_readers_would_not_have_is_refused(shelf):
     tools.supplement(str(out), str(outside), when="x")
     tools.supplement(str(out), str(outside), remove=True)
     assert "private-name" not in (out / "conjure.json").read_text(encoding="utf-8")
+    tools.supplement(str(out), str(out / "extra"), when="x", rights="own-work")
     try:
         (out / "extra" / "link.md").symlink_to(outside)
     except OSError:
         pytest.skip("no links here")
     for path in ("extra", "extra/link.md"):
-        with pytest.raises(ConjureError, match="extra/link.md is a link"):
+        with pytest.raises(ConjureError, match="extra/link.md: a link"):
             tools.supplement(str(out), str(out / path), when="x")
+    # one that came after its folder was listed, or that names a place on this machine
+    with pytest.raises(ConjureError, match="readers would not have: extra/link.md"):
+        tools.check_release(str(out), allow_text=True)
+    (out / "extra" / "link.md").unlink()
+    (out / "extra" / "same.md").symlink_to(out / "extra" / "a.md")
+    with pytest.raises(ConjureError, match="extra/same.md: a link"):
+        tools.supplement(str(out), str(out / "extra"), when="x")
 
 
 def test_the_edition_keeps_its_short_flag(capsys, monkeypatch):

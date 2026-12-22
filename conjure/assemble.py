@@ -83,26 +83,27 @@ def chapter_files(folders: Iterable, rows: dict) -> dict:
 def _refuse_shared_pages(manifest: Path, books: list, cut: dict) -> None:
     """Stop when the pages ``manifest`` holds were given to another book by an earlier one.
 
-    ``cut`` collects ``{PDF's hash: [(manifest, book, pages)]}``. Two works bound in one
+    ``cut`` collects ``{PDF's hash: [(manifest, book, its chapters' pages)]}``. Two works bound in one
     PDF may share the page where one ends and the next begins.
     """
     made = json.loads(manifest.read_text(encoding="utf-8"))
     if not books or not made.get("source_sha256"):
         return
-    pages = {
-        p
+    chapters = [
+        set(range(f["pages"][0], f["pages"][1] + 1))
         for f in made["files"]
         if f.get("id") and f.get("pages")
-        for p in range(f["pages"][0], f["pages"][1] + 1)
-    }
+    ]
     others = cut.setdefault(made["source_sha256"], [])
     for other, book, theirs in others:
-        if book != books[0] and len(pages & theirs) > 1:
+        same = any(len(a & b) > 1 or a == b for a in chapters for b in theirs)
+        if book != books[0] and same:
             raise ConjureError(
                 f"{other} and {manifest} are the same PDF, {made.get('source')}, cut as "
-                f"{book} and as {books[0]}: split each book from its own PDF."
+                f"{book} and as {books[0]}: split each book from its own PDF, and move away the "
+                "folder of the one that was a mistake."
             )
-    others.append((manifest, books[0], pages))
+    others.append((manifest, books[0], chapters))
 
 
 def _pages(text) -> str:

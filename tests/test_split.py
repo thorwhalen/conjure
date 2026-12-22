@@ -124,7 +124,7 @@ def test_a_split_never_replaces_another_books_and_names_chapters_as_the_shelf_do
     m = S.split_pdf(book, tmp_path / "out", ranges=first)
     assert (m["files"][0]["id"], m["files"][0]["table_pages"]) == ("b:1", "1-2")
     S.split_pdf(book, tmp_path / "out", ranges=first)  # the same book again
-    with pytest.raises(ConjureError, match="holds the split of b: give another --out"):
+    with pytest.raises(ConjureError, match="holds the split of b: give another --out.*move the folder away"):
         S.split_pdf(book, tmp_path / "out", ranges=S.ranges_from_table(rows, source="c"))
 
 

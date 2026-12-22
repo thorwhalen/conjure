@@ -370,13 +370,22 @@ def _refuse_unpublishable(root: Path, name: str) -> None:
             f"conjure rewrites {top}/ and would delete {name}: keep it in another folder of the "
             "bundle, such as reports/."
         )
+    if broken := _links_lost(root, name):
+        raise ConjureError(
+            f"{', '.join(broken)}: a link its readers would not have (it leaves the bundle, or "
+            "says where the bundle is on this machine). Put a copy there instead."
+        )
+
+
+def _links_lost(root: Path, name: str) -> list:
+    """The links in a supplement that work only on this machine."""
     here = root / name
-    for p in [here, *(here.rglob("*") if here.is_dir() else ())]:
-        if not p.resolve().is_relative_to(root):
-            raise ConjureError(
-                f"{p.relative_to(root).as_posix()} is a link to a file outside the bundle, which "
-                "its readers would not have: put a copy there instead."
-            )
+    return [
+        p.relative_to(root).as_posix()
+        for p in [here, *(sorted(here.rglob("*")) if here.is_dir() else ())]
+        if not p.resolve().is_relative_to(root)
+        or (p.is_symlink() and os.path.isabs(os.readlink(p)))
+    ]
 
 
 def _relative(path: str, root: Path) -> str:
@@ -594,15 +603,23 @@ def check_release(
 ) -> dict:
     """Whether the bundle may be published (see :mod:`conjure.rights`).
 
-    Holds source text whose rights are not declared open, and a first-person
-    voice without recorded consent. Raises (the command line exits non-zero) when
-    it holds.
+    Holds source text whose rights are not declared open, a first-person voice
+    without recorded consent, and a link among the supplements that works only on
+    this machine. Raises (the command line exits non-zero) when it holds.
     """
+    b = _bundle(bundle)
+    manifest = b.load()
     report = _rights.check_release(
-        _bundle(bundle).load(),
+        manifest,
         allow_text=allow_text,
         allow_first_person=allow_first_person,
     )
+    inside = _rights.carried_supplements(manifest)
+    # A link may have come after its folder was listed.
+    lost = [link for s in inside for link in _links_lost(b.root, s["path"])]
+    if lost:
+        problem = f"Links its readers would not have: {', '.join(lost)}. Put copies there instead."
+        report = {**report, "ok": False, "problems": [*report["problems"], problem]}
     if not report["ok"]:
         raise ConjureError(" ".join(report["problems"]))
     return report

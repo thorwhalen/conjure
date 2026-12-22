@@ -176,7 +176,9 @@ def _refuse_other_book(manifest: Path, ranges: list) -> None:
     )
     if books and new and not books & new:
         raise ConjureError(
-            f"{manifest.parent} holds the split of {', '.join(sorted(books))}: give another --out."
+            f"{manifest.parent} holds the split of {', '.join(sorted(books))}: give another --out. "
+            "If that split was a mistake, or the book was renamed on the shelf, move the folder "
+            "away and split again."
         )
 
 
