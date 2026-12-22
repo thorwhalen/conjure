@@ -5,7 +5,7 @@ import json
 import pytest
 
 from conjure import partitioning as P
-from conjure import tools
+from conjure import assemble, tools
 from conjure.base import Bundle, ConjureError, slugify
 
 LONG = "a-very-long-title-of-a-book-about-bread-and-its-many-ferments"
@@ -110,7 +110,7 @@ def test_a_split_that_does_not_match_the_shelf_is_refused(shelf):
         _build(shelf)
 
 
-def test_one_pdf_split_as_two_books_is_refused_and_two_works_in_one_pdf_are_not(shelf):
+def test_one_pdf_split_as_two_books_is_refused_and_two_works_in_one_pdf_are_not(shelf, monkeypatch):
     def give(book, pages):
         parts = shelf.parent / "books" / book / "parts.json"
         made = json.loads(parts.read_text(encoding="utf-8"))
@@ -120,7 +120,19 @@ def test_one_pdf_split_as_two_books_is_refused_and_two_works_in_one_pdf_are_not(
 
     give("bread", [1, 9])
     give("soups", [9, 12])  # one work ends on the page where the next begins
-    _build(shelf)
+    made = tools.build(str(shelf.parent / "books"), out=str(shelf.parent / "b"), plan=str(shelf), expert="bread")
+    assert len(made["notes"]) == 1
+    assert made["notes"][0].endswith("were cut from one PDF, x.pdf: check that it holds them all.")
+    assert f"{LONG} and soups" in made["notes"][0]
+    files = assemble.chapter_files
+
+    def with_others(*args, notes, **kwargs):  # two books of the shelf this expert has nothing of
+        notes.append((["salads", "stews"], "salads and stews were cut from one PDF"))
+        return files(*args, notes=notes, **kwargs)
+
+    monkeypatch.setattr(assemble, "chapter_files", with_others)
+    made = tools.build(str(shelf.parent / "books"), out=str(shelf.parent / "c"), plan=str(shelf), expert="bread")
+    assert len(made["notes"]) == 1 and "salads" not in made["notes"][0]
     give("soups", [1, 4])  # the command run again for the other book, on the same PDF
     with pytest.raises(ConjureError, match="are the same PDF, x.pdf.*move away the folder"):
         _build(shelf, "again")

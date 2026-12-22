@@ -7,6 +7,7 @@ import pytest
 pypdf = pytest.importorskip("pypdf")
 
 from conjure import split as S  # noqa: E402
+from conjure import tools  # noqa: E402
 from conjure.base import ConjureError  # noqa: E402
 
 
@@ -146,6 +147,147 @@ def test_chapter_files_keep_page_labels_and_inner_bookmarks(tmp_path):
         "Chapter One"
     ]
     assert chapter_one.outline[1][0].title == "1.1 First section"
+
+
+def test_pages_that_restart_need_to_be_told_where_the_work_starts():
+    omnibus = ["Cover", "i", "1", "2", "3", "1", "2", "3"]
+    rows = [{"title": "One", "pages": "1-2"}, {"title": "Two", "pages": "2-3"}]
+    with pytest.raises(ConjureError, match=r"page 1, which occurs 2 times.*pages 3, 6.*--first-page 3 \(or 6\)"):
+        S.ranges_from_table(rows, labels=omnibus)
+
+    def cut(first_page, rows=rows):
+        ranges = S.ranges_from_table(rows, labels=omnibus, first_page=first_page)
+        return [(r["first"], r["last"]) for r in ranges]
+
+    assert cut(3) == [(3, 4), (4, 5)]
+    assert cut(6) == [(6, 7), (7, 8)]
+    # a table that starts on a page found once goes on from there, restarts or not
+    whole = [{"title": "Preface", "pages": "i"}, *rows]
+    assert [(r["first"], r["last"]) for r in S.ranges_from_table(whole, labels=omnibus)] == [
+        (2, 2), (3, 4), (4, 5),
+    ]
+    # told where the second work starts, a page it does not have is not looked for in the first
+    with pytest.raises(ConjureError, match="'1' is not a page label of the PDF from its physical page 7 on"):
+        cut(7, [{"title": "One", "pages": "1-2"}])
+    with pytest.raises(ConjureError, match="8 pages: no page 9"):
+        cut(9)
+    with pytest.raises(ConjureError, match="1 or more"):
+        cut(-1)
+    # a cover labelled like the first page is no second place
+    [one] = S.ranges_from_table(rows[:1], labels=["1", "1", "2", "3"])
+    assert (one["first"], one["last"]) == (1, 3)
+
+
+def test_a_chapter_never_runs_into_the_next_work():
+    labels = [str(n) for n in (*range(1, 11), *range(1, 21))]  # 10 pages, then 20
+
+    def cut(*pages, first_page, notes=None):
+        rows = [{"title": p, "pages": p} for p in pages]
+        ranges = S.ranges_from_table(rows, labels=labels, first_page=first_page, notes=notes)
+        return [(r["first"], r["last"]) for r in ranges]
+
+    for pages in (("1-4", "5-12"), ("1-8", "9-20")):  # past the end; the other work's table
+        with pytest.raises(ConjureError, match="over a place where the page numbers restart: page"):
+            cut(*pages, first_page=1)
+    notes = []
+    assert cut("1-8", "9-20", first_page=11, notes=notes) == [(11, 18), (19, 30)] and not notes
+    # out of page order: page 5 was passed over, so the cut is in doubt, and said to be
+    assert cut("1-4", "8-10", "5-7", first_page=1, notes=notes)[2] == (15, 17)
+    assert "'5-7' (cut at physical page 15)" in notes[0] and "page order" in notes[0]
+    # a chapter this copy lacks is found in the other work only: said, and only of that one
+    notes = []
+    assert cut("1-4", "5-10", "11-14", first_page=1, notes=notes)[2] == (21, 24)
+    assert notes[0].count("cut at") == 1 and "'11-14' (cut at physical page 21)" in notes[0]
+    with pytest.raises(ConjureError, match="'21' is not a page label"):
+        cut("1-4", "21-24", first_page=1)
+
+
+def test_a_preface_found_in_the_other_work_is_never_passed_over():
+    def numbers(n):
+        return [str(i) for i in range(1, n + 1)]
+
+    def cut(labels, *pages, **kwargs):
+        rows, notes = [{"title": p, "pages": p} for p in pages], []
+        ranges = S.ranges_from_table(rows, labels=labels, notes=notes, **kwargs)
+        return [(r["first"], r["last"]) for r in ranges], " ".join(notes)
+
+    # the first work's preface has no numbers here, the second's has
+    labels = ["Front"] * 3 + numbers(10) + ["i", "ii", "iii"] + numbers(20)
+    ranges, notes = cut(labels, "i-iii", "1-4", "5-10")
+    assert ranges[1] == (17, 20) and "'1-4' (page 1 is at physical pages 4, 17; cut at 17)" in notes
+    # the second work's table: a row out of page order, and one this copy lacks
+    ranges, notes = cut(numbers(10) + ["i", "ii", "iii"] + numbers(20), "i-iii", "1-4", "8-10", "5-7")
+    assert ranges[3] == (5, 7) and "'5-7' (cut at physical page 5)" in notes
+    ranges, notes = cut(numbers(40) + ["i", "ii", "iii"] + numbers(20), "i-iii", "1-8", "9-20", "21-24")
+    assert ranges[3] == (21, 24) and "'21-24' (cut at physical page 21)" in notes
+    # a chapter that starts in one work and ends in the other is not dropped in silence
+    ranges, notes = cut(numbers(30) + ["i", "ii", "iii"] + numbers(12), "i-iii", "1-20", "21-30", first_page=1)
+    assert len(ranges) == 2 and "'1-20' (left out: it starts at physical page 34 and ends at 20)" in notes
+
+
+def test_labels_that_repeat_inside_a_chapter_of_one_book_are_no_second_work():
+    body = [str(n) for n in range(1, 31)]
+    plates = [*body[:10], "1", "2", "3", "4", *body[10:]]
+    blanks = [*body[:8], "Blank", *body[8:20], "Blank", *body[20:]]
+    figures = [*body[:5], "i", "ii", *body[5:15], "i", "ii", *body[15:]]
+
+    def cut(labels, *pages, **kwargs):
+        rows = [{"title": p, "pages": p} for p in pages]
+        return [(r["first"], r["last"]) for r in S.ranges_from_table(rows, labels=labels, **kwargs)]
+
+    assert cut(plates, "1-20", "21-30", first_page=1) == [(1, 24), (25, 34)]
+    notes = []
+    assert cut(blanks, "1-20", "21-30", notes=notes) == [(1, 21), (23, 32)] and not notes
+    assert cut(figures, "1-30") == [(1, 34)]
+    assert cut(["L", "R"] * 6, "1-4", "5-12", notes=notes) == [(1, 4), (5, 12)] and not notes
+    # a cover labelled 1 before a roman preface
+    assert cut(["1", "i", "ii", *body], "i-ii", "1-30", notes=notes) == [(2, 3), (4, 33)] and not notes
+
+
+def test_a_shortened_range_is_asked_for_in_full():
+    with pytest.raises(ConjureError, match="105-10 end before they start: write 105-110"):
+        S.ranges_from_table([{"title": "Two", "pages": "105-10"}])
+
+
+def test_a_later_row_that_could_be_in_the_other_work_is_noted():
+    first, second = [str(n) for n in range(1, 13)], [str(n) for n in range(1, 13)]
+    labels = ["i", "ii", "iii", "iv", "v", *first, *second]
+    rows = [{"title": t, "pages": p} for t, p in (("Preface", "i-iii"), ("One", "1-6"), ("Two", "7-12"))]
+    notes = []
+    ranges = S.ranges_from_table(rows, labels=labels, notes=notes)
+    assert [(r["first"], r["last"]) for r in ranges] == [(1, 3), (6, 11), (12, 17)]
+    assert "'One' (page 1 is at physical pages 6, 18; cut at 6)" in notes[0]
+    notes = []
+    S.ranges_from_table(rows, labels=labels[:17], notes=notes)  # one book with a preface
+    assert not notes
+
+
+def test_a_pdf_whose_pages_are_only_counted_says_so():
+    labels = [str(n) for n in range(1, 31)]
+    with pytest.raises(ConjureError, match="write physical pages in the table"):
+        S.ranges_from_table([{"title": "One", "pages": "1-8"}], labels=labels, first_page=11)
+
+
+def test_the_command_splits_the_second_work_of_a_pdf(tmp_path):
+    writer = pypdf.PdfWriter()
+    for _ in range(6):
+        writer.add_blank_page(width=200, height=200)
+    writer.set_page_label(0, 2, style="/D", start=1)
+    writer.set_page_label(3, 5, style="/D", start=1)
+    with open(tmp_path / "omnibus.pdf", "wb") as f:
+        writer.write(f)
+    row = {"source": "late", "chapter": "1", "title": "Late", "pages": "1-2"}
+    (tmp_path / "chapters.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+
+    def split(**kwargs):
+        table = str(tmp_path / "chapters.jsonl")
+        return tools.split_chapters(str(tmp_path / "omnibus.pdf"), chapters=table, source="late", **kwargs)
+
+    with pytest.raises(ConjureError, match=r"physical pages 1, 4"):
+        split()
+    assert [p.split()[-1] for p in split(first_page=4)["parts"]] == ["p.4-5"]
+    with pytest.raises(ConjureError, match="give the table with --chapters"):
+        tools.split_chapters(str(tmp_path / "omnibus.pdf"), first_page=4)
 
 
 def test_table_pages_are_the_books_labels(tmp_path):
