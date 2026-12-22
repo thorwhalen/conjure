@@ -48,6 +48,7 @@ depth asks for, then `merge`, `lint` and `emit` fold it in.
 | [`serve`](#conjure.tools.serve)(bundle)                                      | Serve a built agent's corpus as an MCP server over stdio (needs `conjure[mcp]`).                                                                         |
 | [`split_chapters`](#conjure.tools.split_chapters)(pdf, \*[, out, by, level, ...])     | Split a book's PDF into one PDF per chapter, each under a size cap.                                                                                      |
 | [`status`](#conjure.tools.status)(bundle)                                     | What the bundle holds: sources, parts, depth target, coverage, and the work left.                                                                        |
+| [`supplement`](#conjure.tools.supplement)(bundle, path, \*[, when, rights, ...])  | Point the agent at material beside its corpus: a report, a dataset, a folder of papers.                                                                  |
 | [`task_prompt`](#conjure.tools.task_prompt)(b, task)                               | The brief for `task`: who, where, what to read, what to write, and the rules.                                                                            |
 
 ### conjure.tools.QUERY_VERBS *= [<function search>, <function open_part>, <function outline>, <function positions>, <function verify_quote>, <function info>]*
@@ -68,15 +69,22 @@ The prompt for one task of the plan: what an agent (or `deepen`’s executor) is
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude', source_id='', source_title='', scope='')
+### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude', source_id='', source_title='', scope='', plan='', expert='')
 
 Build an expert agent from a book, an author’s articles, or a folder of papers.
+
+With `plan` and `expert`, build one accepted expert of a partition plan
+instead: a source per chapter, home chapters first, from the files that
+`split-chapters` wrote. The title and scope are the expert’s, and each
+chapter keeps the author, year, edition, identifier and rights of its row in
+`chapters.jsonl`. The arguments fill in what the rows of one book lack.
 
 Reads and extracts every source (deterministic, no model calls), emits a
 working skill, and returns the plan of the judgement work the depth asks for.
 
 * **Parameters:**
-  * **sources** – A file, a folder (one source per file) or a list of them.
+  * **sources** – A file, a folder (one source per file) or a list of them. With
+    `plan`: the folder under which the books were split.
   * **out** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The bundle folder. Default: `~/.local/share/conjure/bundles/<slug>`.
   * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The agent’s title (default: the single source’s file name).
   * **author** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The author, for the voice and the knowledge boundary.
@@ -100,6 +108,8 @@ working skill, and returns the plan of the judgement work the depth asks for.
     person (“Answers questions on …”): the opening of its skill
     description and of `AGENTS.md`, in place of the list of works.
     Use it for an expert built across works.
+  * **plan** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A shelf folder, or its `plan.json`.
+  * **expert** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The id of the plan’s expert to build.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -117,9 +127,9 @@ An expert accepted since the last run gets its chapters and labels recorded in
 
 Whether the bundle may be published (see [`conjure.rights`](conjure.rights.html.md#conjure.rights)).
 
-Holds source text whose rights are not declared open, and a first-person
-voice without recorded consent. Raises (the command line exits non-zero) when
-it holds.
+Holds source text whose rights are not declared open, a first-person voice
+without recorded consent, and a link among the supplements that works only on
+this machine. Raises (the command line exits non-zero) when it holds.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -286,6 +296,26 @@ See [`conjure.split`](conjure.split.html.md#module-conjure.split).
 
 What the bundle holds: sources, parts, depth target, coverage, and the work left.
 
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.tools.supplement(bundle, path, `*`, when='', rights='', remove=False)
+
+Point the agent at material beside its corpus: a report, a dataset, a folder of papers.
+
+The bundle’s `AGENTS.md` lists it with `when`, one line on when to read it,
+and tells the agent to cite it apart from the authors. It is not read into the
+corpus: search does not cover it, and a skill installed elsewhere does not see it.
+
+* **Parameters:**
+  * **bundle** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The bundle folder.
+  * **path** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A file or folder, best inside the bundle. It is recorded relative to the
+    bundle; with one outside, `check-release` holds the bundle.
+  * **when** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – When to read it (“for results later than 2020”).
+  * **rights** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Its rights, as for a source (default `unknown`). It is published with
+    the bundle, so `check-release` holds it until they are declared open.
+    For a path already listed, `when` and `rights` change only if given.
+  * **remove** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Drop it from the list (the file stays).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 

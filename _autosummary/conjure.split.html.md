@@ -75,7 +75,7 @@ The page labels of a PDF, one string per physical page (physical numbers if none
 
 Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.
 
-Keeps the rows of `source` (all rows if empty) whose `pages` read
+Keeps the rows of `source` (may be left out when the table is of one book) whose `pages` read
 `"first-last"` or a single page, in order. Pages are the book’s page labels
 (`"vii-xi"`, `"143-162"`), as anchors cite them: give the PDF’s
 `labels` ([`page_labels()`](#conjure.split.page_labels)) to turn them into physical pages. Without
@@ -85,7 +85,7 @@ begins on it.
 
 ```pycon
 >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
-[{'title': 'One', 'first': 3, 'last': 9, 'id': None}]
+[{'title': 'One', 'first': 3, 'last': 9, 'id': None, 'table_pages': '3-9'}]
 >>> [(r["first"], r["last"]) for r in ranges_from_table([{"title": "Preface", "pages": "ii-iii"}, {"title": "One", "pages": "1-2"}], labels=["Cover", "i", "ii", "iii", "1", "2"])]
 [(3, 4), (5, 6)]
 ```

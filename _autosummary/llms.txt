@@ -6,6 +6,7 @@
 
 - [conjure](conjure.html.md): Build expert agents from a corpus.
 - [conjure.anchors](conjure.anchors.html.md): The line formats of anchored notes, and the pure checks that keep them honest.
+- [conjure.assemble](conjure.assemble.html.md): From one expert of a partition plan to the sources of its bundle.
 - [conjure.base](conjure.base.html.md): The bundle on disk: its layout, its manifest, and the small helpers every stage shares.
 - [conjure.corpus](conjure.corpus.html.md): Put a source into a bundle: read it, store its parts, extract level 0, record it.
 - [conjure.depth](conjure.depth.html.md): How deep a build goes, and the plan that takes a bundle deeper.

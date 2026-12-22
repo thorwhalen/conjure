@@ -1,4 +1,4 @@
-> built 2026-12-22 03:22 UTC from 2ae26f4 (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-22 03:44 UTC from 94295af (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -45,16 +45,25 @@ conjure add topic-expert later-article.pdf --year 2021
 
 Each source keeps its own anchors (`[paper-a §0003]`), and positions are linked across sources (`disagrees-with`), never merged.
 
+An agent also needs what came after its sources, or beside them. `conjure supplement` lists a report, a dataset or a folder of papers in the bundle’s `AGENTS.md`, with when to read it; it stays out of the corpus and is cited apart from the authors. Keep it inside the bundle’s folder if you will share the bundle:
+
+```bash
+conjure supplement topic-expert topic-expert/reports/since-2021.md --when "for results later than 2021"
+```
+
 ## Several books: experts by subject, not by book
 
-When a corpus holds several books on overlapping subjects, one expert per book gives near-duplicates. The partition step proposes experts from the chapters’ subjects instead, in a **shelf** folder holding `chapters.jsonl` (one row per chapter: `source`, `chapter`, `title`, `synopsis`, and optionally `author`, `kind`, `sections` and draft `themes`):
+When a corpus holds several books on overlapping subjects, one expert per book gives near-duplicates. The partition step proposes experts from the chapters’ subjects instead, in a **shelf** folder holding `chapters.jsonl` (one row per chapter: `source`, `chapter`, `title`, `synopsis`, and optionally `author`, `book`, `year`, `edition`, `identifier`, `rights`, `kind`, `sections` and draft `themes`):
 
 ```bash
 conjure label-chapters ./shelf             # an agent induces the labels and labels every chapter
 conjure partition ./shelf                  # code groups the labels into experts: plan.json
 conjure name-experts ./shelf               # an agent names and scopes each expert in experts.json, proposes merges and splits
 conjure check-partition ./shelf            # after you edit experts.json and accept each expert
+conjure build ./books --plan ./shelf --expert bread-baking --out ./bread-expert   # one bundle per accepted expert
 ```
+
+The last step needs each book split into chapter files that carry the shelf’s chapter ids: `conjure split-chapters book.pdf --out ./books/book-chapters --chapters ./shelf/chapters.jsonl --source <book id>`. The bundle has one source per chapter, the expert’s own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in `chapters.jsonl` gives.
 
 A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`. The code never overwrites them; when you accept an expert it adds that expert’s chapters there, so a rerun after new books cannot move them. A `home` is the expert’s full list of chapters: to move, split or merge, copy the list from `plan.json`, edit it, and run `conjure partition` again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as `unreviewed` until you add it to a `home`; acceptance does not cover the chapters an expert only shares (`ref`), which follow the labels. To let an expert be regrouped, delete its `home` and `labels` and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
 
@@ -122,6 +131,7 @@ Imports are light: the line formats in [`conjure.anchors`](_autosummary/conjure.
 
 | [`anchors`](_autosummary/conjure.anchors.html.md#module-conjure.anchors)               | The line formats of anchored notes, and the pure checks that keep them honest.            |
 |-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`assemble`](_autosummary/conjure.assemble.html.md#module-conjure.assemble)             | From one expert of a partition plan to the sources of its bundle.                         |
 | [`base`](_autosummary/conjure.base.html.md#module-conjure.base)                     | The bundle on disk: its layout, its manifest, and the small helpers every stage shares.   |
 | [`corpus`](_autosummary/conjure.corpus.html.md#module-conjure.corpus)                 | Put a source into a bundle: read it, store its parts, extract level 0, record it.         |
 | [`depth`](_autosummary/conjure.depth.html.md#module-conjure.depth)                   | How deep a build goes, and the plan that takes a bundle deeper.                           |
@@ -331,6 +341,72 @@ The `gists.md` file for `{seq: text}`.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
+# _autosummary/conjure.assemble.html.md
+
+# conjure.assemble
+
+From one expert of a partition plan to the sources of its bundle.
+
+A plan ([`conjure.partitioning`](_autosummary/conjure.partitioning.html.md#module-conjure.partitioning)) names chapters; a bundle is built from files.
+[`expert_sources()`](_autosummary/conjure.assemble.html.md#conjure.assemble.expert_sources) joins the two: for one accepted expert, the file of each of
+its chapters, home chapters first, with the chapter’s own author, year and rights,
+so an expert across books still attributes every view to who holds it.
+
+The files are the ones [`conjure.split.split_pdf()`](_autosummary/conjure.split.html.md#conjure.split.split_pdf) wrote: a `parts.json`
+beside them says which chapter each holds. A chapter cut into several files
+under the size cap gives one source per file, in order.
+
+### Module Attributes
+
+| [`BOOK_FIELDS`](_autosummary/conjure.assemble.html.md#conjure.assemble.BOOK_FIELDS)   | What a chapter row may say of its book, passed on to the source built from it.   |
+|----------------------------------------------------------------|----------------------------------------------------------------------------------|
+
+### Functions
+
+| [`chapter_files`](_autosummary/conjure.assemble.html.md#conjure.assemble.chapter_files)(folders, rows)                      | `{chapter id: [its files, in order]}` from every `parts.json` under `folders`.              |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| [`expert_sources`](_autosummary/conjure.assemble.html.md#conjure.assemble.expert_sources)(shelf, expert, folders, \*[, ...]) | `(expert, sources)`: the plan's entry, and one record per file to build it from.            |
+| [`ready_expert`](_autosummary/conjure.assemble.html.md#conjure.assemble.ready_expert)(shelf, expert)                       | The accepted `expert` of a shelf's plan, as decided; a `ConjureError` says what is missing. |
+
+### conjure.assemble.BOOK_FIELDS *= ('author', 'year', 'edition', 'identifier', 'rights')*
+
+What a chapter row may say of its book, passed on to the source built from it.
+
+### conjure.assemble.chapter_files(folders, rows)
+
+`{chapter id: [its files, in order]}` from every `parts.json` under `folders`.
+
+`rows` are the shelf’s chapters by id. What would put one author’s text under
+another’s name is an error: a chapter that two manifests hold, a manifest (one
+PDF) holding chapters of several books, the same pages of one PDF given to two
+books, and a file whose title or pages are not its chapter’s, as when the table
+was corrected after the split.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.assemble.expert_sources(shelf, expert, folders, `*`, given=None)
+
+`(expert, sources)`: the plan’s entry, and one record per file to build it from.
+
+A record holds `path`, `source_id`, `title`, `chapter` (its id), `role`
+(`home` or `ref`) and the [`BOOK_FIELDS`](_autosummary/conjure.assemble.html.md#conjure.assemble.BOOK_FIELDS) of its row. `given` holds
+values for the fields rows lack: of one book only, since one author, year or
+licence is not true of two.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
+### conjure.assemble.ready_expert(shelf, expert)
+
+The accepted `expert` of a shelf’s plan, as decided; a `ConjureError` says what is missing.
+
+Only what concerns this expert holds it back: the others may still be in review.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
 # _autosummary/conjure.base.html.md
@@ -1746,7 +1822,7 @@ The page labels of a PDF, one string per physical page (physical numbers if none
 
 Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.
 
-Keeps the rows of `source` (all rows if empty) whose `pages` read
+Keeps the rows of `source` (may be left out when the table is of one book) whose `pages` read
 `"first-last"` or a single page, in order. Pages are the book’s page labels
 (`"vii-xi"`, `"143-162"`), as anchors cite them: give the PDF’s
 `labels` ([`page_labels()`](_autosummary/conjure.split.html.md#conjure.split.page_labels)) to turn them into physical pages. Without
@@ -1756,7 +1832,7 @@ begins on it.
 
 ```pycon
 >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
-[{'title': 'One', 'first': 3, 'last': 9, 'id': None}]
+[{'title': 'One', 'first': 3, 'last': 9, 'id': None, 'table_pages': '3-9'}]
 >>> [(r["first"], r["last"]) for r in ranges_from_table([{"title": "Preface", "pages": "ii-iii"}, {"title": "One", "pages": "1-2"}], labels=["Cover", "i", "ii", "iii", "1", "2"])]
 [(3, 4), (5, 6)]
 ```
@@ -1838,6 +1914,7 @@ depth asks for, then `merge`, `lint` and `emit` fold it in.
 | [`serve`](_autosummary/conjure.tools.html.md#conjure.tools.serve)(bundle)                                      | Serve a built agent's corpus as an MCP server over stdio (needs `conjure[mcp]`).                                                                         |
 | [`split_chapters`](_autosummary/conjure.tools.html.md#conjure.tools.split_chapters)(pdf, \*[, out, by, level, ...])     | Split a book's PDF into one PDF per chapter, each under a size cap.                                                                                      |
 | [`status`](_autosummary/conjure.tools.html.md#conjure.tools.status)(bundle)                                     | What the bundle holds: sources, parts, depth target, coverage, and the work left.                                                                        |
+| [`supplement`](_autosummary/conjure.tools.html.md#conjure.tools.supplement)(bundle, path, \*[, when, rights, ...])  | Point the agent at material beside its corpus: a report, a dataset, a folder of papers.                                                                  |
 | [`task_prompt`](_autosummary/conjure.tools.html.md#conjure.tools.task_prompt)(b, task)                               | The brief for `task`: who, where, what to read, what to write, and the rules.                                                                            |
 
 ### conjure.tools.QUERY_VERBS *= [<function search>, <function open_part>, <function outline>, <function positions>, <function verify_quote>, <function info>]*
@@ -1858,15 +1935,22 @@ The prompt for one task of the plan: what an agent (or `deepen`’s executor) is
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude', source_id='', source_title='', scope='')
+### conjure.tools.build(sources, `*`, out='', title='', author='', year='', edition='', identifier='', rights='unknown', depth='medium-deep', facets='', voice='reported', no_text=False, reader=None, targets='agents,claude', source_id='', source_title='', scope='', plan='', expert='')
 
 Build an expert agent from a book, an author’s articles, or a folder of papers.
+
+With `plan` and `expert`, build one accepted expert of a partition plan
+instead: a source per chapter, home chapters first, from the files that
+`split-chapters` wrote. The title and scope are the expert’s, and each
+chapter keeps the author, year, edition, identifier and rights of its row in
+`chapters.jsonl`. The arguments fill in what the rows of one book lack.
 
 Reads and extracts every source (deterministic, no model calls), emits a
 working skill, and returns the plan of the judgement work the depth asks for.
 
 * **Parameters:**
-  * **sources** – A file, a folder (one source per file) or a list of them.
+  * **sources** – A file, a folder (one source per file) or a list of them. With
+    `plan`: the folder under which the books were split.
   * **out** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The bundle folder. Default: `~/.local/share/conjure/bundles/<slug>`.
   * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The agent’s title (default: the single source’s file name).
   * **author** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The author, for the voice and the knowledge boundary.
@@ -1890,6 +1974,8 @@ working skill, and returns the plan of the judgement work the depth asks for.
     person (“Answers questions on …”): the opening of its skill
     description and of `AGENTS.md`, in place of the list of works.
     Use it for an expert built across works.
+  * **plan** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A shelf folder, or its `plan.json`.
+  * **expert** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The id of the plan’s expert to build.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -1907,9 +1993,9 @@ An expert accepted since the last run gets its chapters and labels recorded in
 
 Whether the bundle may be published (see [`conjure.rights`](_autosummary/conjure.rights.html.md#conjure.rights)).
 
-Holds source text whose rights are not declared open, and a first-person
-voice without recorded consent. Raises (the command line exits non-zero) when
-it holds.
+Holds source text whose rights are not declared open, a first-person voice
+without recorded consent, and a link among the supplements that works only on
+this machine. Raises (the command line exits non-zero) when it holds.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -2079,6 +2165,26 @@ What the bundle holds: sources, parts, depth target, coverage, and the work left
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
+### conjure.tools.supplement(bundle, path, `*`, when='', rights='', remove=False)
+
+Point the agent at material beside its corpus: a report, a dataset, a folder of papers.
+
+The bundle’s `AGENTS.md` lists it with `when`, one line on when to read it,
+and tells the agent to cite it apart from the authors. It is not read into the
+corpus: search does not cover it, and a skill installed elsewhere does not see it.
+
+* **Parameters:**
+  * **bundle** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The bundle folder.
+  * **path** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A file or folder, best inside the bundle. It is recorded relative to the
+    bundle; with one outside, `check-release` holds the bundle.
+  * **when** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – When to read it (“for results later than 2020”).
+  * **rights** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Its rights, as for a source (default `unknown`). It is published with
+    the bundle, so `check-release` holds it until they are declared open.
+    For a path already listed, `when` and `rights` change only if given.
+  * **remove** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Drop it from the list (the file stays).
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
 ### conjure.tools.task_prompt(b, task)
 
 The brief for `task`: who, where, what to read, what to write, and the rules.
@@ -2141,7 +2247,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 03:22 UTC** from commit 2ae26f4 on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-22 03:44 UTC** from commit 94295af on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2150,7 +2256,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2ae26f4460abce9828354c31fa402ed98a003ff6 |
+| Commit              | 94295af03df6dddbf8f885a7db5cdd1e740fafdf |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2161,9 +2267,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 50962229002                                                                   |
+| Run          | 50965421380                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 2ae26f4460abce9828354c31fa402ed98a003ff6 (in the history of the built commit) |
+| Event commit | 94295af03df6dddbf8f885a7db5cdd1e740fafdf (in the history of the built commit) |
 
 ## Tools
 
@@ -2194,7 +2300,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout 2ae26f4460abce9828354c31fa402ed98a003ff6
+git checkout 94295af03df6dddbf8f885a7db5cdd1e740fafdf
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -35,5 +35,6 @@ conjure.tools
       serve
       split_chapters
       status
+      supplement
       task_prompt
    

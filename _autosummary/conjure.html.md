@@ -24,6 +24,7 @@ Imports are light: the line formats in [`conjure.anchors`](conjure.anchors.html.
 
 | [`anchors`](conjure.anchors.html.md#module-conjure.anchors)               | The line formats of anchored notes, and the pure checks that keep them honest.            |
 |-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`assemble`](conjure.assemble.html.md#module-conjure.assemble)             | From one expert of a partition plan to the sources of its bundle.                         |
 | [`base`](conjure.base.html.md#module-conjure.base)                     | The bundle on disk: its layout, its manifest, and the small helpers every stage shares.   |
 | [`corpus`](conjure.corpus.html.md#module-conjure.corpus)                 | Put a source into a bundle: read it, store its parts, extract level 0, record it.         |
 | [`depth`](conjure.depth.html.md#module-conjure.depth)                   | How deep a build goes, and the plan that takes a bundle deeper.                           |

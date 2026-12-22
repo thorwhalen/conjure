@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="current reference internal" href="#">conjure</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="conjure.anchors.html">conjure.anchors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="conjure.assemble.html">conjure.assemble</a></li>
 <li class="toctree-l3"><a class="reference internal" href="conjure.base.html">conjure.base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="conjure.corpus.html">conjure.corpus</a></li>
 <li class="toctree-l3"><a class="reference internal" href="conjure.depth.html">conjure.depth</a></li>
@@ -147,49 +148,52 @@ planned as tasks (<code class="docutils literal notranslate"><span class="pre">p
 <tr class="row-odd"><td><p><a class="reference internal" href="conjure.anchors.html#module-conjure.anchors" title="conjure.anchors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">anchors</span></code></a></p></td>
 <td><p>The line formats of anchored notes, and the pure checks that keep them honest.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="conjure.base.html#module-conjure.base" title="conjure.base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.assemble.html#module-conjure.assemble" title="conjure.assemble"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assemble</span></code></a></p></td>
+<td><p>From one expert of a partition plan to the sources of its bundle.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.base.html#module-conjure.base" title="conjure.base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base</span></code></a></p></td>
 <td><p>The bundle on disk: its layout, its manifest, and the small helpers every stage shares.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="conjure.corpus.html#module-conjure.corpus" title="conjure.corpus"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corpus</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.corpus.html#module-conjure.corpus" title="conjure.corpus"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corpus</span></code></a></p></td>
 <td><p>Put a source into a bundle: read it, store its parts, extract level 0, record it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="conjure.depth.html#module-conjure.depth" title="conjure.depth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">depth</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.depth.html#module-conjure.depth" title="conjure.depth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">depth</span></code></a></p></td>
 <td><p>How deep a build goes, and the plan that takes a bundle deeper.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="conjure.emit.html#conjure.emit" title="conjure.emit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">emit</span></code></a>(bundle, *[, targets])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.emit.html#conjure.emit" title="conjure.emit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">emit</span></code></a>(bundle, *[, targets])</p></td>
 <td><p>Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="conjure.executors.html#module-conjure.executors" title="conjure.executors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">executors</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.executors.html#module-conjure.executors" title="conjure.executors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">executors</span></code></a></p></td>
 <td><p>Who does the judgement work of a plan: the <code class="docutils literal notranslate"><span class="pre">executor=</span></code> seam of <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">deepen</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="conjure.extract.html#module-conjure.extract" title="conjure.extract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.extract.html#module-conjure.extract" title="conjure.extract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract</span></code></a></p></td>
 <td><p>Level 0: what can be extracted from a part's Markdown without judgement.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="conjure.ingest.html#module-conjure.ingest" title="conjure.ingest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ingest</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.ingest.html#module-conjure.ingest" title="conjure.ingest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ingest</span></code></a></p></td>
 <td><p>Read a source into parts: the <code class="docutils literal notranslate"><span class="pre">reader</span></code> seam and its default, built on <code class="docutils literal notranslate"><span class="pre">dn</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="conjure.lint.html#conjure.lint" title="conjure.lint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lint</span></code></a>(bundle)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.lint.html#conjure.lint" title="conjure.lint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lint</span></code></a>(bundle)</p></td>
 <td><p>Check every agent-written layer against the text: anchors, quotes, positions, links.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="conjure.mcp.html#module-conjure.mcp" title="conjure.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.mcp.html#module-conjure.mcp" title="conjure.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a></p></td>
 <td><p>A built agent's corpus as an MCP server (<code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">serve</span> <span class="pre">&lt;bundle&gt;</span></code>; needs <code class="docutils literal notranslate"><span class="pre">conjure[mcp]</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="conjure.merge.html#conjure.merge" title="conjure.merge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge</span></code></a>(bundle, *[, by])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.merge.html#conjure.merge" title="conjure.merge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge</span></code></a>(bundle, *[, by])</p></td>
 <td><p>Fold the part files agents wrote into the bundle's layers and record them.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="conjure.partitioning.html#module-conjure.partitioning" title="conjure.partitioning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitioning</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.partitioning.html#module-conjure.partitioning" title="conjure.partitioning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partitioning</span></code></a></p></td>
 <td><p>Propose a set of experts from the chapter notes of several books: the partition step.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="conjure.rights.html#conjure.rights" title="conjure.rights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rights</span></code></a>(bundle, source, value)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.rights.html#conjure.rights" title="conjure.rights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rights</span></code></a>(bundle, source, value)</p></td>
 <td><p>Declare a source's rights (<code class="docutils literal notranslate"><span class="pre">public-domain</span></code>, <code class="docutils literal notranslate"><span class="pre">cc-by</span></code>, <code class="docutils literal notranslate"><span class="pre">own-work</span></code>, .</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="conjure.runtime.html#module-conjure.runtime" title="conjure.runtime"><code class="xref py py-obj docutils literal notranslate"><span class="pre">runtime</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.runtime.html#module-conjure.runtime" title="conjure.runtime"><code class="xref py py-obj docutils literal notranslate"><span class="pre">runtime</span></code></a></p></td>
 <td><p>The built agent's corpus tools: search, open, outline, positions, quote check.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="conjure.split.html#module-conjure.split" title="conjure.split"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="conjure.split.html#module-conjure.split" title="conjure.split"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split</span></code></a></p></td>
 <td><p>Split a book's PDF into one PDF per chapter, each under a size cap.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="conjure.tools.html#module-conjure.tools" title="conjure.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="conjure.tools.html#module-conjure.tools" title="conjure.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
 <td><p>The verbs of <code class="docutils literal notranslate"><span class="pre">conjure</span></code>: the single list every surface is built from.</p></td>
 </tr>
 </tbody>

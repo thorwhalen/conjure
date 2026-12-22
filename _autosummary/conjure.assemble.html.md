@@ -1,0 +1,62 @@
+# conjure.assemble
+
+From one expert of a partition plan to the sources of its bundle.
+
+A plan ([`conjure.partitioning`](conjure.partitioning.html.md#module-conjure.partitioning)) names chapters; a bundle is built from files.
+[`expert_sources()`](#conjure.assemble.expert_sources) joins the two: for one accepted expert, the file of each of
+its chapters, home chapters first, with the chapter’s own author, year and rights,
+so an expert across books still attributes every view to who holds it.
+
+The files are the ones [`conjure.split.split_pdf()`](conjure.split.html.md#conjure.split.split_pdf) wrote: a `parts.json`
+beside them says which chapter each holds. A chapter cut into several files
+under the size cap gives one source per file, in order.
+
+### Module Attributes
+
+| [`BOOK_FIELDS`](#conjure.assemble.BOOK_FIELDS)   | What a chapter row may say of its book, passed on to the source built from it.   |
+|----------------------------------------------------------------|----------------------------------------------------------------------------------|
+
+### Functions
+
+| [`chapter_files`](#conjure.assemble.chapter_files)(folders, rows)                      | `{chapter id: [its files, in order]}` from every `parts.json` under `folders`.              |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| [`expert_sources`](#conjure.assemble.expert_sources)(shelf, expert, folders, \*[, ...]) | `(expert, sources)`: the plan's entry, and one record per file to build it from.            |
+| [`ready_expert`](#conjure.assemble.ready_expert)(shelf, expert)                       | The accepted `expert` of a shelf's plan, as decided; a `ConjureError` says what is missing. |
+
+### conjure.assemble.BOOK_FIELDS *= ('author', 'year', 'edition', 'identifier', 'rights')*
+
+What a chapter row may say of its book, passed on to the source built from it.
+
+### conjure.assemble.chapter_files(folders, rows)
+
+`{chapter id: [its files, in order]}` from every `parts.json` under `folders`.
+
+`rows` are the shelf’s chapters by id. What would put one author’s text under
+another’s name is an error: a chapter that two manifests hold, a manifest (one
+PDF) holding chapters of several books, the same pages of one PDF given to two
+books, and a file whose title or pages are not its chapter’s, as when the table
+was corrected after the split.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.assemble.expert_sources(shelf, expert, folders, `*`, given=None)
+
+`(expert, sources)`: the plan’s entry, and one record per file to build it from.
+
+A record holds `path`, `source_id`, `title`, `chapter` (its id), `role`
+(`home` or `ref`) and the [`BOOK_FIELDS`](#conjure.assemble.BOOK_FIELDS) of its row. `given` holds
+values for the fields rows lack: of one book only, since one author, year or
+licence is not true of two.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
+### conjure.assemble.ready_expert(shelf, expert)
+
+The accepted `expert` of a shelf’s plan, as decided; a `ConjureError` says what is missing.
+
+Only what concerns this expert holds it back: the others may still be in review.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

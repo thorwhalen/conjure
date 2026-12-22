@@ -8,6 +8,7 @@
 - [API reference](api.html.md): | conjure | Build expert agents from a corpus. |
 - [conjure](_autosummary/conjure.html.md): Build expert agents from a corpus.
 - [conjure.anchors](_autosummary/conjure.anchors.html.md): The line formats of anchored notes, and the pure checks that keep them honest.
+- [conjure.assemble](_autosummary/conjure.assemble.html.md): From one expert of a partition plan to the sources of its bundle.
 - [conjure.base](_autosummary/conjure.base.html.md): The bundle on disk: its layout, its manifest, and the small helpers every stage shares.
 - [conjure.corpus](_autosummary/conjure.corpus.html.md): Put a source into a bundle: read it, store its parts, extract level 0, record it.
 - [conjure.depth](_autosummary/conjure.depth.html.md): How deep a build goes, and the plan that takes a bundle deeper.
@@ -24,7 +25,7 @@
 - [conjure.split](_autosummary/conjure.split.html.md): Split a book’s PDF into one PDF per chapter, each under a size cap.
 - [conjure.tools](_autosummary/conjure.tools.html.md): The verbs of conjure: the single list every surface is built from.
 - [For AI agents](ai-agents.html.md): conjure ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 03:22 UTC from commit 2ae26f4 on branch main, for conjure...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 03:44 UTC from commit 94295af on branch main, for conjure...
 
 ## Optional
 
