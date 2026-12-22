@@ -987,7 +987,7 @@ def route(
         model: Model tier for the agent (default sonnet).
     """
     # Away from the shelf, where the plan and the questions' chapters are
-    folder = Path(tempfile.mkdtemp(prefix="conjure-route-"))
+    folder = Path(tempfile.mkdtemp(prefix="conjure-route-")).resolve()
     routes = folder / _routing.ROUTES_FILE
     is_kept = False
     try:
