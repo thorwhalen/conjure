@@ -120,7 +120,10 @@ def test_one_pdf_split_as_two_books_is_refused_and_two_works_in_one_pdf_are_not(
 
     give("bread", [1, 9])
     give("soups", [9, 12])  # one work ends on the page where the next begins
-    _build(shelf)
+    made = tools.build(str(shelf.parent / "books"), out=str(shelf.parent / "b"), plan=str(shelf), expert="bread")
+    assert len(made["notes"]) == 1
+    assert made["notes"][0].endswith("were cut from one PDF, x.pdf: check that it holds them all.")
+    assert f"{LONG} and soups" in made["notes"][0]
     give("soups", [1, 4])  # the command run again for the other book, on the same PDF
     with pytest.raises(ConjureError, match="are the same PDF, x.pdf.*move away the folder"):
         _build(shelf, "again")

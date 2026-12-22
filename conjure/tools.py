@@ -252,8 +252,10 @@ def build(
     bundle.save(manifest)
     written = _emit.emit(bundle, manifest)
     tasks = _depth.plan(manifest, manifest["target"], instructions_dir=FACETS_DIR)
+    notes = built.get("notes")
     return {
         "bundle": str(bundle.root),
+        **({"notes": notes} if notes else {}),
         "sources": list(manifest["sources"]),
         "parts": sum(len(s["parts"]) for s in manifest["sources"].values()),
         "written": written,
@@ -860,6 +862,7 @@ def split_chapters(
     outline_from: str = "",
     chapters: str = "",
     source: str = "",
+    first_page: int = 0,
 ) -> dict:
     """Split a book's PDF into one PDF per chapter, each under a size cap.
 
@@ -880,13 +883,18 @@ def split_chapters(
             ``pages`` (the book's page labels, as anchors cite them): cut there
             instead of at bookmarks (for a PDF with none).
         source: The rows of ``chapters`` to use (their ``source`` id).
+        first_page: The physical page where the pages of ``chapters`` start, for a
+            PDF whose page numbers restart (several works in one file).
     """
     src = Path(pdf)
     dest = Path(out) if out else src.with_name(f"{src.stem}-chapters")
     ranges = None
     if chapters:
         ranges = _split.ranges_from_table(
-            read_jsonl(Path(chapters)), source=source, labels=_split.page_labels(src)
+            read_jsonl(Path(chapters)),
+            source=source,
+            labels=_split.page_labels(src),
+            first_page=first_page,
         )
     m = _split.split_pdf(
         src,

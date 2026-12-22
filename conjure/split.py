@@ -89,7 +89,9 @@ def chapter_ranges(pdf, *, level: int = 0, outline_from=None) -> list:
     return ranges
 
 
-def ranges_from_table(rows, *, source: str = "", labels: Optional[list] = None) -> list:
+def ranges_from_table(
+    rows, *, source: str = "", labels: Optional[list] = None, first_page: int = 0
+) -> list:
     """Page ranges from chapter-table rows (``chapters.jsonl``) that give ``pages``.
 
     Keeps the rows of ``source`` (may be left out when the table is of one book) whose ``pages`` read
@@ -99,6 +101,11 @@ def ranges_from_table(rows, *, source: str = "", labels: Optional[list] = None) 
     ``labels``, or for a number the labels lack, a number is a physical page.
     Neighbouring ranges may share a page, where one chapter ends and the next
     begins on it.
+
+    When the page the first row starts on is in several places of the PDF (two works
+    bound together, front matter numbered like the body), the table alone does not say
+    where to cut: that is refused, until ``first_page`` gives the physical page where
+    this table's pages start.
 
     >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
     [{'title': 'One', 'first': 3, 'last': 9, 'id': None, 'table_pages': '3-9'}]
@@ -114,14 +121,19 @@ def ranges_from_table(rows, *, source: str = "", labels: Optional[list] = None) 
             "own --out)."
         )
     out = []
-    cursor = 0  # physical index where the search for the next label starts
+    start = max(first_page - 1, 0)
+    if labels and start >= len(labels):
+        raise ConjureError(f"The PDF has {len(labels)} pages: no page {first_page}.")
+    cursor = start  # physical index where the search for the next label starts
     for row in rows:
         pages = str(row.get("pages") or "").replace("–", "-").strip()
         if not pages:
             continue
         a, _, b = pages.partition("-")
-        first = _physical(a, labels, cursor, row)
-        last = _physical(b or a, labels, first - 1, row)
+        if not out and not first_page:
+            _refuse_two_places(a, labels, row)
+        first = _physical(a, labels, cursor, row, floor=start)
+        last = _physical(b or a, labels, first - 1, row, floor=start)
         cursor = first - 1
         if first <= last:
             out.append(
@@ -141,18 +153,37 @@ def ranges_from_table(rows, *, source: str = "", labels: Optional[list] = None) 
     return out
 
 
-def _physical(label: str, labels: Optional[list], start: int, row: dict) -> int:
-    """The 1-based physical page of ``label``, searched from ``start`` onwards, then from the top."""
+def _refuse_two_places(label: str, labels: Optional[list], row: dict) -> None:
+    """Stop when the page where a table starts is in several places of the PDF.
+
+    Not when they follow each other: a cover labelled 1 before page 1 only comes along.
+    """
+    wanted = label.strip().lower()
+    places = [i for i, x in enumerate(labels or (), 1) if str(x).lower() == wanted]
+    if len(places) > 1 and places[-1] - places[0] >= len(places):
+        raise ConjureError(
+            f"Row {row.get('title')!r} starts on page {label.strip()}, which occurs "
+            f"{len(places)} times in this PDF, at its physical pages "
+            f"{', '.join(map(str, places))}: say which with --first-page {places[0]} (or "
+            f"{', '.join(map(str, places[1:]))})."
+        )
+
+
+def _physical(
+    label: str, labels: Optional[list], start: int, row: dict, *, floor: int = 0
+) -> int:
+    """The 1-based physical page of ``label``, searched from ``start`` onwards, then from ``floor``."""
     label = label.strip()
     if labels:
         wanted = label.lower()
-        for i in list(range(start, len(labels))) + list(range(0, start)):
+        for i in list(range(start, len(labels))) + list(range(floor, start)):
             if str(labels[i]).lower() == wanted:
                 return i + 1
-    if label.isdigit():
+    if label.isdigit() and not floor:
         return int(label)
     raise ConjureError(
         f"Row {row.get('title')!r}: page {label!r} is not a page label of the PDF"
+        + (f" from its physical page {floor + 1} on" if floor else "")
         + ("" if labels else " (pass the PDF's labels)")
         + "."
     )

@@ -27,7 +27,9 @@ from conjure.split import MANIFEST_FILE
 BOOK_FIELDS = ("author", "year", "edition", "identifier", "rights")
 
 
-def chapter_files(folders: Iterable, rows: dict) -> dict:
+def chapter_files(
+    folders: Iterable, rows: dict, *, notes: Optional[list] = None
+) -> dict:
     """``{chapter id: [its files, in order]}`` from every ``parts.json`` under ``folders``.
 
     ``rows`` are the shelf's chapters by id. What would put one author's text under
@@ -35,6 +37,10 @@ def chapter_files(folders: Iterable, rows: dict) -> dict:
     PDF) holding chapters of several books, the same pages of one PDF given to two
     books, and a file whose title or pages are not its chapter's, as when the table
     was corrected after the split.
+
+    Two books cut from separate pages of one PDF are right when it binds two works, and
+    wrong when the second was split from the first one's file. The files cannot tell, so
+    a line about it is added to ``notes``.
     """
     found, where, cut = {}, {}, {}
     manifests = {
@@ -77,14 +83,21 @@ def chapter_files(folders: Iterable, rows: dict) -> dict:
                 )
             where[cid] = manifest
             found[cid] = [path for _, path in sorted(files)]
+    for splits in cut.values():
+        books = sorted({book for _, book, _, _ in splits})
+        if notes is not None and len(books) > 1:
+            notes.append(
+                f"{' and '.join(books)} were cut from one PDF, {splits[0][3]}: check that it "
+                "holds them all."
+            )
     return found
 
 
 def _refuse_shared_pages(manifest: Path, books: list, cut: dict) -> None:
     """Stop when the pages ``manifest`` holds were given to another book by an earlier one.
 
-    ``cut`` collects ``{PDF's hash: [(manifest, book, its chapters' pages)]}``. Two works bound in one
-    PDF may share the page where one ends and the next begins.
+    ``cut`` collects ``{PDF's hash: [(manifest, book, its chapters' pages, PDF)]}``. Two works bound
+    in one PDF may share the page where one ends and the next begins.
     """
     made = json.loads(manifest.read_text(encoding="utf-8"))
     if not books or not made.get("source_sha256"):
@@ -95,7 +108,7 @@ def _refuse_shared_pages(manifest: Path, books: list, cut: dict) -> None:
         if f.get("id") and f.get("pages")
     ]
     others = cut.setdefault(made["source_sha256"], [])
-    for other, book, theirs in others:
+    for other, book, theirs, _ in others:
         same = any(len(a & b) > 1 or a == b for a in chapters for b in theirs)
         if book != books[0] and same:
             raise ConjureError(
@@ -103,7 +116,7 @@ def _refuse_shared_pages(manifest: Path, books: list, cut: dict) -> None:
                 f"{book} and as {books[0]}: split each book from its own PDF, and move away the "
                 "folder of the one that was a mistake."
             )
-    others.append((manifest, books[0], chapters))
+    others.append((manifest, books[0], chapters, made.get("source") or "one file"))
 
 
 def _pages(text) -> str:
@@ -150,7 +163,7 @@ def ready_expert(shelf: Path, expert: str) -> dict:
 def expert_sources(
     shelf, expert: str, folders: Iterable, *, given: Optional[dict] = None
 ) -> tuple:
-    """``(expert, sources)``: the plan's entry, and one record per file to build it from.
+    """``(expert, sources)``: the plan's entry with its ``notes``, and one record per file to build it from.
 
     A record holds ``path``, ``source_id``, ``title``, ``chapter`` (its id), ``role``
     (``home`` or ``ref``) and the :data:`BOOK_FIELDS` of its row. ``given`` holds
@@ -169,7 +182,8 @@ def expert_sources(
                 f"{k}={given[k]!r} would be said of {len(books)} books ({', '.join(books)}): "
                 f"write each one's {k} in its rows of chapters.jsonl instead."
             )
-    files = chapter_files(folders, rows)
+    notes = []
+    files = chapter_files(folders, rows, notes=notes)
     missing = [cid for cid, _ in wanted if cid not in files]
     if missing:
         raise ConjureError(
@@ -199,7 +213,7 @@ def expert_sources(
                     **{k: str(row.get(k) or given.get(k, "")) for k in BOOK_FIELDS},
                 }
             )
-    return entry, sources
+    return {**entry, "notes": notes}, sources
 
 
 def _source_id(row: dict) -> str:

@@ -7,6 +7,7 @@ import pytest
 pypdf = pytest.importorskip("pypdf")
 
 from conjure import split as S  # noqa: E402
+from conjure import tools  # noqa: E402
 from conjure.base import ConjureError  # noqa: E402
 
 
@@ -146,6 +147,53 @@ def test_chapter_files_keep_page_labels_and_inner_bookmarks(tmp_path):
         "Chapter One"
     ]
     assert chapter_one.outline[1][0].title == "1.1 First section"
+
+
+def test_pages_that_restart_need_to_be_told_where_the_work_starts():
+    omnibus = ["Cover", "i", "1", "2", "3", "1", "2", "3"]
+    rows = [{"title": "One", "pages": "1-2"}, {"title": "Two", "pages": "2-3"}]
+    with pytest.raises(ConjureError, match=r"page 1, which occurs 2 times.*pages 3, 6.*--first-page 3 \(or 6\)"):
+        S.ranges_from_table(rows, labels=omnibus)
+
+    def cut(first_page, rows=rows):
+        ranges = S.ranges_from_table(rows, labels=omnibus, first_page=first_page)
+        return [(r["first"], r["last"]) for r in ranges]
+
+    assert cut(3) == [(3, 4), (4, 5)]
+    assert cut(6) == [(6, 7), (7, 8)]
+    # a table that starts on a page found once goes on from there, restarts or not
+    whole = [{"title": "Preface", "pages": "i"}, *rows]
+    assert [(r["first"], r["last"]) for r in S.ranges_from_table(whole, labels=omnibus)] == [
+        (2, 2), (3, 4), (4, 5),
+    ]
+    # told where the second work starts, a page it does not have is not looked for in the first
+    with pytest.raises(ConjureError, match="'1' is not a page label of the PDF from its physical page 7 on"):
+        cut(7, [{"title": "One", "pages": "1-2"}])
+    with pytest.raises(ConjureError, match="8 pages: no page 9"):
+        cut(9)
+    # a cover labelled like the first page is no second place
+    [one] = S.ranges_from_table(rows[:1], labels=["1", "1", "2", "3"])
+    assert (one["first"], one["last"]) == (1, 3)
+
+
+def test_the_command_splits_the_second_work_of_a_pdf(tmp_path):
+    writer = pypdf.PdfWriter()
+    for _ in range(6):
+        writer.add_blank_page(width=200, height=200)
+    writer.set_page_label(0, 2, style="/D", start=1)
+    writer.set_page_label(3, 5, style="/D", start=1)
+    with open(tmp_path / "omnibus.pdf", "wb") as f:
+        writer.write(f)
+    row = {"source": "late", "chapter": "1", "title": "Late", "pages": "1-2"}
+    (tmp_path / "chapters.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+
+    def split(**kwargs):
+        table = str(tmp_path / "chapters.jsonl")
+        return tools.split_chapters(str(tmp_path / "omnibus.pdf"), chapters=table, source="late", **kwargs)
+
+    with pytest.raises(ConjureError, match=r"physical pages 1, 4"):
+        split()
+    assert [p.split()[-1] for p in split(first_page=4)["parts"]] == ["p.4-5"]
 
 
 def test_table_pages_are_the_books_labels(tmp_path):
