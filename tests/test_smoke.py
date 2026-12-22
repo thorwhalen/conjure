@@ -257,7 +257,8 @@ def test_every_text_file_access_names_its_encoding():
     """Windows defaults to a locale code page; bundles are UTF-8 everywhere."""
     import re
 
-    pattern = re.compile(r"\.(read_text|write_text|open)\((?![^)]*encoding)[^)]*\)")
+    # os.open gives a descriptor, which has no encoding
+    pattern = re.compile(r"(?<!\bos)\.(read_text|write_text|open)\((?![^)]*encoding)[^)]*\)")
     for module in (HERE.parent / "conjure").glob("*.py"):
         for n, line in enumerate(module.read_text(encoding="utf-8").splitlines(), 1):
             if pattern.search(line) and '"rb"' not in line and ">>>" not in line:

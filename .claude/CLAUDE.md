@@ -11,6 +11,7 @@ Public repository: mechanism only. No one's books, private corpora, built bundle
 | `conjure/ingest.py` | `reader=` seam: a source path to `dn` sections |
 | `conjure/extract.py` | L0 extraction: formulas, labelled blocks, references, lead gists (pure) |
 | `conjure/corpus.py` | Manifest and adding sources |
+| `conjure/originals.py` | `conjure gather`: the files a bundle was read from, copied, linked or moved into its `sources/`; losing a file is the error it avoids |
 | `conjure/depth.py` | Facets, presets, chapters, the make-like plan |
 | `conjure/merge.py` | Fold agent part files into layers; record artifacts |
 | `conjure/lint.py` | Mechanical checks of agent-written layers |

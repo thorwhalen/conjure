@@ -49,6 +49,20 @@ def test_one_file_per_chapter_with_front_matter(tmp_path):
     assert m["uncovered_pages"] == []
 
 
+def test_splitting_again_leaves_a_file_an_expert_took_as_it_is(tmp_path):
+    book, out = _book(tmp_path / "book.pdf"), tmp_path / "out"
+    S.split_pdf(book, out)
+    taken, chapter = tmp_path / "taken.pdf", out / "01-chapter-one.pdf"
+    taken.write_bytes(b"as the expert read it")
+    chapter.unlink()
+    try:
+        chapter.symlink_to(taken)
+    except OSError:
+        pytest.skip("no links here")
+    S.split_pdf(book, out)
+    assert taken.read_bytes() == b"as the expert read it" and not chapter.is_symlink()
+
+
 def test_size_cap_splits_a_chapter_into_parts(tmp_path):
     book = _book(tmp_path / "book.pdf", n_pages=12, chapters=((1, "Only"),))
     one_page = len(S._write_pages(pypdf.PdfReader(str(book)), 1, 1))

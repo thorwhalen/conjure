@@ -26,6 +26,7 @@ from conjure.tools import (  # noqa: F401
     check_release,
     deepen,
     emit,
+    gather,
     info,
     label_chapters,
     lint,

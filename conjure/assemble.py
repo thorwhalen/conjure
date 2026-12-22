@@ -166,7 +166,7 @@ def expert_sources(
 ) -> tuple:
     """``(expert, sources)``: the plan's entry with its ``notes``, and one record per file to build it from.
 
-    A record holds ``path``, ``source_id``, ``title``, ``chapter`` (its id), ``role``
+    A record holds ``path``, ``source_id``, ``title``, ``chapter`` (its id), ``book``, ``role``
     (``home`` or ``ref``) and the :data:`BOOK_FIELDS` of its row. ``given`` holds
     values for the fields rows lack: of one book only, since one author, year or
     licence is not true of two.
@@ -210,6 +210,7 @@ def expert_sources(
                     "source_id": f"{sid}-{used[sid]}" if used[sid] > 1 else sid,
                     "title": _title(row) + part,
                     "chapter": cid,
+                    "book": row["source"],
                     "role": role,
                     **{k: str(row.get(k) or given.get(k, "")) for k in BOOK_FIELDS},
                 }
