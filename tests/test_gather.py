@@ -133,7 +133,7 @@ def test_what_cannot_be_done_is_refused_before_anything_is(shelf, books, monkeyp
         (bare, books, "copy", "carry no source text"),
         (out, books / "nowhere", "copy", "Nothing at"),
         (out, books / "soups", "copy", "Not found, or changed .*01.md"),
-        (out, out / "corpus", "copy", "inside the bundle"),
+        (out, out / "corpus", "copy", "is in a bundle"),
     ]:
         with pytest.raises(ConjureError, match=message):
             _gather(bundle, folder, how)
@@ -182,15 +182,24 @@ def test_a_move_that_stops_loses_nothing_and_goes_on_from_there(
 
     with monkeypatch.context() as patch:
         if stop == "no rename":
-            patch.setattr("pathlib.Path.replace", second(originals.Path.replace, refused))
+            replace = originals.Path.replace
+            swap = second(replace, refused)
+            patch.setattr(
+                "pathlib.Path.replace",
+                lambda self, to: (swap if self.is_symlink() else replace)(self, to),
+            )
         else:
             then = {"full disk": half, "ctrl-c": interrupted, "bad copy": lambda *_: None}[stop]
             patch.setattr(shutil, "copyfileobj", second(shutil.copyfileobj, then))
         kind = KeyboardInterrupt if stop == "ctrl-c" else ConjureError
-        with pytest.raises(kind, match="" if stop == "ctrl-c" else "where it was"):
+        with pytest.raises(kind, match="" if stop == "ctrl-c" else "do not delete the bundle"):
             _gather(out, books, "move")
     assert _files(books) == before  # every file is still where it was, through a link or not
     assert len(_links(books)) == 1
+    # the bundle says what it holds, whatever stopped the run
+    m = Bundle.at(out).load()
+    assert m["sources"][f"{BOOK}-ch03-part1"]["original"]["moved"]
+    assert "Never delete them" in (out / "AGENTS.md").read_text(encoding="utf-8")
     assert _gather(out, books, "move")["files"] == FILES
     assert _files(books) == before and len(_links(books)) == 3
     assert set(_files(out / "sources")) == {f.removeprefix("sources/") for f in FILES.values()}
@@ -199,10 +208,10 @@ def test_a_move_that_stops_loses_nothing_and_goes_on_from_there(
 def test_a_copy_is_on_the_disk_before_its_original_gives_way(shelf, books, links, monkeypatch):  # noqa: F811
     out, _ = _build(shelf)
     steps = []
-    sync, leave = os.fsync, originals._leave_link
+    sync, leave = os.fsync, originals._put_link
     monkeypatch.setattr(os, "fsync", lambda fd: (steps.append("sync"), sync(fd)))
     monkeypatch.setattr(
-        originals, "_leave_link", lambda *a: (steps.append("swap"), leave(*a))
+        originals, "_put_link", lambda *a: (steps.append("swap"), leave(*a))
     )
     _gather(out, books, "move")
     assert steps.count("swap") == 3 and steps[0] == "sync"
@@ -213,19 +222,101 @@ def test_a_run_that_another_one_overtook_does_not_empty_the_file(shelf, books, l
     """The other run moves the file here between this one's look and its copy."""
     before = _files(books)
     out, _ = _build(shelf)
-    late, _ = Bundle.at(out).load(), None
+    late = Bundle.at(out).load()
     copy, met = originals._copy, []
 
     def overtaken(origin, here, *, sha256):
         if not met:
             met.append(here)
             copy(origin, here, sha256=sha256)
-            originals._leave_link(origin, here)
+            originals._put_link(origin, here)
         return copy(origin, here, sha256=sha256)
 
     monkeypatch.setattr(originals, "_copy", overtaken)
-    originals.gather(out, late, [books], how="move")
+    originals.gather(out, late, [books], how="move", save=lambda: None)
     assert _files(books) == before and met[0].read_bytes() in before.values()
+
+
+@pytest.mark.parametrize("which", ["sources", f"sources/{BOOK}"])
+def test_a_folder_that_is_a_link_to_the_books_is_refused(shelf, books, links, which):  # noqa: F811
+    """Else a file and its copy are one, and a link in its place leads to itself."""
+    before = _files(books)
+    out, _ = _build(shelf)
+    (out / which).parent.mkdir(exist_ok=True)
+    (out / which).symlink_to(books if which == "sources" else books / "bread")
+    for how in originals.WAYS:
+        with pytest.raises(ConjureError, match="a link to another folder"):
+            _gather(out, books, how)
+    assert _files(books) == before and not _links(books)
+
+
+def test_a_file_never_gives_way_to_itself(tmp_path):
+    file = tmp_path / "a.md"
+    file.write_text("the only copy", encoding="utf-8")
+    with pytest.raises(ConjureError, match="itself"):
+        originals._give_way(originals._Origin(file, originals._seen(file)), file)
+    assert file.read_text(encoding="utf-8") == "the only copy"
+
+
+@pytest.mark.parametrize("copied_before", [False, True])
+def test_an_edit_made_during_the_run_is_kept(shelf, books, links, monkeypatch, copied_before):  # noqa: F811
+    out, _ = _build(shelf)
+    if copied_before:
+        _gather(out, books, "copy")
+    chapter, give_way = books / "bread" / "02.md", originals._give_way
+
+    def edited_first(origin, here):
+        if origin.path == chapter:
+            chapter.write_text("My own notes on rye.", encoding="utf-8")
+        give_way(origin, here)
+
+    monkeypatch.setattr(originals, "_give_way", edited_first)
+    with pytest.raises(ConjureError, match="02.md changed meanwhile"):
+        _gather(out, books, "move")
+    assert chapter.read_text(encoding="utf-8") == "My own notes on rye."
+    assert not chapter.is_symlink()
+
+
+def test_a_link_run_that_stopped_goes_on(shelf, books, links, monkeypatch):  # noqa: F811
+    out, _ = _build(shelf)
+    with monkeypatch.context() as patch:
+        patch.setattr("conjure.tools.Bundle.save", lambda *_: 1 / 0)
+        with pytest.raises(ZeroDivisionError):
+            _gather(out, books, "link")
+    assert len(_links(out)) == 1
+    assert _gather(out, books, "copy")["files"] == FILES and not _links(out)
+
+
+def test_a_bundle_that_was_renamed_gets_its_links_back(shelf, books, links):  # noqa: F811
+    before, (out, _) = _files(books), _build(shelf)
+    _gather(out, books, "move")
+    new = out.rename(out.with_name("bread-2"))
+    assert _files(books) != before  # the links lead nowhere
+    _gather(new, books, "move")
+    assert _files(books) == before and len(_links(books)) == 3
+
+
+def test_a_link_of_the_users_own_is_followed_and_not_called_moved(shelf, books, links):  # noqa: F811
+    library = shelf.parent / "library"
+    library.mkdir()
+    (books / "bread" / "02.md").rename(library / "rye.md")
+    (books / "bread" / "02.md").symlink_to(library / "rye.md")
+    out, _ = _build(shelf)
+    done = _gather(out, books, "move")
+    assert f"{BOOK}-ch04" in done["links"] and not (library / "rye.md").is_symlink()
+    assert str(library) in done["notes"][0] and "or never here" in done["notes"][0]
+
+
+def test_a_failed_first_copy_leaves_no_folder(shelf, books, monkeypatch):  # noqa: F811
+    out, _ = _build(shelf)
+
+    def full(data, copy):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(shutil, "copyfileobj", full)
+    with pytest.raises(ConjureError, match="No space left"):
+        _gather(out, books, "copy")
+    assert not (out / "sources").exists()
 
 
 def test_a_release_holds_the_files_as_it_holds_the_text(shelf, books, links):  # noqa: F811
@@ -243,8 +334,15 @@ def test_a_release_holds_the_files_as_it_holds_the_text(shelf, books, links):  #
         data = (bare / path).read_bytes()
         (bare / path).unlink()
         (bare / path).write_bytes(data)
-    with pytest.raises(ConjureError, match="carries the text of"):
+    with pytest.raises(ConjureError, match=r"holds 4 file\(s\) in sources/ .*Do not delete"):
         tools.check_release(str(bare))
+
+
+def test_what_a_system_hides_in_the_folder_holds_no_release(shelf):  # noqa: F811
+    out, _ = _build(shelf, no_text=True)
+    (out / "sources").mkdir()
+    (out / "sources" / ".DS_Store").write_bytes(b"x")
+    assert tools.check_release(str(out))["ok"]
 
 
 def test_a_bundle_that_is_not_of_a_plan_can_have_its_files_too(tmp_path):

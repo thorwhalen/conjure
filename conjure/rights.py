@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: MIT
 """What a bundle may carry when it is published, and what its notice must say.
 
-Not legal advice: a mechanical hold that makes the publisher decide. Three things
+Not legal advice: a mechanical hold that makes the publisher decide. These
 are held until declared:
 
 - **source text** whose rights are not open (:data:`OPEN_RIGHTS`): declare the
   rights, rebuild with ``--no-text``, or pass ``allow_text``;
+- **the files the sources were read from**, in ``sources/`` (``conjure gather``), on the
+  same terms;
 - **a supplement** (``conjure supplement``) inside the bundle whose rights are not
   open, on the same terms, or one outside it, which readers would not have and
   whose path says where things are on the builder's machine;
@@ -18,6 +20,8 @@ link and a note of changes in ``NOTICE.md`` (:func:`notice_lines`).
 """
 
 from __future__ import annotations
+
+from typing import Sequence
 
 #: Rights under which a bundle may carry a source's text when published.
 OPEN_RIGHTS = ("public-domain", "cc0", "cc-by", "cc-by-sa", "own-work")
@@ -35,25 +39,43 @@ CHANGES = (
 )
 
 
+#: How many files a message names before it only counts them.
+_MAX_NAMED = 5
+PUBLISH_WITHOUT_FILES = (
+    "Publish a copy of the bundle, made without its sources/ folder. Do not delete the folder "
+    "here: a file that was moved into it may have no other copy."
+)
+
+
+def few(names: Sequence[str]) -> str:
+    """The first names, and a mark that there are more."""
+    return ", ".join(names[:_MAX_NAMED]) + (" …" if len(names) > _MAX_NAMED else "")
+
+
 def check_release(
     manifest: dict,
     *,
     allow_text: bool = False,
     allow_first_person: bool = False,
-    carries_files: bool = False,
+    files: Sequence[str] = (),
 ) -> dict:
     """``{"ok", "problems"}``: whether the bundle may be published as it is.
 
-    ``carries_files``: its folder holds files the sources were read from.
+    ``files`` are what its ``sources/`` holds: the files the sources were read from.
     """
     problems = []
-    if (manifest.get("include_text", True) or carries_files) and not allow_text:
+    if not allow_text:
         closed = [
             f"{sid} (rights: {s.get('rights', 'unknown')})"
             for sid, s in manifest["sources"].items()
             if s.get("rights", "unknown") not in OPEN_RIGHTS
         ]
-        if closed:
+        if closed and files:
+            problems.append(
+                f"The bundle holds {len(files)} file(s) in sources/ ({few(files)}), and the "
+                f"rights of {', '.join(closed)} are not open. {PUBLISH_WITHOUT_FILES}"
+            )
+        if closed and manifest.get("include_text", True):
             problems.append(
                 "The bundle carries the text of "
                 + ", ".join(closed)

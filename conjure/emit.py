@@ -633,13 +633,19 @@ def write_agents_md(bundle: Bundle, manifest: dict) -> Path:
 
 def originals_section(manifest: dict) -> str:
     """Where the files the corpus was read from are, once gathered."""
-    if not any("original" in s for s in manifest["sources"].values()):
+    originals = [s["original"] for s in manifest["sources"].values() if "original" in s]
+    if not originals:
         return ""
+    only = (
+        "Never delete them: some were moved here and may have no other copy.\n"
+        if any(o.get("moved") for o in originals)
+        else ""
+    )
     return (
         "\n## The files it was read from\n\n"
         f"They are in `{ORIGINALS_DIR}/`. In `{MANIFEST_FILE}`, a source's `original` gives the "
         "path of its file. Open it to check a figure, a table or a page that the text does not "
-        "render well.\n"
+        "render well.\n" + only
     )
 
 
@@ -677,8 +683,8 @@ def release_section(manifest: dict) -> str:
         "## Before this bundle is made public",
         "",
         "Never make this bundle, or a repository holding it, public as it is: "
-        "`conjure check-release` holds it. First remove every copyrighted file: the source "
-        "files themselves (PDFs, ebooks, `sources/`), the extracted text (`corpus/*/text/`, the skill's "
+        "`conjure check-release` holds it. First make a copy of it, and in the copy remove "
+        "every copyrighted file: the source files themselves (PDFs, ebooks, `sources/`), the extracted text (`corpus/*/text/`, the skill's "
         "`references/parts/`, `assets/index.sqlite`) and any long extracts; or rebuild with "
         "`--no-text`. Then run `conjure check-release` again. Making it public is the owner's "
         "decision, never an agent's.",
