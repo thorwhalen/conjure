@@ -52,7 +52,7 @@ conjure name-experts ./shelf               # an agent names and scopes each expe
 conjure check-partition ./shelf            # after you edit experts.json and accept each expert
 ```
 
-A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`, which the code never overwrites. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
+A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`. The code never overwrites them; when you accept an expert it adds that expert's chapters there, so a rerun after new books cannot move them. A new chapter that joins an accepted expert is reported as `unreviewed` until you add it to a `home`. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
 
 ## One file per chapter
 

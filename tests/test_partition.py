@@ -255,3 +255,126 @@ def test_pinning_keeps_references_and_leaves_no_empty_expert(shelf):
         assert all(e["home"] and e["labels"] for e in other["experts"])
         labels = {lab for e in plan["experts"] for lab in e["labels"]}
         assert labels <= {lab for e in other["experts"] for lab in e["labels"]}
+
+
+def _decide(shelf, **experts):
+    named = {k: {"name": "n", "scope": "s", **v} for k, v in experts.items()}
+    P.write_decisions(shelf, {"experts": named})
+
+
+def _relabel(shelf, change):
+    """Write labels.jsonl from the draft themes, each row passed through ``change(id, labels)``."""
+    rows = [
+        {"id": c["id"], "labels": change(c["id"], list(c["themes"]))}
+        for c in P.labelled(P.read_chapters(shelf))
+    ]
+    P.write_text(shelf / P.LABELS_FILE, "".join(json.dumps(r) + "\n" for r in rows))
+
+
+def test_accepting_freezes_the_home_so_losing_the_plan_loses_no_pin(shelf):
+    first = _accept_first(shelf, P.propose(shelf, params=PARAMS))
+    assert tools.check_partition(str(shelf))["frozen"] == [first["id"]]
+    entry = P.read_decisions(shelf)["experts"][first["id"]]
+    assert entry["home"] == first["home"] and entry["labels"] == first["labels"]
+    assert tools.check_partition(str(shelf))["frozen"] == []  # once
+    (shelf / P.PLAN_FILE).rename(shelf / "old-plan.json")
+    again = P.propose(shelf, k=2, params=PARAMS)
+    kept = next(e for e in again["experts"] if e["id"] == first["id"])
+    assert set(first["home"]) <= set(kept["home"])
+
+
+def test_a_home_set_by_a_person_is_pinned_and_beats_the_computed_one(shelf):
+    plan = P.propose(shelf, params=PARAMS)
+    giver, taker = plan["experts"][:2]
+    moved = giver["home"][0]
+    _decide(
+        shelf,
+        **{
+            giver["id"]: {"status": "accepted"},
+            taker["id"]: {"home": taker["home"] + [moved]},  # not accepted yet
+        },
+    )
+    again = P.propose(shelf, params=PARAMS)
+    by_id = {e["id"]: e for e in again["experts"]}
+    assert moved in by_id[taker["id"]]["home"]
+    # the expert it left keeps it as a reference: its subject is still there
+    assert moved in by_id[giver["id"]]["ref"] and moved not in by_id[giver["id"]]["home"]
+    assert not [e for e in P.check(shelf)["errors"] if "home" in e]
+
+
+def test_the_sweep_describes_what_is_built(shelf):
+    plan = P.propose(shelf, params=PARAMS)
+    _decide(shelf, **{e["id"]: {"status": "accepted"} for e in plan["experts"][:2]})
+    built = {k: P.propose(shelf, k=k, params=PARAMS) for k in (2, 3, 4, 5)}
+    assert [len(p["experts"]) for p in built.values()] == [2, 3, 4, 4]  # no fifth has a home
+    for again in built.values():
+        assert again["chosen_k"] == len(again["experts"])
+        row = next(r for r in again["sweep"] if r["k"] == again["chosen_k"])
+        assert {x: row[x] for x in again["metrics"]} == again["metrics"]
+        assert again["chosen_feasible"] == row["feasible"]
+    # fewer than are pinned cannot be built, and the plan says what was
+    assert P.propose(shelf, k=1, params=PARAMS)["chosen_k"] == 2
+
+
+def test_a_new_group_never_inherits_an_accepted_name(shelf):
+    """The accepted id's label moves to chapters nobody reviewed; its own chapters lose it."""
+    first = _accept_first(shelf, P.propose(shelf, params=PARAMS))
+    eid, home = first["id"], set(first["home"])
+    others = [
+        c["id"] for c in P.labelled(P.read_chapters(shelf)) if c["id"] not in home
+    ][:6]
+
+    def change(cid, labels):
+        if cid in home:
+            return ["renamed-subject"]
+        return [eid] if cid in others else [x for x in labels if x not in first["labels"]]
+
+    _relabel(shelf, change)
+    again = P.propose(shelf, k=4, params=PARAMS)
+    accepted = next(e for e in again["experts"] if e["id"] == eid)
+    assert set(accepted["home"]) == home and accepted["labels"] == ["renamed-subject"]
+    holder = next(e for e in again["experts"] if set(others) <= set(e["home"]))
+    assert holder["id"] != eid and holder["status"] == "proposed"
+
+
+def test_chapters_that_join_an_accepted_expert_wait_for_review(shelf):
+    plan = P.propose(shelf, params=PARAMS)
+    _decide(shelf, **{e["id"]: {"status": "accepted"} for e in plan["experts"]})
+    assert tools.check_partition(str(shelf))["ready"]
+    first = plan["experts"][0]
+    row = {"source": "new-book", "chapter": "1", "title": "More", "synopsis": "s"}
+    row["themes"] = [first["labels"][0]]
+    with (shelf / P.CHAPTERS_FILE).open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row) + "\n")
+    again = P.propose(shelf, params=PARAMS)
+    assert next(e for e in again["experts"] if e["id"] == first["id"])["added"] == ["new-book:1"]
+    report = P.check(shelf)
+    assert report["ok"] and not report["ready"]
+    assert report["unreviewed"] == {first["id"]: ["new-book:1"]}
+    # placing it, there or elsewhere, is what accepts it
+    decisions = P.read_decisions(shelf)
+    other = plan["experts"][1]["id"]
+    decisions["experts"][other]["home"].append("new-book:1")
+    P.write_decisions(shelf, decisions)
+    assert P.check(shelf)["ready"]
+    assert P.propose(shelf, params=PARAMS)["experts"] and P.check(shelf)["ready"]
+
+
+def test_a_pinned_chapter_with_only_rare_labels_is_no_orphan(shelf):
+    plan = P.propose(shelf, params=PARAMS)
+    first = plan["experts"][0]
+    lonely = plan["experts"][1]["home"][0]
+    _relabel(shelf, lambda cid, labels: ["nobody-else"] if cid == lonely else labels)
+    assert P.propose(shelf, params=PARAMS)["orphans"] == [lonely]
+    _decide(shelf, **{first["id"]: {"home": first["home"] + [lonely]}})
+    again = P.propose(shelf, params=PARAMS)
+    assert again["orphans"] == []
+    assert lonely in next(e for e in again["experts"] if e["id"] == first["id"])["home"]
+
+
+def test_groups_kept_apart_are_joined_first_and_never_together():
+    labels = ["a", "b", "c", "d", "e"]
+    sim = {("a", "c"): 0.9, ("b", "c"): 0.8, ("d", "e"): 0.7}
+    merges = P.agglomerate(labels, sim, apart=[["a", "b"], ["c", "d"]])
+    assert P.cut(labels, merges, 3) == [["a", "b"], ["c", "d"], ["e"]]
+    assert P.cut(labels, merges, 1) == [["c", "d", "e"], ["a", "b"]]

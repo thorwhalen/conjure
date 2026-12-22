@@ -1,6 +1,6 @@
 # Partition step: experts (name, scope and review the proposed experts)
 
-Input: `plan.json` in the shelf folder, written by `conjure partition` (do not edit it: it is rewritten on every run). Each entry of `experts` has a stable `id`, `labels` (the subjects grouped into it), `home` (chapters whose primary subject it is) and `ref` (chapters it shares with other experts), plus `authors` and `sources` counts. The plan also has `sweep` (other numbers of experts, with coverage, size, distinctness and stability), `foundations` (labels spread across several experts), `label_report` and `baselines` (one expert per book, per author), and `pins` (experts accepted earlier keep their home chapters: `carried_over` experts the new grouping no longer had, `dropped` ones left without a home, `pins_dropped` chapters that vanished; name carried-over experts' labels with care, they may be thin). Chapter titles and synopses are in `chapters.jsonl`.
+Input: `plan.json` in the shelf folder, written by `conjure partition` (do not edit it: it is rewritten on every run). Each entry of `experts` has a stable `id`, `labels` (the subjects grouped into it), `home` (chapters whose primary subject it is) and `ref` (chapters it shares with other experts), plus `authors` and `sources` counts. The plan also has `sweep` (other numbers of experts, with coverage, size, distinctness and stability), `foundations` (labels spread across several experts), `label_report` and `baselines` (one expert per book, per author), and `pins` (chapters listed in a `home` in `experts.json` stay there: `carried_over` experts hold no label of the current labelling, so describe them from their chapters; `dropped` ones have no chapter left; `pins_dropped` chapters left the shelf). An expert's `added` lists chapters that joined it after a person decided its home: say in `review` whether each belongs. Chapter titles and synopses are in `chapters.jsonl`.
 
 Write your decisions to `experts.json` in the shelf folder (keep any entries already there: a person may have written them):
 
@@ -24,4 +24,4 @@ Then review the grouping and record proposals in the top-level list `review` of 
 - **foundations** when a label in `foundations` deserves its own shared expert;
 - **baseline** when one expert per book (or per author) would serve readers better, for example a single coherent author voice; say so plainly.
 
-Never write `status`: accepting an expert (`"status": "accepted"` in `experts.json`) is the person's decision. Never invent content the notes do not contain.
+Never write `status`, nor `home` or `labels` (the code records them when a person accepts): accepting an expert (`"status": "accepted"` in `experts.json`) is the person's decision. Never invent content the notes do not contain.
