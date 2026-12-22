@@ -38,8 +38,12 @@ from conjure.tools import (  # noqa: F401
     plan,
     positions,
     rights,
+    roster,
+    route,
+    routing_report,
     search,
     split_chapters,
     status,
     verify_quote,
+    write_questions,
 )

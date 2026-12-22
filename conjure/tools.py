@@ -20,6 +20,8 @@ depth asks for, then ``merge``, ``lint`` and ``emit`` fold it in.
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, Optional
@@ -30,6 +32,7 @@ from conjure import rights as _rights
 from conjure import emit as _emit
 from conjure import originals as _originals
 from conjure import partitioning as _partition
+from conjure import routing as _routing
 from conjure import split as _split
 from conjure import runtime
 from conjure.assemble import expert_sources
@@ -733,8 +736,8 @@ def install_skills(*, target: str = "~/.claude") -> dict:
 
 # --------------------------------------------------------------------------- partition
 # Shelf steps (over a folder of several books' chapter notes), not bundle facets:
-# their instructions are files in data/partition/. The routing test of a
-# partition (r7c) will be one more step here, since it spans a shelf.
+# their instructions are files in data/partition/. ``where`` is the folder the agent
+# works in, from the shelf, and what it ``writes`` is there.
 
 PARTITION_STEPS = {
     "labels": {
@@ -746,6 +749,16 @@ PARTITION_STEPS = {
         "instructions": "experts.md",
         "model": "opus",
         "writes": _partition.DECISIONS_FILE,
+    },
+    "questions": {
+        "instructions": "questions.md",
+        "model": "opus",
+        "writes": _routing.QUESTIONS_FILE,
+    },
+    "route": {
+        "instructions": "route.md",
+        "model": "sonnet",
+        "writes": _routing.ROUTES_FILE,
     },
 }
 
@@ -814,37 +827,51 @@ def partition(
     }
 
 
-def partition_prompt(shelf: str, step: str, *, out: str = "") -> str:
-    """The brief for one agent step over a shelf: what to read, what to write, the rules."""
+def partition_prompt(shelf: str, step: str, *, out: str = "", where: str = "") -> str:
+    """The brief for one agent step over a shelf: what to read, what to write, the rules.
+
+    ``where`` is the folder the agent works in (default: the shelf)."""
     if step not in PARTITION_STEPS:
         raise ConjureError(
             f"Unknown partition step {step!r}; one of {', '.join(PARTITION_STEPS)}."
         )
     spec = PARTITION_STEPS[step]
-    root = Path(shelf).resolve()
+    root = Path(where or shelf).expanduser().resolve()
     return (
-        f"You are doing one step of a conjure partition, in the shelf folder {root}.\n\n"
+        f"You are doing one step of a conjure partition, in the folder {root}.\n\n"
         f"Step **{step}**. First read the instructions and follow them exactly: "
         f"{PARTITION_DIR / spec['instructions']}\n"
-        f"Write `{out or spec['writes']}` in the shelf folder and nothing else.\n\n"
+        f"Write `{out or spec['writes']}` in that folder and nothing else.\n\n"
         f"{AGENT_RULES} Do not run `conjure partition` yourself: the caller does that.\n\n"
         f"{AGENT_REPLY}"
     )
 
 
 def _partition_step(
-    step: str, shelf: str, *, out: str, executor, model: str, dry_run: bool
+    step: str,
+    shelf: str,
+    *,
+    out: str,
+    executor,
+    model: str,
+    dry_run: bool,
+    where: str = "",
 ) -> dict:
-    prompt = partition_prompt(shelf, step, out=out)
+    prompt = partition_prompt(shelf, step, out=out, where=where)
     if dry_run:
         return {"prompt": prompt}
     task = {"id": f"partition-{step}", "model": model or PARTITION_STEPS[step]["model"]}
-    where = SimpleNamespace(
-        root=Path(shelf).resolve()
-    )  # the executor needs only ``root``
+    # the executor needs only ``root``
+    folder = SimpleNamespace(root=Path(where or shelf).expanduser().resolve())
     run = (resolve(executor) or executors.claude_code)(
-        [{"task": task, "prompt": prompt}], bundle=where, workers=1
+        [{"task": task, "prompt": prompt}], bundle=folder, workers=1
     )
+    for one in run or []:
+        if one.get("returncode"):
+            raise ConjureError(
+                f"The agent of step {step!r} stopped with status {one['returncode']}. "
+                f"It said: {one.get('reply') or '(nothing)'}"
+            )
     return {"ran": run}
 
 
@@ -894,6 +921,111 @@ def check_partition(shelf: str) -> dict:
     """
     frozen = _partition.freeze_accepted(Path(shelf))
     return {**_partition.check(Path(shelf)), "frozen": frozen}
+
+
+def roster(shelf: str, *, out: str = "", title: str = "", bundles: str = "") -> dict:
+    """Write the skill that says which of the accepted experts to ask.
+
+    It lists each expert's name, scope, "not for" line and example questions, from
+    ``experts.json``, and how to choose: one expert, or up to three when a question spans
+    them.
+
+    Args:
+        out: The folder the skill's own folder goes in (default: ``skills/`` in the shelf).
+        title: What the experts are about (default: the shelf folder's name).
+        bundles: The folder that holds the experts' bundles, to name the skill of each.
+    """
+    root = Path(shelf).expanduser().resolve()
+    return _routing.write_skill(
+        root,
+        Path(out).expanduser() if out else root / "skills",
+        title=title or root.name,
+        bundles=Path(bundles).expanduser() if bundles else None,
+    )
+
+
+def write_questions(
+    shelf: str,
+    *,
+    executor: Optional[Callable] = None,
+    model: str = "",
+    dry_run: bool = False,
+) -> dict:
+    """Have an agent write test questions from each chapter (``routing/questions.jsonl``),
+    for ``route``. Use another model than the one that named the experts, if you can.
+    Questions that are there already are kept: move their file away for new ones."""
+    if not dry_run:
+        root = Path(shelf).expanduser()
+        _partition.read_chapters(root)  # a shelf, with chapters to ask about
+        if (root / _routing.QUESTIONS_FILE).is_file():
+            raise ConjureError(
+                f"{root / _routing.QUESTIONS_FILE} is there already: move it to have new questions."
+            )
+        (root / _routing.ROUTING_DIR).mkdir(exist_ok=True)
+    return _partition_step(
+        "questions", shelf, out="", executor=executor, model=model, dry_run=dry_run
+    )
+
+
+def route(
+    shelf: str,
+    *,
+    seed: int = 0,
+    by_hand: bool = False,
+    executor: Optional[Callable] = None,
+    model: str = "",
+) -> dict:
+    """Test the experts' descriptions: an agent that sees only them says who answers each question.
+
+    Returns ``routing-report``. The experts need a name and a scope, not to be accepted: a
+    confused pair is a reason to change them first.
+
+    Args:
+        seed: Of the order the questions are given in.
+        by_hand: Run no agent: lay out the folder one works in, and return its brief. Then
+            ``conjure routing-report SHELF --routes FOLDER/routes.jsonl``.
+        model: Model tier for the agent (default sonnet).
+    """
+    # Away from the shelf, where the plan and the questions' chapters are
+    folder = Path(tempfile.mkdtemp(prefix="conjure-route-")).resolve()
+    routes = folder / _routing.ROUTES_FILE
+    is_kept = False
+    try:
+        _routing.prepare_router(Path(shelf).expanduser(), folder, seed=seed)
+        done = _partition_step(
+            "route",
+            shelf,
+            out="",
+            executor=executor,
+            model=model,
+            dry_run=by_hand,
+            where=str(folder),
+        )
+        is_kept = by_hand
+        if by_hand:
+            return {"folder": str(folder), **done}
+        return {**done, **routing_report(shelf, routes=str(routes))}
+    except ConjureError as e:
+        is_kept = routes.is_file() and routes.stat().st_size > 0
+        if not is_kept:
+            raise
+        raise ConjureError(f"{e} What it wrote is in {routes}.") from e
+    finally:
+        if not is_kept:
+            shutil.rmtree(folder, ignore_errors=True)
+
+
+def routing_report(shelf: str, *, routes: str = "") -> dict:
+    """How well the experts' descriptions route: hit rates, coverage, and who is taken for whom.
+
+    Args:
+        routes: The ``routes.jsonl`` written in the folder of ``conjure route --by-hand``,
+            to bring into the shelf first.
+    """
+    root = Path(shelf).expanduser()
+    if routes:
+        _routing.take_routes(root, Path(routes).expanduser())
+    return _routing.report(root)
 
 
 # --------------------------------------------------------------------------- split
@@ -987,6 +1119,10 @@ _dispatch_funcs = [
     partition,
     name_experts,
     check_partition,
+    roster,
+    write_questions,
+    route,
+    routing_report,
     split_chapters,
     *QUERY_VERBS,
     serve,
