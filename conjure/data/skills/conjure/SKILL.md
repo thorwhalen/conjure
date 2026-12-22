@@ -46,7 +46,7 @@ conjure check-partition <shelf>    # after the user edits experts.json and accep
 conjure build <books> --plan <shelf> --expert <id> --out <bundle>   # one bundle per accepted expert
 ```
 
-Show the user the plan (experts, their chapters, the baselines, the review proposals). Accepting an expert is the user's decision; never set `"status": "accepted"` in `experts.json` yourself. `build --plan` finds the chapter files through the `parts.json` that `split-chapters --chapters <shelf>/chapters.jsonl --source <book id>` writes. When its result has `notes`, look at what they ask you to check before you go on.
+Show the user the plan (experts, their chapters, the baselines, the review proposals). Accepting an expert is the user's decision; never set `"status": "accepted"` in `experts.json` yourself. `build --plan` finds the chapter files through the `parts.json` that `split-chapters --chapters <shelf>/chapters.jsonl --source <book id>` writes. Add `--gather copy|link|move` only when the user wants the chapter files in the bundle; `move` leaves the bundle with the only copy, so it is theirs to choose. When its result has `notes`, look at what they ask you to check before you go on.
 
 Reports, datasets or newer papers that belong beside an expert: `conjure supplement <bundle> <path> --when "<when to read it>"` lists them in its `AGENTS.md`, outside the corpus.
 

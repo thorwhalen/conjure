@@ -97,7 +97,9 @@ def carried_supplements(manifest: dict) -> list:
 def carries(manifest: dict) -> str:
     """One sentence on what of the sources the bundle carries."""
     if manifest.get("include_text", True):
-        return "It carries the sources' extracted text."
+        files = ", and the files it was read from (`sources/`)"
+        carried = files if manifest.get("originals") else ""
+        return f"It carries the sources' extracted text{carried}."
     return (
         "It carries no running text of the sources: paraphrase, quotations of at most 25 words, "
         "the formulas, the titles of numbered definitions and theorems, and the author's terms."

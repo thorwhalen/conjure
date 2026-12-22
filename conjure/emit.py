@@ -38,6 +38,8 @@ from conjure.base import (
     GISTS_FILE,
     GLOSSARY_FILE,
     LITERATURE_FILE,
+    ORIGINALS_DIR,
+    ORIGINALS_INDEX,
     PACKAGES_FILE,
     POSITIONS_FILE,
     TAKEAWAYS_FILE,
@@ -622,7 +624,21 @@ def write_agents_md(bundle: Bundle, manifest: dict) -> Path:
     )
     return write_text(
         bundle.root / "AGENTS.md",
-        body + supplements_section(manifest) + release_section(manifest),
+        body
+        + originals_section(manifest)
+        + supplements_section(manifest)
+        + release_section(manifest),
+    )
+
+
+def originals_section(manifest: dict) -> str:
+    """Where the chapters' own files are, when they were gathered (``build --gather``)."""
+    if not manifest.get("originals"):
+        return ""
+    return (
+        "\n## The chapters' own files\n\n"
+        f"`{ORIGINALS_DIR}/{ORIGINALS_INDEX}` gives the file of each source. Open one to check a "
+        "figure, a table or a page that the text does not render well.\n"
     )
 
 
@@ -661,7 +677,7 @@ def release_section(manifest: dict) -> str:
         "",
         "Never make this bundle, or a repository holding it, public as it is: "
         "`conjure check-release` holds it. First remove every copyrighted file: the source "
-        "files themselves (PDFs, ebooks), the extracted text (`corpus/*/text/`, the skill's "
+        "files themselves (PDFs, ebooks, `sources/`), the extracted text (`corpus/*/text/`, the skill's "
         "`references/parts/`, `assets/index.sqlite`) and any long extracts; or rebuild with "
         "`--no-text`. Then run `conjure check-release` again. Making it public is the owner's "
         "decision, never an agent's.",
