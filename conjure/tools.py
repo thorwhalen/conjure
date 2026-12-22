@@ -123,14 +123,14 @@ def build(
     instead: a source per chapter, home chapters first, from the files that
     ``split-chapters`` wrote. The title and scope are the expert's, and each
     chapter keeps the author, year, edition, identifier and rights of its row in
-    ``chapters.jsonl``; the arguments fill in what a row does not say.
+    ``chapters.jsonl``. The arguments fill in what the rows of one book lack.
 
     Reads and extracts every source (deterministic, no model calls), emits a
     working skill, and returns the plan of the judgement work the depth asks for.
 
     Args:
         sources: A file, a folder (one source per file) or a list of them. With
-            ``plan``: the folder (or folders) under which the books were split.
+            ``plan``: the folder under which the books were split.
         out: The bundle folder. Default: ``~/.local/share/conjure/bundles/<slug>``.
         title: The agent's title (default: the single source's file name).
         author: The author, for the voice and the knowledge boundary.
@@ -178,14 +178,23 @@ def build(
                 "leave out source_id and source_title."
             )
         shelf = Path(plan).expanduser()
+        if not shelf.exists():
+            raise ConjureError(f"No shelf at {plan}.")
         built, items = expert_sources(
             shelf if shelf.is_dir() else shelf.parent,
             expert,
             [sources] if isinstance(sources, (str, Path)) else sources,
+            given={k: v for k, v in given.items() if (k, v) != ("rights", "unknown")},
         )
-        items = [{**given, **item} for item in items]
+        items = [{**item, "rights": item["rights"] or rights} for item in items]
         label, scope = title or built["name"], scope or built["scope"]
         authors = {item["author"] for item in items}
+        if voice == "first" and len(authors) > 1:
+            named = ", ".join(sorted(a or "an author not given" for a in authors))
+            raise ConjureError(
+                f"voice='first' speaks as one author, and this expert's chapters are by {named}: "
+                "use the default reported voice, which keeps them apart."
+            )
         author = authors.pop() if len(authors) == 1 else ""
     else:
         files = expand_sources(sources)
@@ -299,7 +308,7 @@ def supplement(
     path: str,
     *,
     when: str = "",
-    rights: str = "unknown",
+    rights: str = "",
     remove: bool = False,
 ) -> dict:
     """Point the agent at material beside its corpus: a report, a dataset, a folder of papers.
@@ -310,16 +319,18 @@ def supplement(
 
     Args:
         bundle: The bundle folder.
-        path: A file or folder. It is recorded relative to the bundle, so keep the two together.
-        when: When to read it ("for results later than 2020"). Given again, it replaces the line.
-        rights: Its rights, as for a source. Inside the bundle it is published with
-            it, so ``check-release`` holds it until they are declared open.
+        path: A file or folder, best inside the bundle. It is recorded relative to the
+            bundle; with one outside, ``check-release`` holds the bundle.
+        when: When to read it ("for results later than 2020").
+        rights: Its rights, as for a source (default ``unknown``). It is published with
+            the bundle, so ``check-release`` holds it until they are declared open.
+            For a path already listed, ``when`` and ``rights`` change only if given.
         remove: Drop it from the list (the file stays).
     """
     b = _bundle(bundle)
     manifest = b.load()
     listed = {s["path"]: s for s in manifest.get("supplements", [])}
-    name = _relative(path, b.root)
+    name = path if path in listed else _relative(path, b.root)
     if remove:
         if name not in listed:
             raise ConjureError(
@@ -327,13 +338,16 @@ def supplement(
             )
         del listed[name]
     else:
-        if not Path(path).expanduser().exists():
+        known = listed.get(name, {})
+        when = " ".join(when.split()) or known.get("when", "")
+        rights = rights or known.get("rights", "unknown")
+        if not (b.root / name).exists():
             raise ConjureError(f"No file or folder at {path}.")
-        if not when.strip():
+        if not when:
             raise ConjureError(
                 "Say when the agent should read it: --when 'for results later than 2020'."
             )
-        listed[name] = {"path": name, "when": " ".join(when.split()), "rights": rights}
+        listed[name] = {"path": name, "when": when, "rights": rights}
     manifest["supplements"] = list(listed.values())
     log_event(manifest, f"{'removed' if remove else 'added'} supplement {name}")
     b.save(manifest)
@@ -343,9 +357,17 @@ def supplement(
 
 
 def _relative(path: str, root: Path) -> str:
-    """``path`` as written from ``root``, with forward slashes."""
+    """``path`` as written from ``root``, with forward slashes.
+
+    A link inside ``root`` stays inside, wherever it points: what is published is
+    the folder with what its links hold.
+    """
+    here = Path(os.path.abspath(Path(path).expanduser()))
+    for folder in here.parents:
+        if folder.exists() and folder.resolve() == root:
+            return here.relative_to(folder).as_posix()
     try:
-        return Path(os.path.relpath(Path(path).expanduser().resolve(), root)).as_posix()
+        return Path(os.path.relpath(here.resolve(), root)).as_posix()
     except ValueError as e:  # Windows: another drive
         raise ConjureError(f"{path} is on another drive than the bundle: {e}.") from e
 

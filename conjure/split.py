@@ -92,7 +92,7 @@ def chapter_ranges(pdf, *, level: int = 0, outline_from=None) -> list:
 def ranges_from_table(rows, *, source: str = "", labels: Optional[list] = None) -> list:
     """Page ranges from chapter-table rows (``chapters.jsonl``) that give ``pages``.
 
-    Keeps the rows of ``source`` (all rows if empty) whose ``pages`` read
+    Keeps the rows of ``source`` (may be left out when the table is of one book) whose ``pages`` read
     ``"first-last"`` or a single page, in order. Pages are the book's page labels
     (``"vii-xi"``, ``"143-162"``), as anchors cite them: give the PDF's
     ``labels`` (:func:`page_labels`) to turn them into physical pages. Without
@@ -105,11 +105,16 @@ def ranges_from_table(rows, *, source: str = "", labels: Optional[list] = None) 
     >>> [(r["first"], r["last"]) for r in ranges_from_table([{"title": "Preface", "pages": "ii-iii"}, {"title": "One", "pages": "1-2"}], labels=["Cover", "i", "ii", "iii", "1", "2"])]
     [(3, 4), (5, 6)]
     """
+    rows = [r for r in rows if not source or r.get("source") == source]
+    books = sorted({str(r["source"]) for r in rows if r.get("source")})
+    if len(books) > 1:
+        raise ConjureError(
+            f"The table has the chapters of several books ({', '.join(books)}): say which one "
+            "this PDF is, with --source."
+        )
     out = []
     cursor = 0  # physical index where the search for the next label starts
     for row in rows:
-        if source and row.get("source") != source:
-            continue
         pages = str(row.get("pages") or "").replace("–", "-").strip()
         if not pages:
             continue

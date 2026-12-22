@@ -13,7 +13,8 @@ ROWS = [
     {"source": LONG, "chapter": "3", "title": "Sourdough", "author": "Ada Quill", "year": 2001,
      "rights": "cc-by", "book": "Bread", "themes": ["bread"]},
     {"source": LONG, "chapter": "4", "title": "Rye", "author": "Ada Quill", "themes": ["bread"]},
-    {"source": "soups", "sections": "1.1-1.4", "title": "Broth", "author": "Bo Reed", "themes": ["soup", "bread"]},
+    {"source": "soups", "sections": "1.1-1.4", "title": "Broth", "author": "Bo Reed", "year": "1980",
+     "rights": "own-work", "themes": ["soup", "bread"]},
     {"source": "soups", "chapter": "2", "title": "Stock", "author": "Bo Reed", "themes": ["soup"]},
 ]  # fmt: skip
 
@@ -21,11 +22,11 @@ ROWS = [
 def _split(folder, files):
     """What ``split-chapters`` leaves in ``folder``, in Markdown: ``[(chapter id, part, text)]``."""
     folder.mkdir(parents=True)
-    listed = []
+    listed, titles = [], {P.chapter_id(r): r["title"] for r in ROWS}
     for n, (cid, part, text) in enumerate(files):
         name = f"{n:02d}.md"
         (folder / name).write_text(f"# Part {n}\n\n{text}\n", encoding="utf-8")
-        listed.append({"file": name, "id": cid, "part": part})
+        listed.append({"file": name, "id": cid, "part": part, "title": titles.get(cid, "Index")})
     (folder / "parts.json").write_text(json.dumps({"files": listed}), encoding="utf-8")
 
 
@@ -75,8 +76,32 @@ def test_an_accepted_expert_becomes_a_bundle_with_each_chapters_author_and_right
 
 
 def test_the_first_person_needs_one_author_over_all_the_chapters(shelf):
-    with pytest.raises(ConjureError, match="one author"):
+    with pytest.raises(ConjureError, match="chapters are by Ada Quill, Bo Reed"):
         _build(shelf, voice="first", author="Ada Quill")
+
+
+def test_an_argument_is_never_said_of_two_books(shelf):
+    for field in ("edition", "identifier"):  # no row gives either
+        with pytest.raises(ConjureError, match=f"{field}='x' would be said of 2 books"):
+            _build(shelf, **{field: "x"})
+    assert not (shelf.parent / "bread-expert").exists()
+
+
+def test_a_split_that_does_not_match_the_shelf_is_refused(shelf):
+    """Its files would carry one book's text under another's author."""
+    parts = shelf.parent / "books" / "bread" / "parts.json"
+    made = json.loads(parts.read_text(encoding="utf-8"))
+    # split without --source: the other book's chapters cut from this PDF
+    (shelf.parent / "books" / "soups" / "parts.json").replace(shelf / "aside.json")
+    other = {**made["files"][3], "id": P.chapter_id(ROWS[2]), "title": "Broth"}
+    parts.write_text(json.dumps({"files": [*made["files"][:3], other]}), encoding="utf-8")
+    with pytest.raises(ConjureError, match="chapters of several books .*--source"):
+        _build(shelf)
+    # split before the chapters were renumbered
+    made["files"][2]["title"] = "Sourdough"
+    parts.write_text(json.dumps(made), encoding="utf-8")
+    with pytest.raises(ConjureError, match="'Sourdough', but the shelf calls that chapter 'Rye'"):
+        _build(shelf)
 
 
 def test_an_expert_that_is_not_ready_is_refused(shelf):
@@ -85,6 +110,7 @@ def test_an_expert_that_is_not_ready_is_refused(shelf):
         ({"expert": "jam"}, "no expert 'jam'. Accepted: bread; all: bread, soup"),
         ({"expert": ""}, "go together"),
         ({"source_id": "x"}, "leave out source_id"),
+        ({"plan": str(shelf / "typo")}, "No shelf at"),
     ]:
         with pytest.raises(ConjureError, match=message):
             _build(shelf, **wrong)
@@ -117,24 +143,52 @@ def test_supplements_are_listed_apart_and_held_when_inside(shelf):
     tools.supplement(str(out), str(report), when="for results\nlater than 2001")
     agents = (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "- `../since-2001.md`: for results later than 2001\n" in agents
-    assert tools.check_release(str(out))["ok"]  # beside the bundle: not published with it
+    with pytest.raises(ConjureError, match="outside the bundle"):
+        tools.check_release(str(out))  # its readers would not have it
+    tools.supplement(str(out), "../since-2001.md", remove=True)  # as it is listed
+    assert tools.check_release(str(out))["ok"]
     tools.supplement(str(out), str(inside), when="for flour data")
     with pytest.raises(ConjureError, match=r"extra/table.csv \(rights: unknown\)"):
         tools.check_release(str(out))
     assert "Before this bundle is made public" in (out / "AGENTS.md").read_text(encoding="utf-8")
-    tools.supplement(str(out), str(inside), when="for flour data", rights="cc0")
+    tools.supplement(str(out), str(inside), rights="cc0")  # the line stays
+    tools.supplement(str(out), str(inside), when="for data on flour")  # the rights stay
     assert tools.check_release(str(out))["ok"]
     assert "`extra/table.csv` (rights: cc0)" in (out / "NOTICE.md").read_text(encoding="utf-8")
     tools.emit(str(out))  # regenerated from the manifest
     assert "extra/table.csv" in (out / "AGENTS.md").read_text(encoding="utf-8")
+    tools.supplement(str(out), str(report), when="for later results")
     report.replace(report.with_name("moved.md"))
     assert any("since-2001.md: not there" in p for p in tools.lint(str(out))["problems"])
     left = tools.supplement(str(out), str(report), remove=True)["supplements"]
     assert [s["path"] for s in left] == ["extra/table.csv"]
     for wrong, message in [
         ({"path": str(report), "when": "x"}, "No file"),
-        ({"path": str(inside)}, "Say when"),
+        ({"path": str(out / "NOTICE.md")}, "Say when"),
         ({"path": str(report), "remove": True}, "is not a supplement"),
     ]:
         with pytest.raises(ConjureError, match=message):
             tools.supplement(str(out), **wrong)
+
+
+def test_a_link_inside_the_bundle_is_published_with_what_it_points_at(shelf):
+    out, _ = _build(shelf, rights="cc-by")
+    report = shelf.parent / "closed.md"
+    report.write_text("x", encoding="utf-8")
+    try:
+        (out / "report.md").symlink_to(report)
+    except OSError:
+        pytest.skip("no links here")
+    listed = tools.supplement(str(out), str(out / "report.md"), when="for later results")
+    assert listed["supplements"][0]["path"] == "report.md"
+    with pytest.raises(ConjureError, match="report.md .rights: unknown"):
+        tools.check_release(str(out))
+
+
+def test_the_edition_keeps_its_short_flag(capsys, monkeypatch):
+    from conjure import __main__ as cli
+
+    monkeypatch.setattr("sys.argv", ["conjure", "build", "--help"])
+    with pytest.raises(SystemExit):
+        cli.main()
+    assert "-e EDITION" in capsys.readouterr().out

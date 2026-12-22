@@ -14,9 +14,10 @@ under the size cap gives one source per file, in order.
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Optional
 
 from conjure.base import ConjureError, slugify
 from conjure.partitioning import check, read_chapters, read_plan
@@ -26,11 +27,13 @@ from conjure.split import MANIFEST_FILE
 BOOK_FIELDS = ("author", "year", "edition", "identifier", "rights")
 
 
-def chapter_files(folders: Iterable) -> dict:
+def chapter_files(folders: Iterable, rows: dict) -> dict:
     """``{chapter id: [its files, in order]}`` from every ``parts.json`` under ``folders``.
 
-    Two manifests holding the same chapter are an error naming both: which one is
-    right is not ours to guess.
+    ``rows`` are the shelf's chapters by id. What would put one author's text under
+    another's name is an error: a chapter that two manifests hold, a manifest (one
+    PDF) holding chapters of several books, and a file whose title is not its
+    chapter's, as when the table was renumbered after the split.
     """
     found, where = {}, {}
     manifests = {
@@ -41,10 +44,24 @@ def chapter_files(folders: Iterable) -> dict:
     for manifest in sorted(manifests):
         chapters = {}
         for f in json.loads(manifest.read_text(encoding="utf-8")).get("files", []):
-            if f.get("id"):
-                chapters.setdefault(f["id"], []).append(
-                    (f.get("part") or 1, manifest.parent / f["file"])
+            if f.get("id") not in rows:
+                continue
+            title, written = rows[f["id"]]["title"], f.get("title") or ""
+            if _words(title) != _words(written):
+                raise ConjureError(
+                    f"{manifest} says {f['file']} is {f['id']}, {written!r}, but the shelf calls "
+                    f"that chapter {title!r}. If the chapters were renumbered, split the book "
+                    "again; if only the title was edited, edit it in parts.json too."
                 )
+            chapters.setdefault(f["id"], []).append(
+                (f.get("part") or 1, manifest.parent / f["file"])
+            )
+        books = sorted({rows[cid]["source"] for cid in chapters})
+        if len(books) > 1:
+            raise ConjureError(
+                f"{manifest} is one PDF split into the chapters of several books "
+                f"({', '.join(books)}). Split it again with `--source <book id>`."
+            )
         for cid, files in chapters.items():
             if cid in where:
                 raise ConjureError(
@@ -53,6 +70,10 @@ def chapter_files(folders: Iterable) -> dict:
             where[cid] = manifest
             found[cid] = [path for _, path in sorted(files)]
     return found
+
+
+def _words(title: str) -> list:
+    return re.findall(r"\w+", str(title).lower())
 
 
 def ready_expert(shelf: Path, expert: str) -> dict:
@@ -88,17 +109,29 @@ def ready_expert(shelf: Path, expert: str) -> dict:
     return found
 
 
-def expert_sources(shelf, expert: str, folders: Iterable) -> tuple:
+def expert_sources(
+    shelf, expert: str, folders: Iterable, *, given: Optional[dict] = None
+) -> tuple:
     """``(expert, sources)``: the plan's entry, and one record per file to build it from.
 
     A record holds ``path``, ``source_id``, ``title``, ``chapter`` (its id), ``role``
-    (``home`` or ``ref``) and the :data:`BOOK_FIELDS` its row gives.
+    (``home`` or ``ref``) and the :data:`BOOK_FIELDS` of its row. ``given`` holds
+    values for the fields rows lack: of one book only, since one author, year or
+    licence is not true of two.
     """
     shelf = Path(shelf).expanduser()
     entry = ready_expert(shelf, expert)
     rows = {c["id"]: c for c in read_chapters(shelf)}
-    files = chapter_files(folders)
     wanted = [(cid, role) for role in ("home", "ref") for cid in entry[role]]
+    given = {k: str(v) for k, v in (given or {}).items() if v}
+    for k in given:
+        books = sorted({rows[c]["source"] for c, _ in wanted if not rows[c].get(k)})
+        if len(books) > 1:
+            raise ConjureError(
+                f"{k}={given[k]!r} would be said of {len(books)} books ({', '.join(books)}): "
+                f"write each one's {k} in its rows of chapters.jsonl instead."
+            )
+    files = chapter_files(folders, rows)
     missing = [cid for cid, _ in wanted if cid not in files]
     if missing:
         raise ConjureError(
@@ -125,7 +158,7 @@ def expert_sources(shelf, expert: str, folders: Iterable) -> tuple:
                     "title": _title(row) + part,
                     "chapter": cid,
                     "role": role,
-                    **{k: str(row[k]) for k in BOOK_FIELDS if row.get(k)},
+                    **{k: str(row.get(k) or given.get(k, "")) for k in BOOK_FIELDS},
                 }
             )
     return entry, sources

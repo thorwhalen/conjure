@@ -6,8 +6,9 @@ are held until declared:
 
 - **source text** whose rights are not open (:data:`OPEN_RIGHTS`): declare the
   rights, rebuild with ``--no-text``, or pass ``allow_text``;
-- **a supplement inside the bundle** (``conjure supplement``) whose rights are not
-  open, on the same terms;
+- **a supplement** (``conjure supplement``) inside the bundle whose rights are not
+  open, on the same terms, or one outside it, which readers would not have and
+  whose path says where things are on the builder's machine;
 - **first-person voice** (``voice="first"``, the agent speaking as the author)
   until the author's consent is recorded, or the author is recorded as deceased,
   or ``allow_first_person`` is passed.
@@ -53,9 +54,18 @@ def check_release(
                 f"declare each source's rights ({', '.join(OPEN_RIGHTS)}) with `conjure rights`, "
                 "or rebuild without text (`--no-text`), or pass `--allow-text` to take responsibility."
             )
+    inside = carried_supplements(manifest)
+    outside = [s for s in manifest.get("supplements", []) if s not in inside]
+    if outside:
+        problems.append(
+            f"{len(outside)} supplement(s) lie outside the bundle, so AGENTS.md points at files "
+            "its readers will not have. Before publishing: move them into the bundle's folder "
+            "and list them again, and drop the old lines (`conjure supplement <bundle> <path> "
+            "--remove`)."
+        )
     closed = [
         f"{s['path']} (rights: {s['rights']})"
-        for s in carried_supplements(manifest)
+        for s in inside
         if s["rights"] not in OPEN_RIGHTS
     ]
     if closed and not allow_text:
@@ -63,8 +73,8 @@ def check_release(
             "The bundle's folder holds "
             + ", ".join(closed)
             + ", added beside the corpus. Before publishing: declare its rights "
-            f"({', '.join(OPEN_RIGHTS)}) with `conjure supplement ... --rights`, or move it out, "
-            "or pass `--allow-text` to take responsibility."
+            f"({', '.join(OPEN_RIGHTS)}) with `conjure supplement <bundle> <path> --rights ...`, "
+            "or move it out and drop it (`--remove`), or pass `--allow-text` to take responsibility."
         )
     if manifest.get("voice") == "first" and not allow_first_person:
         if manifest.get("consent") not in CONSENTS:

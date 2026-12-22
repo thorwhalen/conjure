@@ -36,7 +36,7 @@ or run it yourself, task by task, with subagents:
 
 ## Several books: decide the experts first
 
-When the user has several books on overlapping subjects, do not build one expert per book by default. Put one row per chapter in `<shelf>/chapters.jsonl` (`source`, `chapter`, `title`, `synopsis`, and `author`, `kind`, draft `themes` when known), then:
+When the user has several books on overlapping subjects, do not build one expert per book by default. Put one row per chapter in `<shelf>/chapters.jsonl` (`source`, `chapter`, `title`, `synopsis`, and `author`, `book`, `year`, `edition`, `identifier`, `rights`, `kind`, draft `themes` when known), then:
 
 ```bash
 conjure label-chapters <shelf>     # agent: labels.jsonl (add --second, on another model, for a stability check)

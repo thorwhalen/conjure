@@ -109,6 +109,13 @@ def test_ranges_from_a_chapter_table(tmp_path):
         S.ranges_from_table([{"title": "x", "pages": "iv-x"}])
 
 
+def test_a_table_of_several_books_needs_the_source():
+    rows = [{"source": s, "title": s, "pages": "1-2"} for s in ("b", "c")]
+    with pytest.raises(ConjureError, match=r"several books \(b, c\).*--source"):
+        S.ranges_from_table(rows)
+    assert len(S.ranges_from_table(rows, source="c")) == len(S.ranges_from_table(rows[:1])) == 1
+
+
 def test_chapter_files_keep_page_labels_and_inner_bookmarks(tmp_path):
     writer = pypdf.PdfWriter()
     for _ in range(8):

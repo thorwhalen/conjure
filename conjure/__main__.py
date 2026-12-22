@@ -15,6 +15,11 @@ from conjure.base import ConjureError
 from conjure.tools import _dispatch_funcs
 
 
+#: What a flag is called when the first letters of the parameters do not decide it.
+#: ``-e`` was ``--edition`` before ``--expert`` came.
+CONFIG = {"build": {"edition": {"flags": ["-e", "--edition"]}}}
+
+
 def egress(result, *, out=None, err=None) -> int:
     """Print ``result`` as JSON; return the exit code."""
     if result is None:
@@ -31,7 +36,9 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a code page
         sys.stdout.reconfigure(encoding="utf-8")
     try:
-        code = cw.dispatch(_dispatch_funcs, prog="conjure", egress=egress)
+        code = cw.dispatch(
+            _dispatch_funcs, prog="conjure", egress=egress, config=CONFIG
+        )
     except ConjureError as e:
         print(f"conjure: {e}", file=sys.stderr)
         code = 1
