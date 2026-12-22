@@ -58,8 +58,7 @@ def gather(
       expert only shares (its ``role`` is ``ref``) is linked: it is its own expert's to
       move. So is a file that is a link already, as one moved into another bundle is.
 
-    A file the bundle holds already stays as it is. After a move, a link that leads to where
-    the bundle was before is made to lead here. ``save()`` writes ``manifest``: it is called
+    A file the bundle holds already stays as it is. ``save()`` writes ``manifest``: it is called
     after each file, and before a moved one gives way, so what is on the disk always says
     what the bundle holds.
     """
@@ -99,22 +98,23 @@ def gather(
             here = root / src["original"]["path"]
             if sid in moving:
                 _give_way(origin, here)
-            if how == "move" and sid in mine and not src["original"]["link"]:
-                for link in dead[src["file"]]:
-                    if os.readlink(link).endswith(
-                        os.path.normpath(src["original"]["path"])
-                    ):
-                        _put_link(link, here)
     except (OSError, ConjureError) as e:
+        moved = (
+            f"Files moved before that are in {root / ORIGINALS_DIR}, with a link in their "
+            "place, and may have no other copy: do not delete the bundle. "
+        )
         raise ConjureError(
-            f"Stopped: {str(e).rstrip('.')}. Files moved before that are in {root / ORIGINALS_DIR}, with a link "
-            "in their place, and may have no other copy: do not delete the bundle. Run the "
-            "same command again to go on."
+            f"Stopped: {str(e).rstrip('.')}. {moved if how == 'move' else ''}"
+            "Run the same command again to go on."
         ) from e
     return [
         f"Files of its own chapters are links to files in {folder}, moved there before, "
         "or never here: keep that folder where it is."
         for folder in sorted(elsewhere)
+    ] + [
+        f"{link} is a link that leads nowhere, and was left as it is. If a bundle was renamed "
+        "or moved, put it back where it was."
+        for link in dead
     ]
 
 
@@ -151,28 +151,30 @@ def _check_folders(root: Path, sources: dict) -> None:
 
 
 def _origins(sources: dict, folders: Iterable, *, needed: list) -> tuple:
-    """``({source id: its file under folders}, {file name: [links that lead nowhere]})``.
+    """``({source id: its file under folders}, [links that lead nowhere])``.
 
     Files are known by name and hash, and an error if a ``needed`` one is not there. A file
     is taken before a link to one. Bundles are not searched: their files are theirs.
     """
     names = {src["file"] for src in sources.values()}
-    found, dead = defaultdict(list), defaultdict(list)
+    found, dead = defaultdict(list), []
     for folder in folders:
         top = Path(os.path.abspath(Path(folder).expanduser()))
-        if not top.exists():
+        if not os.path.lexists(top):
             raise ConjureError(f"Nothing at {folder}.")
-        real = top.resolve()
+        is_folder = top.is_dir()
+        # a file given by name may be a link by now, to where it was moved
+        real = top.resolve() if is_folder else top.parent.resolve()
         if any((above / MANIFEST_FILE).is_file() for above in (real, *real.parents)):
             raise ConjureError(
                 f"{folder} is in a bundle: give the folder the bundle was built from."
             )
-        for path in [top] if top.is_file() else _files_under(top):
+        for path in _files_under(top) if is_folder else [top]:
             if path.name in names:
                 if path.is_file():
                     found[path.name].append(_Origin(path, _seen(path)))
                 elif path.is_symlink():
-                    dead[path.name].append(path)
+                    dead.append(path)
     hashes = {o: sha256_file(o.path) for files in found.values() for o in files}
     origins, used = {}, set()
     for sid, src in sources.items():
@@ -291,7 +293,7 @@ def _give_way(origin: _Origin, here: Path) -> None:
 
 def _put_link(place: Path, here: Path) -> None:
     """Have ``place`` be a link to ``here``, in one step."""
-    link = place.with_name(f".{place.name}.{secrets.token_hex(4)}")
+    link = place.with_name(f".conjure-{secrets.token_hex(4)}")
     link.symlink_to(here.resolve())
     try:
         link.replace(place)

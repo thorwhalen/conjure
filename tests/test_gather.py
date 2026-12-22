@@ -287,13 +287,42 @@ def test_a_link_run_that_stopped_goes_on(shelf, books, links, monkeypatch):  # n
     assert _gather(out, books, "copy")["files"] == FILES and not _links(out)
 
 
-def test_a_bundle_that_was_renamed_gets_its_links_back(shelf, books, links):  # noqa: F811
+def test_links_that_lead_nowhere_are_left_and_named(shelf, books, links):  # noqa: F811
+    """They may be another bundle's, or the user's own: only their owner knows."""
     before, (out, _) = _files(books), _build(shelf)
     _gather(out, books, "move")
-    new = out.rename(out.with_name("bread-2"))
-    assert _files(books) != before  # the links lead nowhere
-    _gather(new, books, "move")
+    link = books / "bread" / "02.md"
+    new, led_to = out.rename(out.with_name("bread-2")), os.readlink(link)
+    notes = _gather(new, books, "move")["notes"]
+    assert os.readlink(link) == led_to and any(str(link) in n for n in notes)
+    new.rename(out)
+    assert _files(books) == before and "notes" not in _gather(out, books, "move")
+
+
+def test_files_given_by_name_go_on_too(shelf, books, links, monkeypatch):  # noqa: F811
+    before, (out, _) = _files(books), _build(shelf)
+    files = sorted(p for p in books.rglob("*") if p.is_file())
+    give_way, done = originals._give_way, []
+
+    def second_stops(*args):
+        if done:
+            raise OSError("No space left on device")
+        done.append(give_way(*args))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(originals, "_give_way", second_stops)
+        with pytest.raises(ConjureError, match="do not delete the bundle"):
+            tools.gather(str(out), [str(f) for f in files], how="move")
+    assert tools.gather(str(out), [str(f) for f in files], how="move")["files"] == FILES
     assert _files(books) == before and len(_links(books)) == 3
+
+
+def test_a_file_with_a_very_long_name_can_be_moved(tmp_path, links):
+    place, here = tmp_path / ("a" * 252 + ".md"), tmp_path / "here.md"
+    for file in (place, here):
+        file.write_text("x", encoding="utf-8")
+    originals._put_link(place, here)
+    assert place.is_symlink()
 
 
 def test_a_link_of_the_users_own_is_followed_and_not_called_moved(shelf, books, links):  # noqa: F811
