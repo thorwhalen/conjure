@@ -1,4 +1,4 @@
-> built 2026-12-22 03:44 UTC from 94295af (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-22 04:13 UTC from 21883d3 (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -77,6 +77,8 @@ conjure split-chapters scan-ocr.pdf --outline-from book.pdf            # an OCR 
 conjure split-chapters scan.pdf --chapters chapters.jsonl --source b1  # no bookmarks: pages from a chapter table
 conjure split-chapters book.pdf --by size --max-mb 95                  # whole book in parts under the cap
 ```
+
+When one PDF binds several works and each starts again at page 1, a table’s pages alone do not say which work is meant. The command then stops and names both places; `--first-page N` (the physical page where this work’s pages start) settles it. When a later chapter may be in the wrong work, it cuts and says so under `notes`: open those pages. This works from the PDF’s page labels. A scan often has none: its pages are only counted, so the table must give physical pages, and nothing can be noticed for you.
 
 A chapter over the cap becomes `-part1`, `-part2` files; `parts.json` maps chapters and pages to files and lists any pages no file holds.
 
@@ -365,16 +367,16 @@ under the size cap gives one source per file, in order.
 
 ### Functions
 
-| [`chapter_files`](_autosummary/conjure.assemble.html.md#conjure.assemble.chapter_files)(folders, rows)                      | `{chapter id: [its files, in order]}` from every `parts.json` under `folders`.              |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| [`expert_sources`](_autosummary/conjure.assemble.html.md#conjure.assemble.expert_sources)(shelf, expert, folders, \*[, ...]) | `(expert, sources)`: the plan's entry, and one record per file to build it from.            |
-| [`ready_expert`](_autosummary/conjure.assemble.html.md#conjure.assemble.ready_expert)(shelf, expert)                       | The accepted `expert` of a shelf's plan, as decided; a `ConjureError` says what is missing. |
+| [`chapter_files`](_autosummary/conjure.assemble.html.md#conjure.assemble.chapter_files)(folders, rows, \*[, notes])         | `{chapter id: [its files, in order]}` from every `parts.json` under `folders`.                    |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
+| [`expert_sources`](_autosummary/conjure.assemble.html.md#conjure.assemble.expert_sources)(shelf, expert, folders, \*[, ...]) | `(expert, sources)`: the plan's entry with its `notes`, and one record per file to build it from. |
+| [`ready_expert`](_autosummary/conjure.assemble.html.md#conjure.assemble.ready_expert)(shelf, expert)                       | The accepted `expert` of a shelf's plan, as decided; a `ConjureError` says what is missing.       |
 
 ### conjure.assemble.BOOK_FIELDS *= ('author', 'year', 'edition', 'identifier', 'rights')*
 
 What a chapter row may say of its book, passed on to the source built from it.
 
-### conjure.assemble.chapter_files(folders, rows)
+### conjure.assemble.chapter_files(folders, rows, `*`, notes=None)
 
 `{chapter id: [its files, in order]}` from every `parts.json` under `folders`.
 
@@ -384,12 +386,16 @@ PDF) holding chapters of several books, the same pages of one PDF given to two
 books, and a file whose title or pages are not its chapter’s, as when the table
 was corrected after the split.
 
+Two books cut from separate pages of one PDF are right when it binds two works, and
+wrong when the second was split from the first one’s file. The files cannot tell, so
+`(the books, a line about it)` is added to `notes`.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 ### conjure.assemble.expert_sources(shelf, expert, folders, `*`, given=None)
 
-`(expert, sources)`: the plan’s entry, and one record per file to build it from.
+`(expert, sources)`: the plan’s entry with its `notes`, and one record per file to build it from.
 
 A record holds `path`, `source_id`, `title`, `chapter` (its id), `role`
 (`home` or `ref`) and the [`BOOK_FIELDS`](_autosummary/conjure.assemble.html.md#conjure.assemble.BOOK_FIELDS) of its row. `given` holds
@@ -1777,7 +1783,7 @@ chapters (`chapters.jsonl`) to files and nothing is lost unnoticed.
 | [`capped`](_autosummary/conjure.split.html.md#conjure.split.capped)(reader, first, last, \*, max_bytes[, keep]) | `[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.        |
 | [`chapter_ranges`](_autosummary/conjure.split.html.md#conjure.split.chapter_ranges)(pdf, \*[, level, outline_from])     | `[{"title", "first", "last"}]` (1-based pages) for the bookmarks at `level`.       |
 | [`page_labels`](_autosummary/conjure.split.html.md#conjure.split.page_labels)(pdf)                                   | The page labels of a PDF, one string per physical page (physical numbers if none). |
-| [`ranges_from_table`](_autosummary/conjure.split.html.md#conjure.split.ranges_from_table)(rows, \*[, source, labels])      | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.          |
+| [`ranges_from_table`](_autosummary/conjure.split.html.md#conjure.split.ranges_from_table)(rows, \*[, source, labels, ...]) | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.          |
 | [`split_pdf`](_autosummary/conjure.split.html.md#conjure.split.split_pdf)(pdf, out_dir, \*[, by, level, ...])      | Write one PDF per chapter (`by="chapters"`) or per size part (`by="size"`).        |
 
 ### conjure.split.book_outline(pdf)
@@ -1818,7 +1824,7 @@ The page labels of a PDF, one string per physical page (physical numbers if none
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### conjure.split.ranges_from_table(rows, `*`, source='', labels=None)
+### conjure.split.ranges_from_table(rows, `*`, source='', labels=None, first_page=0, notes=None)
 
 Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.
 
@@ -1829,6 +1835,14 @@ Keeps the rows of `source` (may be left out when the table is of one book) whose
 `labels`, or for a number the labels lack, a number is a physical page.
 Neighbouring ranges may share a page, where one chapter ends and the next
 begins on it.
+
+When the page the first row starts on is in several places of the PDF (two works
+bound together, front matter numbered like the body), the table alone does not say
+where to cut: that is refused, until `first_page` gives the physical page where
+this table’s pages start. A chapter that would hold its own page range twice runs into
+another work, and is refused too. Any other row that may be in the wrong work is cut at
+the next place that fits, and a line about it is added to `notes`: one cut beyond a
+point where the numbers restart, or one whose first page is in several places.
 
 ```pycon
 >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
@@ -2134,7 +2148,7 @@ Serve a built agent’s corpus as an MCP server over stdio (needs `conjure[mcp]`
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.split_chapters(pdf, `*`, out='', by='chapters', level=0, max_mb=95.0, outline_from='', chapters='', source='')
+### conjure.tools.split_chapters(pdf, `*`, out='', by='chapters', level=0, max_mb=95.0, outline_from='', chapters='', source='', first_page=0)
 
 Split a book’s PDF into one PDF per chapter, each under a size cap.
 
@@ -2155,6 +2169,8 @@ See [`conjure.split`](_autosummary/conjure.split.html.md#module-conjure.split).
     `pages` (the book’s page labels, as anchors cite them): cut there
     instead of at bookmarks (for a PDF with none).
   * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The rows of `chapters` to use (their `source` id).
+  * **first_page** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The physical page where the pages of `chapters` start, for a
+    PDF whose page numbers restart (several works in one file).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -2247,7 +2263,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 03:44 UTC** from commit 94295af on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-22 04:13 UTC** from commit 21883d3 on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2256,7 +2272,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 94295af03df6dddbf8f885a7db5cdd1e740fafdf |
+| Commit              | 21883d3b8ba8e1080c324d29b231e4e2c8e794f6 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2267,9 +2283,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 50965421380                                                                   |
+| Run          | 50969772687                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 94295af03df6dddbf8f885a7db5cdd1e740fafdf (in the history of the built commit) |
+| Event commit | 21883d3b8ba8e1080c324d29b231e4e2c8e794f6 (in the history of the built commit) |
 
 ## Tools
 
@@ -2300,7 +2316,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout 94295af03df6dddbf8f885a7db5cdd1e740fafdf
+git checkout 21883d3b8ba8e1080c324d29b231e4e2c8e794f6
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

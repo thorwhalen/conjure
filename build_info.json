@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T03:44:23Z",
+  "built_at": "2026-12-22T04:13:25Z",
   "package": {
     "name": "conjure",
     "version": "0.0.1",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "94295af03df6dddbf8f885a7db5cdd1e740fafdf",
-    "short_commit": "94295af",
+    "commit": "21883d3b8ba8e1080c324d29b231e4e2c8e794f6",
+    "short_commit": "21883d3",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/conjure",
-    "commit_url": "https://github.com/thorwhalen/conjure/commit/94295af03df6dddbf8f885a7db5cdd1e740fafdf",
+    "commit_url": "https://github.com/thorwhalen/conjure/commit/21883d3b8ba8e1080c324d29b231e4e2c8e794f6",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/conjure",
-    "sha": "94295af03df6dddbf8f885a7db5cdd1e740fafdf",
+    "sha": "21883d3b8ba8e1080c324d29b231e4e2c8e794f6",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50965421380",
-    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/50965421380",
+    "run_id": "50969772687",
+    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/50969772687",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -64,7 +64,7 @@
     "relation": "unknown",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout 94295af03df6dddbf8f885a7db5cdd1e740fafdf\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout 21883d3b8ba8e1080c324d29b231e4e2c8e794f6\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

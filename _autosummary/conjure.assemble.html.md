@@ -18,16 +18,16 @@ under the size cap gives one source per file, in order.
 
 ### Functions
 
-| [`chapter_files`](#conjure.assemble.chapter_files)(folders, rows)                      | `{chapter id: [its files, in order]}` from every `parts.json` under `folders`.              |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| [`expert_sources`](#conjure.assemble.expert_sources)(shelf, expert, folders, \*[, ...]) | `(expert, sources)`: the plan's entry, and one record per file to build it from.            |
-| [`ready_expert`](#conjure.assemble.ready_expert)(shelf, expert)                       | The accepted `expert` of a shelf's plan, as decided; a `ConjureError` says what is missing. |
+| [`chapter_files`](#conjure.assemble.chapter_files)(folders, rows, \*[, notes])         | `{chapter id: [its files, in order]}` from every `parts.json` under `folders`.                    |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
+| [`expert_sources`](#conjure.assemble.expert_sources)(shelf, expert, folders, \*[, ...]) | `(expert, sources)`: the plan's entry with its `notes`, and one record per file to build it from. |
+| [`ready_expert`](#conjure.assemble.ready_expert)(shelf, expert)                       | The accepted `expert` of a shelf's plan, as decided; a `ConjureError` says what is missing.       |
 
 ### conjure.assemble.BOOK_FIELDS *= ('author', 'year', 'edition', 'identifier', 'rights')*
 
 What a chapter row may say of its book, passed on to the source built from it.
 
-### conjure.assemble.chapter_files(folders, rows)
+### conjure.assemble.chapter_files(folders, rows, `*`, notes=None)
 
 `{chapter id: [its files, in order]}` from every `parts.json` under `folders`.
 
@@ -37,12 +37,16 @@ PDF) holding chapters of several books, the same pages of one PDF given to two
 books, and a file whose title or pages are not its chapter’s, as when the table
 was corrected after the split.
 
+Two books cut from separate pages of one PDF are right when it binds two works, and
+wrong when the second was split from the first one’s file. The files cannot tell, so
+`(the books, a line about it)` is added to `notes`.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 ### conjure.assemble.expert_sources(shelf, expert, folders, `*`, given=None)
 
-`(expert, sources)`: the plan’s entry, and one record per file to build it from.
+`(expert, sources)`: the plan’s entry with its `notes`, and one record per file to build it from.
 
 A record holds `path`, `source_id`, `title`, `chapter` (its id), `role`
 (`home` or `ref`) and the [`BOOK_FIELDS`](#conjure.assemble.BOOK_FIELDS) of its row. `given` holds

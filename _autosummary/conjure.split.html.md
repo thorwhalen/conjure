@@ -30,7 +30,7 @@ chapters (`chapters.jsonl`) to files and nothing is lost unnoticed.
 | [`capped`](#conjure.split.capped)(reader, first, last, \*, max_bytes[, keep]) | `[(first, last, bytes)]` covering the pages, each file at most `max_bytes`.        |
 | [`chapter_ranges`](#conjure.split.chapter_ranges)(pdf, \*[, level, outline_from])     | `[{"title", "first", "last"}]` (1-based pages) for the bookmarks at `level`.       |
 | [`page_labels`](#conjure.split.page_labels)(pdf)                                   | The page labels of a PDF, one string per physical page (physical numbers if none). |
-| [`ranges_from_table`](#conjure.split.ranges_from_table)(rows, \*[, source, labels])      | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.          |
+| [`ranges_from_table`](#conjure.split.ranges_from_table)(rows, \*[, source, labels, ...]) | Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.          |
 | [`split_pdf`](#conjure.split.split_pdf)(pdf, out_dir, \*[, by, level, ...])      | Write one PDF per chapter (`by="chapters"`) or per size part (`by="size"`).        |
 
 ### conjure.split.book_outline(pdf)
@@ -71,7 +71,7 @@ The page labels of a PDF, one string per physical page (physical numbers if none
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### conjure.split.ranges_from_table(rows, `*`, source='', labels=None)
+### conjure.split.ranges_from_table(rows, `*`, source='', labels=None, first_page=0, notes=None)
 
 Page ranges from chapter-table rows (`chapters.jsonl`) that give `pages`.
 
@@ -82,6 +82,14 @@ Keeps the rows of `source` (may be left out when the table is of one book) whose
 `labels`, or for a number the labels lack, a number is a physical page.
 Neighbouring ranges may share a page, where one chapter ends and the next
 begins on it.
+
+When the page the first row starts on is in several places of the PDF (two works
+bound together, front matter numbered like the body), the table alone does not say
+where to cut: that is refused, until `first_page` gives the physical page where
+this table’s pages start. A chapter that would hold its own page range twice runs into
+another work, and is refused too. Any other row that may be in the wrong work is cut at
+the next place that fits, and a line about it is added to `notes`: one cut beyond a
+point where the numbers restart, or one whose first page is in several places.
 
 ```pycon
 >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")

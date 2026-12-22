@@ -197,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="4">conjure<span class="w"> </span>split-chapters<span class="w"> </span>book.pdf<span class="w"> </span>--by<span class="w"> </span>size<span class="w"> </span>--max-mb<span class="w"> </span><span class="m">95</span><span class="w">                  </span><span class="c1"># whole book in parts under the cap</span>
 </span></pre></div>
 </div>
+<p>When one PDF binds several works and each starts again at page 1, a table’s pages alone do not say which work is meant. The command then stops and names both places; <code class="docutils literal notranslate"><span class="pre">--first-page</span> <span class="pre">N</span></code> (the physical page where this work’s pages start) settles it. When a later chapter may be in the wrong work, it cuts and says so under <code class="docutils literal notranslate"><span class="pre">notes</span></code>: open those pages. This works from the PDF’s page labels. A scan often has none: its pages are only counted, so the table must give physical pages, and nothing can be noticed for you.</p>
 <p>A chapter over the cap becomes <code class="docutils literal notranslate"><span class="pre">-part1</span></code>, <code class="docutils literal notranslate"><span class="pre">-part2</span></code> files; <code class="docutils literal notranslate"><span class="pre">parts.json</span></code> maps chapters and pages to files and lists any pages no file holds.</p>
 </section>
 <section id="rights">
@@ -218,7 +219,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 03:44 UTC from <a href="https://github.com/thorwhalen/conjure/commit/94295af03df6dddbf8f885a7db5cdd1e740fafdf">94295af</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 04:13 UTC from <a href="https://github.com/thorwhalen/conjure/commit/21883d3b8ba8e1080c324d29b231e4e2c8e794f6">21883d3</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>

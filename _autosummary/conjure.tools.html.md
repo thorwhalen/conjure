@@ -268,7 +268,7 @@ Serve a built agent’s corpus as an MCP server over stdio (needs `conjure[mcp]`
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.split_chapters(pdf, `*`, out='', by='chapters', level=0, max_mb=95.0, outline_from='', chapters='', source='')
+### conjure.tools.split_chapters(pdf, `*`, out='', by='chapters', level=0, max_mb=95.0, outline_from='', chapters='', source='', first_page=0)
 
 Split a book’s PDF into one PDF per chapter, each under a size cap.
 
@@ -289,6 +289,8 @@ See [`conjure.split`](conjure.split.html.md#module-conjure.split).
     `pages` (the book’s page labels, as anchors cite them): cut there
     instead of at bookmarks (for a PDF with none).
   * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The rows of `chapters` to use (their `source` id).
+  * **first_page** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The physical page where the pages of `chapters` start, for a
+    PDF whose page numbers restart (several works in one file).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
