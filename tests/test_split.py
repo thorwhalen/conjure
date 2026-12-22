@@ -193,7 +193,36 @@ def test_a_chapter_never_runs_into_the_next_work():
     assert cut("1-8", "9-20", first_page=11, notes=notes) == [(11, 18), (19, 30)] and not notes
     # out of page order: page 5 was passed over, so the cut is in doubt, and said to be
     assert cut("1-4", "8-10", "5-7", first_page=1, notes=notes)[2] == (15, 17)
-    assert "'5-7' (page 5 is at physical pages 5, 15; cut at 15)" in notes[0]
+    assert "'5-7' (cut at physical page 15)" in notes[0] and "page order" in notes[0]
+    # a chapter this copy lacks is found in the other work only: said, and only of that one
+    notes = []
+    assert cut("1-4", "5-10", "11-14", first_page=1, notes=notes)[2] == (21, 24)
+    assert notes[0].count("cut at") == 1 and "'11-14' (cut at physical page 21)" in notes[0]
+    with pytest.raises(ConjureError, match="'21' is not a page label"):
+        cut("1-4", "21-24", first_page=1)
+
+
+def test_labels_that_repeat_inside_a_chapter_of_one_book_are_no_second_work():
+    body = [str(n) for n in range(1, 31)]
+    plates = [*body[:10], "1", "2", "3", "4", *body[10:]]
+    blanks = [*body[:8], "Blank", *body[8:20], "Blank", *body[20:]]
+    figures = [*body[:5], "i", "ii", *body[5:15], "i", "ii", *body[15:]]
+
+    def cut(labels, *pages, **kwargs):
+        rows = [{"title": p, "pages": p} for p in pages]
+        return [(r["first"], r["last"]) for r in S.ranges_from_table(rows, labels=labels, **kwargs)]
+
+    assert cut(plates, "1-20", "21-30", first_page=1) == [(1, 24), (25, 34)]
+    notes = []
+    assert cut(blanks, "1-20", "21-30", notes=notes) == [(1, 21), (23, 32)] and not notes
+    assert cut(figures, "1-30") == [(1, 34)]
+    # a cover labelled 1 before a roman preface
+    assert cut(["1", "i", "ii", *body], "i-ii", "1-30", notes=notes) == [(2, 3), (4, 33)] and not notes
+
+
+def test_a_shortened_range_is_asked_for_in_full():
+    with pytest.raises(ConjureError, match="105-10 end before they start: write 105-110"):
+        S.ranges_from_table([{"title": "Two", "pages": "105-10"}])
 
 
 def test_a_later_row_that_could_be_in_the_other_work_is_noted():

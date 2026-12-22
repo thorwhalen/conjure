@@ -110,9 +110,10 @@ def ranges_from_table(
     When the page the first row starts on is in several places of the PDF (two works
     bound together, front matter numbered like the body), the table alone does not say
     where to cut: that is refused, until ``first_page`` gives the physical page where
-    this table's pages start. A chapter whose own pages repeat a label runs into another
-    work, and is refused too. A later row that could have been cut elsewhere is cut at the
-    next place, and a line about it is added to ``notes``.
+    this table's pages start. A chapter that would hold its own page range twice runs into
+    another work, and is refused too. Any other row that may be in the wrong work is cut at
+    the next place that fits, and a line about it is added to ``notes``: one cut beyond a
+    point where the numbers restart, or one whose first page is in several places.
 
     >>> ranges_from_table([{"source": "b", "title": "One", "pages": "3-9"}, {"source": "c", "title": "x", "pages": "1-2"}], source="b")
     [{'title': 'One', 'first': 3, 'last': 9, 'id': None, 'table_pages': '3-9'}]
@@ -129,7 +130,7 @@ def ranges_from_table(
         )
     if first_page < 0:
         raise ConjureError(f"A physical page is 1 or more, not {first_page}.")
-    out, elsewhere = [], []
+    out, beyond, elsewhere = [], [], []
     start = max(first_page - 1, 0)
     if labels and start >= len(labels):
         raise ConjureError(f"The PDF has {len(labels)} pages: no page {first_page}.")
@@ -139,21 +140,23 @@ def ranges_from_table(
         if not pages:
             continue
         a, _, b = pages.partition("-")
+        _refuse_shortened(a, b, row)
         if not out and not first_page:
             _refuse_two_places(a, labels, row)
-        first = _physical(a, labels, cursor, row, floor=start)
-        last = _physical(b or a, labels, first - 1, row, floor=start)
-        _refuse_restart_inside(first, last, labels, row)
-        places = _places(a, labels)
-        if (
-            first_page
-        ):  # told where the work starts, only a page passed over is in doubt
-            places = [p for p in places if start < p <= cursor or p == first]
-        if out and first in places and _apart(places):
-            elsewhere.append(
-                f"{row.get('title')!r} (page {a.strip()} is at physical pages "
-                f"{', '.join(map(str, places))}; cut at {first})"
-            )
+        told = bool(first_page)
+        first = _physical(a, labels, cursor, row, floor=start, told=told)
+        last = _physical(b or a, labels, first - 1, row, floor=start, told=told)
+        _refuse_own_pages_twice(a, b or a, first, last, labels, row)
+        begins = first_page or (out[0]["first"] if out else first)
+        if _restarts((labels or [])[min(begins, first) - 1 : max(begins, last)]):
+            beyond.append(f"{row.get('title')!r} (cut at physical page {first})")
+        elif out and not told:
+            places = [p for p in _places(a, labels) if p >= begins]
+            if _apart(places):
+                elsewhere.append(
+                    f"{row.get('title')!r} (page {a.strip()} is at physical pages "
+                    f"{', '.join(map(str, places))}; cut at {first})"
+                )
         cursor = first - 1
         if first <= last:
             out.append(
@@ -170,12 +173,16 @@ def ranges_from_table(
         raise ConjureError(
             f"No rows with pages{' for source ' + source if source else ''}."
         )
-    if elsewhere and notes is not None:
-        more = f" and {len(elsewhere) - 3} more" if len(elsewhere) > 3 else ""
+    if notes is not None and beyond:
         notes.append(
-            f"The page numbers of this PDF restart, so check where these were cut: "
-            f"{'; '.join(elsewhere[:3])}{more}. If that is another work, give --first-page, "
-            "and list the rows in page order."
+            f"The page numbers restart before the end of these, so they may be in another work: "
+            f"{_some(beyond)}. Open them. The table may list pages this PDF lacks, or its rows "
+            "may be out of page order."
+        )
+    if notes is not None and elsewhere:
+        notes.append(
+            f"These could have been cut in another place: {_some(elsewhere)}. If that is where "
+            "this work is, give --first-page."
         )
     return out
 
@@ -191,21 +198,74 @@ def _apart(places: list) -> bool:
     return len(places) > 1 and places[-1] - places[0] >= len(places)
 
 
-def _refuse_restart_inside(
-    first: int, last: int, labels: Optional[list], row: dict
-) -> None:
-    """Stop when a chapter's own pages repeat a label: it runs on into another work."""
+def _some(lines: list) -> str:
+    more = f" and {len(lines) - 3} more" if len(lines) > 3 else ""
+    return "; ".join(lines[:3]) + more
+
+
+_ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100, "d": 500, "m": 1000}
+
+
+def _number(label) -> Optional[tuple]:
+    """``(numbering, number)`` of a page label, or ``None`` for one that is no number.
+
+    >>> _number("12"), _number("xiv"), _number("Plate")
+    (('decimal', 12), ('roman', 14), None)
+    """
+    label = str(label).strip().lower()
+    if label.isdecimal():
+        return "decimal", int(label)
+    if not label or set(label) - set(_ROMAN):
+        return None
+    values = [_ROMAN[c] for c in label]
+    signs = [-1 if v < after else 1 for v, after in zip(values, [*values[1:], 0])]
+    return "roman", sum(s * v for s, v in zip(signs, values))
+
+
+def _restarts(labels: list) -> bool:
+    """Whether a page number comes back later on (not on the next page: a leaf numbered twice).
+
+    >>> _restarts(["1", "2", "1"]), _restarts(["1", "1", "2"]), _restarts(["1", "Plate", "2", "Plate"])
+    (True, False, False)
+    """
     seen = {}
-    for page, label in enumerate((labels or [])[first - 1 : last], first):
-        name = str(label).strip().lower()
-        if name and seen.get(name, page) < page - 1:
-            raise ConjureError(
-                f"Row {row.get('title')!r} (pages {row.get('pages')}) would run from physical page "
-                f"{first} to {last}, over a place where the page numbers restart: page {label} is "
-                f"at {seen[name]} and at {page}. Check the row's pages, and which work "
-                "--first-page names."
-            )
-        seen[name] = page
+    for page, label in enumerate(labels):
+        number = _number(label)
+        if number and seen.get(number, page) < page - 1:
+            return True
+        seen[number] = page
+    return False
+
+
+def _refuse_shortened(a: str, b: str, row: dict) -> None:
+    """Stop at a range that ends before it starts, as ``105-10`` for 105 to 110."""
+    a, b = a.strip(), b.strip()
+    if a.isdecimal() and b.isdecimal() and int(b) < int(a):
+        full = a[: len(a) - len(b)] + b
+        hint = f": write {a}-{full}" if int(full) > int(a) else ""
+        raise ConjureError(
+            f"Row {row.get('title')!r}: pages {a}-{b} end before they start{hint}."
+        )
+
+
+def _refuse_own_pages_twice(
+    a: str, b: str, first: int, last: int, labels: Optional[list], row: dict
+) -> None:
+    """Stop when a chapter would hold its page range twice: it runs on into another work.
+
+    Plates or blank leaves whose labels repeat inside a chapter are no second copy.
+    """
+    begins, ends = _number(a), _number(b)
+    if not (begins and ends and begins[0] == ends[0]):
+        return
+    again = [p for p in _places(a, labels) if first + 1 < p <= last]
+    if any(last - p == ends[1] - begins[1] for p in again):
+        raise ConjureError(
+            f"Row {row.get('title')!r} (pages {row.get('pages')}) would run from physical page "
+            f"{first} to {last}, over a place where the page numbers restart: page {a.strip()} is "
+            f"at {first} and at {again[-1]}. Check the row's last page, and which work "
+            "--first-page names."
+        )
 
 
 def _refuse_two_places(label: str, labels: Optional[list], row: dict) -> None:
@@ -221,23 +281,33 @@ def _refuse_two_places(label: str, labels: Optional[list], row: dict) -> None:
 
 
 def _physical(
-    label: str, labels: Optional[list], start: int, row: dict, *, floor: int = 0
+    label: str,
+    labels: Optional[list],
+    start: int,
+    row: dict,
+    *,
+    floor: int = 0,
+    told: bool = False,
 ) -> int:
-    """The 1-based physical page of ``label``, searched from ``start`` onwards, then from ``floor``."""
+    """The 1-based physical page of ``label``, searched from ``start`` onwards, then from ``floor``.
+
+    A number the labels lack is a physical page, unless the caller was ``told`` where the
+    work starts: it is then a page this work does not have.
+    """
     label = label.strip()
     if labels:
         wanted = label.lower()
         for i in list(range(start, len(labels))) + list(range(floor, start)):
             if str(labels[i]).lower() == wanted:
                 return i + 1
-    if label.isdigit() and not floor:
+    if label.isdigit() and not told:
         return int(label)
     bare = labels and [str(x) for x in labels] == [
         str(i) for i in range(1, len(labels) + 1)
     ]
     raise ConjureError(
         f"Row {row.get('title')!r}: page {label!r} is not a page label of the PDF"
-        + (f" from its physical page {floor + 1} on" if floor else "")
+        + (f" from its physical page {floor + 1} on" if told else "")
         + ("" if labels else " (pass the PDF's labels)")
         + "."
         + (
