@@ -25,7 +25,6 @@ never edit it by hand.
 
 from __future__ import annotations
 
-import filecmp
 import json
 import os
 import secrets
@@ -41,6 +40,7 @@ from conjure.base import (
     EXTRACT_DIR,
     FORMULAS_FILE,
     SCRIPTS_FILE,
+    SKILLS_DIR,
     GISTS_FILE,
     GLOSSARY_FILE,
     LITERATURE_FILE,
@@ -579,13 +579,12 @@ def write_skill(
     return skill
 
 
-def link_skill(bundle: Bundle, slug: str, *, over_copy: bool = False) -> str:
+def link_skill(bundle: Bundle, slug: str) -> str:
     """Link ``.claude/skills/<slug>`` to ``skills/<slug>/``; returns what is wrong, if anything.
 
     The link is relative, so it holds in a clone. One that already leads to the skill is
     left as it is, unless it says where the bundle is on this machine. Whatever else has
-    that name is someone's, and stays; ``over_copy`` says that the folder there is a mere
-    copy of the skill (:func:`has_mere_copy`), which the link then replaces.
+    that name is someone's, and stays.
     """
     root = Path(os.path.realpath(bundle.root))
     skill, link = bundle.skill_dir(slug), bundle.skill_link(slug)
@@ -593,17 +592,17 @@ def link_skill(bundle: Bundle, slug: str, *, over_copy: bool = False) -> str:
     # From the real folder: ``.claude`` may itself be a link to another one of the bundle
     folder = Path(os.path.realpath(link.parent))
     is_inside = folder.is_relative_to(root)
-    works = _is_same(link, skill)
+    works = _is_made_by_emit(bundle, slug)
     if works and not (is_inside and _is_absolute(link)):
         return ""
     instead = (
         "Claude Code opened in the bundle does not find the skill: copy "
-        f"{skill.relative_to(bundle.root).as_posix()}/ into a skills folder."
+        f"{skill.relative_to(bundle.root).as_posix()}/ into `~/.claude/skills/`."
     )
     if not is_inside:
         return f"{name} was not made, as it would be outside the bundle. {instead}"
     target = os.path.relpath(root / skill.relative_to(bundle.root), folder)
-    is_free = works or over_copy or not os.path.lexists(link)
+    is_free = works or not os.path.lexists(link)
     if not is_free and not _is_link_as_text(link, target):
         return (
             f"{name} is there and is not a link to the bundle's skill, so conjure neither "
@@ -648,8 +647,6 @@ def _put_relative_link(place: Path, target: str) -> None:
     link = place.with_name(f".conjure-{secrets.token_hex(4)}")
     link.symlink_to(target, target_is_directory=True)
     try:
-        if place.is_dir() and not place.is_symlink():
-            shutil.rmtree(place)
         link.replace(place)
     except BaseException:
         link.unlink()
@@ -657,40 +654,23 @@ def _put_relative_link(place: Path, target: str) -> None:
 
 
 def copied_skill(bundle: Bundle, slug: str) -> str:
-    """The folder that stands where the skill's link should, when there is one, else ``""``.
+    """The folder of the bundle that stands where the skill's link should, else ``""``.
 
     Copying a bundle in a way that follows links makes one: a second copy of the skill,
     text and index included, that nothing regenerates.
     """
     link = bundle.skill_link(slug)
-    name = link.relative_to(bundle.root)
-    is_there = os.path.realpath(link) == os.path.join(
-        os.path.realpath(bundle.root), str(name)
-    )
-    return name.as_posix() if is_there and link.is_dir() else ""
+    if not link.is_dir() or link.is_symlink() or _is_made_by_emit(bundle, slug):
+        return ""
+    is_inside = link.resolve().is_relative_to(bundle.root.resolve())
+    return link.relative_to(bundle.root).as_posix() if is_inside else ""
 
 
-def has_mere_copy(bundle: Bundle, slug: str) -> bool:
-    """Whether :func:`copied_skill` holds the very files of the skill, and nothing else.
-
-    To ask before the skill is written again: after, the copy is an old one.
-    """
-    if not copied_skill(bundle, slug):
-        return False
-    skill, copy = bundle.skill_dir(slug), bundle.skill_link(slug)
-    here = {p.relative_to(skill) for p in skill.rglob("*")}
-    there = {p.relative_to(copy) for p in copy.rglob("*")}
-    return here == there and all(
-        not (copy / p).is_symlink()
-        and (
-            (skill / p).is_dir()
-            and (copy / p).is_dir()
-            or (skill / p).is_file()
-            and (copy / p).is_file()
-            and filecmp.cmp(skill / p, copy / p, shallow=False)
-        )
-        for p in here
-    )
+def _is_made_by_emit(bundle: Bundle, slug: str) -> bool:
+    """Whether the link's place leads to the skill, or to the plugin's copy of it."""
+    link = bundle.skill_link(slug)
+    plugin = bundle.root / DIST_DIR / "claude" / SKILLS_DIR / slug
+    return _is_same(link, bundle.skill_dir(slug)) or _is_same(link, plugin)
 
 
 def _license(manifest: dict) -> str:
@@ -922,7 +902,6 @@ def emit(
             Not yet a seam: it fills one skill's ``references/``; one skill per part
             would need it to own ``skills/`` (see the design's open questions).
     """
-    over_copy = has_mere_copy(bundle, manifest["slug"])
     skill = write_skill(bundle, manifest, layout=layout)
     issues = validate_skill(skill)
     if issues:
@@ -935,7 +914,7 @@ def emit(
                 f"Unknown target {t!r}; use one of {', '.join(ADAPTERS)}."
             )
         written[getattr(fn, "__name__", str(t))] = str(fn(bundle, manifest))
-    if unlinked := link_skill(bundle, manifest["slug"], over_copy=over_copy):
+    if unlinked := link_skill(bundle, manifest["slug"]):
         written["notes"] = [unlinked]
     return written
 

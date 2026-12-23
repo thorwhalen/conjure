@@ -423,9 +423,11 @@ def _refuse_unpublishable(root: Path, name: str) -> None:
     top = name.split("/")[0]
     if top == "..":
         return
-    real = os.path.relpath(os.path.realpath(root / name), os.path.realpath(root))
-    tops = {top, Path(real).parts[0]}  # by way of a link, such as the skill's
-    for top in tops & {SKILLS_DIR, DIST_DIR}:
+    # Where it is, by way of a folder that is a link, such as the skill's
+    place = (root / name).parent.resolve() / (root / name).name
+    if root.resolve() in place.parents:
+        top = place.relative_to(root.resolve()).parts[0]
+    if top in (SKILLS_DIR, DIST_DIR):
         raise ConjureError(
             f"conjure rewrites {top}/ and would delete {name}: keep it in another folder of the "
             "bundle, such as reports/."
@@ -715,11 +717,15 @@ def _release(
             f"{_rights.few(lost)}. {_rights.PUBLISH_WITHOUT_FILES}"
         )
         report = {**report, "ok": False, "problems": [*report["problems"], problem]}
-    if copied := _emit.copied_skill(b, manifest["slug"]):
+    is_open = all(
+        s.get("rights", "unknown") in _rights.OPEN_RIGHTS
+        for s in manifest["sources"].values()
+    )
+    copied = _emit.copied_skill(b, manifest["slug"])
+    if copied and not (is_open or allow_text):
         problem = (
             f"{copied} is a folder and not a link to the bundle's skill, so it may hold text "
-            "that conjure no longer writes. Run `conjure emit`: it makes a mere copy the link "
-            "again. Move anything else out of the bundle first."
+            "that conjure no longer writes. Move it out of the bundle, then run `conjure emit`."
         )
         report = {**report, "ok": False, "problems": [*report["problems"], problem]}
     if not (b.root / ORIGINALS_DIR).exists() and any(

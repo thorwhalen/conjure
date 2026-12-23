@@ -135,32 +135,61 @@ def test_where_links_cannot_be_made_the_bundle_is_and_says_so(tmp_path, monkeypa
     assert tools.add(str(out), str(article))["notes"] == [note]
 
 
-def test_a_copy_that_followed_the_link_is_not_released(made, tmp_path):
-    tools.rights(str(made.root), SLUG, "own-work")
-    assert tools.check_release(str(made.root))["ok"]
+@pytest.mark.parametrize("folder", [".claude", "tools"])
+def test_a_copy_that_followed_the_link_stays_and_holds_the_release(made, tmp_path, folder):
+    if folder != ".claude":
+        (made.root / ".claude").rename(made.root / folder)
+        (made.root / ".claude").symlink_to(folder)
+        emit(str(made.root))
     copy = tmp_path / "copy"
-    shutil.copytree(made.root, copy)  # follows links: the text is there twice
+    shutil.copytree(made.root, copy, symlinks=True)
+    (copy / LINK).unlink()
+    shutil.copytree(copy / "skills" / SLUG, copy / LINK)  # the text is there twice
+    before = _content(copy / LINK)
+    (note,) = emit(str(copy))["notes"]
+    assert LINK in note and _content(copy / LINK) == before
+    tools.rights(str(copy), SLUG, "own-work")
+    assert tools.check_release(str(copy))["ok"]
+    tools.rights(str(copy), SLUG, "unknown")
+    assert tools.check_release(str(copy), allow_text=True)["ok"]
+    manifest = Bundle.at(copy).load()
+    Bundle.at(copy).save({**manifest, "include_text": False})
+    emit(str(copy))
     with pytest.raises(ConjureError, match=f"{LINK} is a folder and not a link"):
         tools.check_release(str(copy))
-    emit(str(copy))  # nothing in it but the skill's own files: it is the link again
-    assert os.readlink(copy / LINK) == TARGET and tools.check_release(str(copy))["ok"]
+    (copy / LINK).rename(tmp_path / "out")
+    assert "notes" not in emit(str(copy)) and tools.check_release(str(copy))["ok"]
 
 
-@pytest.mark.parametrize("change", ["added", "edited", "links refused"])
-def test_a_copy_with_more_than_the_skill_in_it_is_not_replaced(made, tmp_path, monkeypatch, change):
-    copy = tmp_path / "copy"
-    shutil.copytree(made.root, copy)
-    if change == "links refused":
-        _no_links(monkeypatch)
+def _content(folder):
+    return {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("where", ["skill", "plugin"])
+def test_other_links_that_lead_to_what_emit_writes_are_enough(made, where):
+    shutil.rmtree(made.root / ".claude")
+    if where == "skill":
+        (made.root / ".claude").mkdir()
+        (made.root / "skills").rename(made.root / ".claude" / "skills")
+        (made.root / "skills").symlink_to(os.path.join(".claude", "skills"))
     else:
-        name = "mine.md" if change == "added" else "SKILL.md"
-        (copy / LINK / name).write_text("mine", encoding="utf-8")
-    before = {p: p.read_bytes() for p in (copy / LINK).rglob("*") if p.is_file()}
-    assert emit(str(copy))["notes"]
-    assert {p: p.read_bytes() for p in (copy / LINK).rglob("*") if p.is_file()} == before
+        (made.root / ".claude").symlink_to(os.path.join("dist", "claude"))
+    assert "notes" not in emit(str(made.root))
+    tools.rights(str(made.root), SLUG, "unknown")
+    with pytest.raises(ConjureError) as held:
+        tools.check_release(str(made.root))
+    assert "is a folder and not a link" not in str(held.value)
 
 
 def test_a_supplement_is_not_kept_in_the_skill_by_way_of_the_link(made):
     (made.skill_dir(SLUG) / "mine.md").write_text("mine", encoding="utf-8")
     with pytest.raises(ConjureError, match="conjure rewrites skills/"):
         tools.supplement(str(made.root), str(made.root / LINK / "mine.md"), when="x")
+
+
+def test_a_supplement_may_be_the_bundle_or_a_link_to_a_page_of_the_skill(made):
+    page = made.root / "reports" / "index.md"
+    page.parent.mkdir()
+    page.symlink_to(os.path.join("..", "skills", SLUG, "references", "index.md"))
+    for path in (page, made.root):
+        assert tools.supplement(str(made.root), str(path), when="x")["supplements"]
