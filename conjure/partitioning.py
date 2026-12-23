@@ -28,7 +28,8 @@ A chapter listed in an expert's ``home`` in ``experts.json`` is **pinned**
 the pinned experts or into new ones.
 
 This module is the deterministic half: it groups **labels** (not chapters) by
-average-link agglomeration on the Jaccard overlap of their chapter sets, sweeps
+average-link agglomeration on the Jaccard overlap of their chapter sets (or on what
+the chapters say: ``similarity=``, :mod:`conjure.similarity`), sweeps
 the number of experts under constraints (the largest feasible number wins),
 reports stability under bootstrap resampling, gives each chapter one home and
 references elsewhere, and checks the plan as decided. Standard library only.
@@ -43,9 +44,10 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field, replace
 from itertools import combinations
 from pathlib import Path
-from typing import Callable, Iterable, Optional
+from typing import Callable, Iterable, Optional, Union
 
 from conjure.base import ConjureError, now, read_jsonl, write_text
+from conjure.similarity import chapter_overlap, jaccard, similarity_of
 
 CHAPTERS_FILE = "chapters.jsonl"
 LABELS_FILE = "labels.jsonl"
@@ -191,15 +193,6 @@ def _dedupe(items: Iterable[str]) -> list:
 # --------------------------------------------------------------------------- label report
 
 
-def jaccard(a: set, b: set) -> float:
-    """The Jaccard overlap of two sets (0 when both are empty).
-
-    >>> jaccard({1, 2}, {2, 3})
-    0.3333333333333333
-    """
-    return len(a & b) / len(a | b) if a or b else 0.0
-
-
 def chapters_of(labels: dict) -> dict:
     """``{label: set of chapter ids}``, inverted from ``{chapter id: [labels]}``."""
     out = {}
@@ -274,14 +267,6 @@ def label_report(
 # --------------------------------------------------------------------------- grouping
 # Set clustering that needs nothing from conjure: an extraction candidate once a
 # second consumer appears.
-
-
-def label_similarity(members: dict) -> dict:
-    """``{(a, b): Jaccard of their chapter sets}`` for every pair of labels, ``a < b``."""
-    return {
-        (a, b): jaccard(members[a], members[b])
-        for a, b in combinations(sorted(members), 2)
-    }
 
 
 def agglomerate(labels: list, similarity: dict, *, apart: Iterable[list] = ()) -> list:
@@ -534,7 +519,7 @@ def stability(
     resamples. Pairs, not best-matching groups, so the score does not rise just
     because ``k`` does. Pairs that ``pins`` puts together are not counted.
     """
-    similarity = similarity or label_similarity
+    similarity = similarity or chapter_overlap
     ids = sorted(labels)
     k = max(1, k - pins.unlabelled)
     base = _groups(labels, k, similarity, pins)
@@ -571,12 +556,12 @@ def dendrogram(
     """``(label names, merges)``: the agglomeration of the :func:`anchors`, computed once per labelling.
 
     ``similarity`` maps ``{label: chapter set}`` to ``{(a, b): number}``; the
-    default is :func:`label_similarity` (Jaccard of chapter sets). The labels of
+    default is :func:`~conjure.similarity.chapter_overlap` (Jaccard of chapter sets). The labels of
     each pinned expert are together from the start and no two of them ever join.
     """
     members = chapters_of(labels)
     names = anchors(labels, pins)
-    similarity = (similarity or label_similarity)({n: members[n] for n in names})
+    similarity = (similarity or chapter_overlap)({n: members[n] for n in names})
     apart = [g for g in ([x for x in g if x in names] for g in pins.groups) if g]
     return names, agglomerate(names, similarity, apart=apart)
 
@@ -815,7 +800,7 @@ def propose(
     *,
     k: int = 0,
     params: Params = Params(),
-    similarity: Optional[Callable] = None,
+    similarity: Union[str, Callable, None] = None,
 ) -> dict:
     """Group the labels into experts and write the computed ``plan.json``.
 
@@ -832,13 +817,16 @@ def propose(
             primary labels for ``k``, and never fewer than are pinned. With a ``k`` of
             your own, accepting one expert can still change how the rest are grouped.
         params: The grouping knobs (:class:`Params`).
-        similarity: ``{label: chapter set} -> {(a, b): number}``; default
-            Jaccard of chapter sets (:func:`label_similarity`).
+        similarity: What two labels are grouped by: a name of
+            :data:`conjure.similarity.SIMILARITIES` (``chapters``, the default, or
+            ``words``), or a function ``{label: chapter set} -> {(a, b): number}``.
+            The plan records its name.
     """
     shelf = Path(shelf)
     freeze_accepted(shelf)
     decided = read_decisions(shelf)["experts"]
     chapters = read_chapters(shelf)
+    similarity_name, similarity = similarity_of(similarity, chapters)
     labels = {cid: labs for cid, labs in read_labels(shelf, chapters).items() if labs}
     second_path = shelf / SECOND_LABELS_FILE
     second = (
@@ -893,6 +881,7 @@ def propose(
         "version": PLAN_VERSION,
         "made": now(),
         "params": asdict(params),
+        "similarity": similarity_name,
         "labels_from": LABELS_FILE
         if (shelf / LABELS_FILE).is_file()
         else "chapters.themes",

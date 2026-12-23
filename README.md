@@ -59,6 +59,8 @@ conjure check-partition ./shelf            # after you edit experts.json and acc
 conjure build ./books --plan ./shelf --expert bread-baking --out ./experts/bread-baking   # one bundle per accepted expert
 ```
 
+Two labels are put in one expert when they share chapters. On a shelf where most chapters have one subject, few labels do, and the rest are joined by size alone: `conjure partition ./shelf --group-by words` compares what the titles and synopses say instead. It uses no model, `plan.json` records which was used, and the decisions you made stay. In Python, `propose(shelf, similarity=text_similarity(chapters, vectorize=...))` (`conjure.similarity`) takes the vectors of an embedding model.
+
 Before you accept them, test whether the experts can be told apart; once they are built, write the skill that says which one to ask:
 
 ```bash

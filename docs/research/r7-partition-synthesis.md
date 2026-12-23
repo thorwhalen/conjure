@@ -39,7 +39,7 @@ Inputs and outputs live in one **shelf** folder: a set of books' chapter notes, 
 | 7 | Review: rename, move chapters, merge or split, set `status: accepted`; code lays the decisions over the computed plan and recomputes the metrics | person + code | `experts.json` (accepted) |
 | 8 | Later: build one bundle per accepted expert over its chapters, emit the roster skill, run the routing test | code + agents | expert bundles, roster |
 
-Seams: the two agent steps (labels, experts) run through the existing `executor=` seam, with their instructions shipped as files. A `similarity=` argument (planned) would keep Jaccard over chapter sets as the default, with embedding cosine from `imbed` as the replacement it exists for. The computed plan (`plan.json`, rewritten on every run) and the decisions (`experts.json`, never written by code, keyed by stable expert ids) are separate files, so a rerun keeps every decision. Plan files are JSON (no YAML dependency). Planned, not in v1: a rerun after new books proposes changes only for chapters nobody moved by hand.
+Seams: the two agent steps (labels, experts) run through the existing `executor=` seam, with their instructions shipped as files. A `similarity=` argument keeps Jaccard over chapter sets as the default, with the TF-IDF cosine of titles and synopses beside it (`words`); embedding cosine from `imbed` goes in through its `vectorize=`. The computed plan (`plan.json`, rewritten on every run) and the decisions (`experts.json`, never written by code, keyed by stable expert ids) are separate files, so a rerun keeps every decision. Plan files are JSON (no YAML dependency). Planned, not in v1: a rerun after new books proposes changes only for chapters nobody moved by hand.
 
 ## Conflicts between the reports
 

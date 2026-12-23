@@ -49,6 +49,8 @@ conjure build <books> --plan <shelf> --expert <id> --out <bundle>   # one bundle
 conjure roster <shelf> --bundles <folder of bundles>   # the skill that says which expert to ask
 ```
 
+If the experts in `plan.json` join subjects that have nothing to do with each other, look at how many labels share a chapter: labels that share none are joined by size. Try `conjure partition <shelf> --group-by words`, which compares the titles and synopses, and keep the cut whose experts read better; it only helps when the synopses say what is in the chapter.
+
 Read `route`'s result before the user accepts: a pair high in `confused` needs scopes and "not for" lines written further apart (edit `experts.json`, then `conjure route` again), or a merge; `top_1` near `by_chance` means that the lines do not tell the experts apart. No threshold is proven: compare one set of descriptions, or one cut, with another. To route with a subagent of yours instead: `conjure route <shelf> --by-hand` lays out a folder and returns the brief to give a fresh one (whoever has read the plan is not a fair router), then `conjure routing-report <shelf> --routes <folder>/routes.jsonl`.
 
 Show the user the plan (experts, their chapters, the baselines, the review proposals). Accepting an expert is the user's decision; never set `"status": "accepted"` in `experts.json` yourself. `build --plan` finds the chapter files through the `parts.json` that `split-chapters --chapters <shelf>/chapters.jsonl --source <book id>` writes. When its result has `notes`, look at what they ask you to check before you go on.
