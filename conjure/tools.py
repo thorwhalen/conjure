@@ -423,7 +423,9 @@ def _refuse_unpublishable(root: Path, name: str) -> None:
     top = name.split("/")[0]
     if top == "..":
         return
-    if top in (SKILLS_DIR, DIST_DIR):
+    real = os.path.relpath(os.path.realpath(root / name), os.path.realpath(root))
+    tops = {top, Path(real).parts[0]}  # by way of a link, such as the skill's
+    for top in tops & {SKILLS_DIR, DIST_DIR}:
         raise ConjureError(
             f"conjure rewrites {top}/ and would delete {name}: keep it in another folder of the "
             "bundle, such as reports/."
@@ -573,7 +575,9 @@ def deepen(
         )
     report = lint(bundle)
     emitted = emit(bundle) if report["ok"] else {}
+    notes = emitted.pop("notes", None)
     return {
+        **({"notes": notes} if notes else {}),
         "ran": results,
         "lint": report,
         "emitted": emitted,
@@ -599,6 +603,8 @@ def lint(bundle: str) -> dict:
 def emit(bundle: str, *, targets: str = "") -> dict:
     """Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
 
+    Also links the skill where Claude Code looks when it is opened in the bundle
+    (``.claude/skills/``), or says in ``notes`` why not.
     On a copy made without the ``sources/`` folder, they no longer speak of its files.
 
     ``targets``: comma-separated adapter names; default, those chosen at build time.
@@ -707,6 +713,13 @@ def _release(
         problem = (
             f"{len(lost)} of the sources' files are links that work only on this machine: "
             f"{_rights.few(lost)}. {_rights.PUBLISH_WITHOUT_FILES}"
+        )
+        report = {**report, "ok": False, "problems": [*report["problems"], problem]}
+    if copied := _emit.copied_skill(b, manifest["slug"]):
+        problem = (
+            f"{copied} is a folder and not a link to the bundle's skill, so it may hold text "
+            "that conjure no longer writes. Run `conjure emit`: it makes a mere copy the link "
+            "again. Move anything else out of the bundle first."
         )
         report = {**report, "ok": False, "problems": [*report["problems"], problem]}
     if not (b.root / ORIGINALS_DIR).exists() and any(

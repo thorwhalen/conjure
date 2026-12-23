@@ -6,7 +6,7 @@ import shutil
 import pytest
 
 from conjure import emit, tools
-from conjure.base import Bundle
+from conjure.base import Bundle, ConjureError
 
 from test_smoke import BOOK, bundle  # noqa: F401
 from test_gather import links  # noqa: F401
@@ -53,25 +53,44 @@ def test_a_skills_folder_that_is_itself_a_link_is_enough(made):
     assert not made.skill_dir(SLUG).is_symlink()
 
 
-@pytest.mark.parametrize("what", ["folder", "link", "dead link", "loop"])
+def test_the_link_is_right_when_dot_claude_is_another_folder_of_the_bundle(made):
+    shutil.rmtree(made.root / ".claude")
+    (made.root / "tools" / "for" / "agents").mkdir(parents=True)
+    (made.root / ".claude").symlink_to(os.path.join("tools", "for", "agents"))
+    assert "notes" not in emit(str(made.root))
+    assert not os.path.isabs(os.readlink(made.root / LINK))
+    assert (made.root / LINK / "SKILL.md").is_file()
+
+
+@pytest.mark.parametrize("what", ["folder", "file", "link", "dead link", "loop"])
 def test_what_someone_put_there_stays_and_is_told(made, tmp_path, what):
     link, other = made.root / LINK, tmp_path / "other"
     link.unlink()
     if what == "folder":
         link.mkdir()
         (link / "SKILL.md").write_text("mine", encoding="utf-8")
+    elif what == "file":
+        link.write_text("mine", encoding="utf-8")
     else:
         if what == "link":
             other.mkdir()
         link.symlink_to(link if what == "loop" else other)
-    was = None if what == "folder" else os.readlink(link)
+    was = os.readlink(link) if link.is_symlink() else None
     (note,) = emit(str(made.root))["notes"]
-    assert LINK in note and "dist/claude/" in note
-    assert what == "loop" or "is there and is not a link" in note
+    assert f"{LINK} is there and is not a link" in note
     if was is None:
-        assert (link / "SKILL.md").read_text(encoding="utf-8") == "mine"
+        mine = link / "SKILL.md" if what == "folder" else link
+        assert mine.read_text(encoding="utf-8") == "mine"
     else:
         assert os.readlink(link) == was
+
+
+def test_the_file_git_writes_for_the_link_becomes_the_link(made):
+    link = made.root / LINK
+    link.unlink()
+    link.write_text(f"../../skills/{SLUG}", encoding="utf-8")
+    assert "notes" not in emit(str(made.root))
+    assert os.readlink(link) == TARGET
 
 
 @pytest.mark.parametrize("has_link", [False, True])
@@ -83,15 +102,29 @@ def test_nothing_changes_outside_the_bundle(made, tmp_path, has_link):
     before = set(outside.rglob("*"))
     shutil.rmtree(made.root / ".claude")
     (made.root / ".claude").symlink_to(outside)
+    notes = emit(str(made.root)).get("notes", [])
+    assert set(outside.rglob("*")) == before
+    assert ["outside the bundle" in n for n in notes] == ([] if has_link else [True])
+
+
+def _no_links(monkeypatch):
+    def refuse(self, *args, **kwargs):
+        raise OSError("a privilege is not held")
+
+    monkeypatch.setattr("pathlib.Path.symlink_to", refuse)
+
+
+def test_a_link_that_works_stays_when_it_cannot_be_made_relative(made, monkeypatch):
+    link = made.root / LINK
+    link.unlink()
+    link.symlink_to(made.skill_dir(SLUG))
+    _no_links(monkeypatch)
     (note,) = emit(str(made.root))["notes"]
-    assert "outside the bundle" in note and set(outside.rglob("*")) == before
+    assert "on this machine only" in note and (link / "SKILL.md").is_file()
 
 
 def test_where_links_cannot_be_made_the_bundle_is_and_says_so(tmp_path, monkeypatch):
-    def no_links(self, *args, **kwargs):
-        raise OSError("a privilege is not held")
-
-    monkeypatch.setattr("pathlib.Path.symlink_to", no_links)
+    _no_links(monkeypatch)
     out = tmp_path / "expert"
     done = tools.build(str(BOOK), out=str(out), title="Convex Notes")
     (note,) = done["notes"]
@@ -100,3 +133,34 @@ def test_where_links_cannot_be_made_the_bundle_is_and_says_so(tmp_path, monkeypa
     article = tmp_path / "later.md"
     article.write_text("# Later\n\nA later remark on step sizes.\n", encoding="utf-8")
     assert tools.add(str(out), str(article))["notes"] == [note]
+
+
+def test_a_copy_that_followed_the_link_is_not_released(made, tmp_path):
+    tools.rights(str(made.root), SLUG, "own-work")
+    assert tools.check_release(str(made.root))["ok"]
+    copy = tmp_path / "copy"
+    shutil.copytree(made.root, copy)  # follows links: the text is there twice
+    with pytest.raises(ConjureError, match=f"{LINK} is a folder and not a link"):
+        tools.check_release(str(copy))
+    emit(str(copy))  # nothing in it but the skill's own files: it is the link again
+    assert os.readlink(copy / LINK) == TARGET and tools.check_release(str(copy))["ok"]
+
+
+@pytest.mark.parametrize("change", ["added", "edited", "links refused"])
+def test_a_copy_with_more_than_the_skill_in_it_is_not_replaced(made, tmp_path, monkeypatch, change):
+    copy = tmp_path / "copy"
+    shutil.copytree(made.root, copy)
+    if change == "links refused":
+        _no_links(monkeypatch)
+    else:
+        name = "mine.md" if change == "added" else "SKILL.md"
+        (copy / LINK / name).write_text("mine", encoding="utf-8")
+    before = {p: p.read_bytes() for p in (copy / LINK).rglob("*") if p.is_file()}
+    assert emit(str(copy))["notes"]
+    assert {p: p.read_bytes() for p in (copy / LINK).rglob("*") if p.is_file()} == before
+
+
+def test_a_supplement_is_not_kept_in_the_skill_by_way_of_the_link(made):
+    (made.skill_dir(SLUG) / "mine.md").write_text("mine", encoding="utf-8")
+    with pytest.raises(ConjureError, match="conjure rewrites skills/"):
+        tools.supplement(str(made.root), str(made.root / LINK / "mine.md"), when="x")
