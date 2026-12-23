@@ -22,15 +22,17 @@ A **bundle** is the agent `conjure` builds: one plain folder. Its machine layer,
   scripts/  tests/             formula implementations (agents)
   sources/<book>/              the files it was read from (``conjure gather``)
   skills/<slug>/               generated: the entry skill
+  .claude/skills/<slug>        generated: a relative link to it, where Claude Code looks
   dist/claude/                 generated: the Claude Code plugin
 ```
 
 ### Module Attributes
 
-| [`SCRIPTS_FILE`](#conjure.base.SCRIPTS_FILE)   | Records of the tested scripts agents wrote for the source's formulas.               |
-|-----------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`FORMULAS_FILE`](#conjure.base.FORMULAS_FILE)  | Formulas extracted from the text (`extract/`), not to be confused with the scripts. |
-| [`ORIGINALS_DIR`](#conjure.base.ORIGINALS_DIR)  | The files the corpus was read from, when they were gathered.                        |
+| [`SCRIPTS_FILE`](#conjure.base.SCRIPTS_FILE)      | Records of the tested scripts agents wrote for the source's formulas.               |
+|--------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`FORMULAS_FILE`](#conjure.base.FORMULAS_FILE)     | Formulas extracted from the text (`extract/`), not to be confused with the scripts. |
+| [`ORIGINALS_DIR`](#conjure.base.ORIGINALS_DIR)     | The files the corpus was read from, when they were gathered.                        |
+| [`CLAUDE_SKILLS_DIR`](#conjure.base.CLAUDE_SKILLS_DIR) | Where Claude Code looks for the skills of the folder it is opened in.               |
 
 ### Functions
 
@@ -76,6 +78,10 @@ Write the manifest atomically, keys in a stable order.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### conjure.base.CLAUDE_SKILLS_DIR *= '.claude/skills'*
+
+Where Claude Code looks for the skills of the folder it is opened in.
 
 ### *exception* conjure.base.ConjureError
 

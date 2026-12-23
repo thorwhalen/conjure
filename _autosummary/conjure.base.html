@@ -108,6 +108,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#conjure.base.Bundle.save"><code class="docutils literal notranslate"><span class="pre">Bundle.save()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#conjure.base.CLAUDE_SKILLS_DIR"><code class="docutils literal notranslate"><span class="pre">CLAUDE_SKILLS_DIR</span></code></a></li>
 <li><a class="reference internal" href="#conjure.base.ConjureError"><code class="docutils literal notranslate"><span class="pre">ConjureError</span></code></a></li>
 <li><a class="reference internal" href="#conjure.base.FORMULAS_FILE"><code class="docutils literal notranslate"><span class="pre">FORMULAS_FILE</span></code></a></li>
 <li><a class="reference internal" href="#conjure.base.ORIGINALS_DIR"><code class="docutils literal notranslate"><span class="pre">ORIGINALS_DIR</span></code></a></li>
@@ -182,7 +183,8 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="12">  scripts/  tests/             formula implementations (agents)
 </span><span data-line="13">  sources/&lt;book&gt;/              the files it was read from (``conjure gather``)
 </span><span data-line="14">  skills/&lt;slug&gt;/               generated: the entry skill
-</span><span data-line="15">  dist/claude/                 generated: the Claude Code plugin
+</span><span data-line="15">  .claude/skills/&lt;slug&gt;        generated: a relative link to it, where Claude Code looks
+</span><span data-line="16">  dist/claude/                 generated: the Claude Code plugin
 </span></pre></div>
 </div>
 <p class="rubric">Module Attributes</p>
@@ -197,6 +199,9 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#conjure.base.ORIGINALS_DIR" title="conjure.base.ORIGINALS_DIR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ORIGINALS_DIR</span></code></a></p></td>
 <td><p>The files the corpus was read from, when they were gathered.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#conjure.base.CLAUDE_SKILLS_DIR" title="conjure.base.CLAUDE_SKILLS_DIR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLAUDE_SKILLS_DIR</span></code></a></p></td>
+<td><p>Where Claude Code looks for the skills of the folder it is opened in.</p></td>
 </tr>
 </tbody>
 </table>
@@ -290,6 +295,12 @@ data-aria-dark="Switch to auto color mode">
 </dl>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="conjure.base.CLAUDE_SKILLS_DIR">
+<span class="sig-prename descclassname"><span class="pre">conjure.base.</span></span><span class="sig-name descname"><span class="pre">CLAUDE_SKILLS_DIR</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'.claude/skills'</span></span><a class="headerlink" href="#conjure.base.CLAUDE_SKILLS_DIR" title="Link to this definition">#</a></dt>
+<dd><p>Where Claude Code looks for the skills of the folder it is opened in.</p>
 </dd></dl>
 
 <dl class="py exception">

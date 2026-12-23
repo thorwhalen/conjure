@@ -11,6 +11,7 @@ conjure.base
       SCRIPTS_FILE
       FORMULAS_FILE
       ORIGINALS_DIR
+      CLAUDE_SKILLS_DIR
    
    .. rubric:: Functions
 

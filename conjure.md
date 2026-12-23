@@ -1,4 +1,4 @@
-> built 2026-12-23 05:14 UTC from 4c61729 (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-23 13:05 UTC from 3d84aae (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -30,7 +30,8 @@ To drive the work from your own agent instead, install the builder skill (`conju
 
 ## Use a built agent
 
-- **Claude Code:** install the plugin in `book-expert/dist/claude/`, or copy `book-expert/skills/<slug>/` into `~/.claude/skills/`.
+- **Claude Code, opened in the bundle’s folder:** nothing to install. `.claude/skills/<slug>` links to the skill (relative, so commit it with the rest, also where `.claude/` is ignored; where links cannot be made, `build` says so: copy the skill as below). For a bundle built by an earlier version, run `conjure emit` once.
+- **Claude Code, anywhere else:** install the plugin in `book-expert/dist/claude/`, or copy `book-expert/skills/<slug>/` into `~/.claude/skills/`.
 - **Any agent that reads skills or AGENTS.md:** point it at `book-expert/skills/<slug>/` or `book-expert/AGENTS.md`. The skill’s `scripts/corpus.py` searches the corpus with the Python standard library only.
 - **MCP:** `pip install 'conjure[mcp]'`, then `conjure serve book-expert` (tools: `corpus_search`, `corpus_open_part`, `corpus_outline`, `corpus_positions`, `corpus_verify_quote`, `corpus_info`).
 
@@ -470,15 +471,17 @@ A **bundle** is the agent `conjure` builds: one plain folder. Its machine layer,
   scripts/  tests/             formula implementations (agents)
   sources/<book>/              the files it was read from (``conjure gather``)
   skills/<slug>/               generated: the entry skill
+  .claude/skills/<slug>        generated: a relative link to it, where Claude Code looks
   dist/claude/                 generated: the Claude Code plugin
 ```
 
 ### Module Attributes
 
-| [`SCRIPTS_FILE`](_autosummary/conjure.base.html.md#conjure.base.SCRIPTS_FILE)   | Records of the tested scripts agents wrote for the source's formulas.               |
-|-----------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`FORMULAS_FILE`](_autosummary/conjure.base.html.md#conjure.base.FORMULAS_FILE)  | Formulas extracted from the text (`extract/`), not to be confused with the scripts. |
-| [`ORIGINALS_DIR`](_autosummary/conjure.base.html.md#conjure.base.ORIGINALS_DIR)  | The files the corpus was read from, when they were gathered.                        |
+| [`SCRIPTS_FILE`](_autosummary/conjure.base.html.md#conjure.base.SCRIPTS_FILE)      | Records of the tested scripts agents wrote for the source's formulas.               |
+|--------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`FORMULAS_FILE`](_autosummary/conjure.base.html.md#conjure.base.FORMULAS_FILE)     | Formulas extracted from the text (`extract/`), not to be confused with the scripts. |
+| [`ORIGINALS_DIR`](_autosummary/conjure.base.html.md#conjure.base.ORIGINALS_DIR)     | The files the corpus was read from, when they were gathered.                        |
+| [`CLAUDE_SKILLS_DIR`](_autosummary/conjure.base.html.md#conjure.base.CLAUDE_SKILLS_DIR) | Where Claude Code looks for the skills of the folder it is opened in.               |
 
 ### Functions
 
@@ -524,6 +527,10 @@ Write the manifest atomically, keys in a stable order.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### conjure.base.CLAUDE_SKILLS_DIR *= '.claude/skills'*
+
+Where Claude Code looks for the skills of the folder it is opened in.
 
 ### *exception* conjure.base.ConjureError
 
@@ -825,6 +832,8 @@ Tokens of a part’s text, for chapter sizing.
 
 Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
 
+Also links the skill where Claude Code looks when it is opened in the bundle
+(`.claude/skills/`), or says in `notes` why not.
 On a copy made without the `sources/` folder, they no longer speak of its files.
 
 `targets`: comma-separated adapter names; default, those chosen at build time.
@@ -2437,6 +2446,8 @@ facet’s tasks go to the executor as one batch.
 
 Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
 
+Also links the skill where Claude Code looks when it is opened in the bundle
+(`.claude/skills/`), or says in `notes` why not.
 On a copy made without the `sources/` folder, they no longer speak of its files.
 
 `targets`: comma-separated adapter names; default, those chosen at build time.
@@ -2729,7 +2740,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 05:14 UTC** from commit 4c61729 on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-23 13:05 UTC** from commit 3d84aae on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2738,7 +2749,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 4c617295303be6050c951475c419bee155c330cd |
+| Commit              | 3d84aae9b5ce4a1459409a16882ba7cc2aebefdf |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2749,9 +2760,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 51253898250                                                                   |
+| Run          | 51339059961                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 4c617295303be6050c951475c419bee155c330cd (in the history of the built commit) |
+| Event commit | 3d84aae9b5ce4a1459409a16882ba7cc2aebefdf (in the history of the built commit) |
 
 ## Tools
 
@@ -2782,7 +2793,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout 4c617295303be6050c951475c419bee155c330cd
+git checkout 3d84aae9b5ce4a1459409a16882ba7cc2aebefdf
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
