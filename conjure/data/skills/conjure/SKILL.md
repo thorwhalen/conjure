@@ -70,7 +70,7 @@ conjure positions <bundle> "topic"          # the author's positions, both sides
 conjure verify-quote <bundle> "exact words" # before quoting
 ```
 
-In Claude Code, install the generated plugin from `<bundle>/dist/claude/`, or copy `<bundle>/skills/<slug>/` into a skills folder; in any agent, point it at `<bundle>/AGENTS.md`. `conjure serve <bundle>` serves the corpus over MCP (`pip install 'conjure[mcp]'`).
+Claude Code opened in the bundle finds the skill by itself, through the link `.claude/skills/<slug>`. Elsewhere, install the generated plugin from `<bundle>/dist/claude/`, or copy `<bundle>/skills/<slug>/` into a skills folder; in any agent, point it at `<bundle>/AGENTS.md`. `conjure serve <bundle>` serves the corpus over MCP (`pip install 'conjure[mcp]'`).
 
 ## Before publishing a bundle
 

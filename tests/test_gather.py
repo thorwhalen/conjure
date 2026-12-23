@@ -39,7 +39,9 @@ def _files(folder):
 
 
 def _links(folder):
-    return {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_symlink()}
+    """The links there but the one every bundle has, to its own skill."""
+    found = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_symlink()}
+    return {p for p in found if not p.startswith(".claude/skills/")}
 
 
 def _gather(out, books, how):

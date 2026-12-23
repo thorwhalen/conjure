@@ -11,6 +11,8 @@ rewritten whole by every :func:`emit`: never edit it by hand.
   a second routing level did not help in the studies we found, see
   ``docs/research/r4-bundle-skills-mcp-adapter.md``. Its ``scripts/corpus.py`` is
   :mod:`conjure.runtime`, copied, over ``assets/index.sqlite``.
+- **The link** ``.claude/skills/<slug>`` to that folder, relative, so that Claude Code
+  finds the skill when it is opened in the bundle, on any machine.
 - **AGENTS.md** at the bundle root: the same instructions for agents that read
   that file instead of skills.
 - **NOTICE.md**: the sources, their rights, and what the bundle carries.
@@ -23,6 +25,7 @@ rewritten whole by every :func:`emit`: never edit it by hand.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from pathlib import Path
 from typing import Callable, Iterable, Optional
@@ -573,6 +576,39 @@ def write_skill(
     return skill
 
 
+def link_skill(bundle: Bundle, slug: str) -> str:
+    """Link ``.claude/skills/<slug>`` to ``skills/<slug>/``; returns what is in the way, if anything.
+
+    The link is relative, so it holds in a clone. One that already leads to the skill is
+    left as it is, unless it says where the bundle is on this machine. Whatever else has
+    that name is someone's, and stays.
+    """
+    skill, link = bundle.skill_dir(slug), bundle.skill_link(slug)
+    name = link.relative_to(bundle.root).as_posix()
+    without = (
+        "so Claude Code does not find the skill when it is opened in the bundle: install "
+        f"the plugin in {DIST_DIR}/claude/, or copy {skill.relative_to(bundle.root).as_posix()}/ "
+        "into a skills folder."
+    )
+    try:
+        is_ours = link.resolve() == skill.resolve()
+        if is_ours and not (link.is_symlink() and os.path.isabs(os.readlink(link))):
+            return ""
+        if not link.parent.resolve().is_relative_to(bundle.root.resolve()):
+            return f"{name} would be outside the bundle, {without}"
+        if is_ours:
+            link.unlink()
+        elif os.path.lexists(link):
+            return f"{name} is there and is not a link to the bundle's skill, {without}"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        # From the real folder: ``.claude`` may itself be a link to another one here
+        target = os.path.relpath(skill.resolve(), link.parent.resolve())
+        link.symlink_to(target, target_is_directory=True)
+    except (OSError, RuntimeError) as e:  # RuntimeError: a loop of links, before 3.13
+        return f"{name} could not be made ({e}), {without}"
+    return ""
+
+
 def _license(manifest: dict) -> str:
     rights = {s.get("rights", "unknown") for s in manifest["sources"].values()}
     return "See NOTICE.md: " + ", ".join(sorted(rights))
@@ -790,7 +826,9 @@ def emit(
     targets: Optional[Iterable] = None,
     layout: Optional[Callable] = None,
 ) -> dict:
-    """Regenerate the skill, NOTICE.md and each target from the corpus.
+    """Regenerate the skill, its link, NOTICE.md and each target from the corpus.
+
+    Returns where each was written, and ``notes`` when the link could not be made.
 
     Args:
         targets: Adapter names (:data:`ADAPTERS`) or callables ``(bundle, manifest) -> path``;
@@ -812,6 +850,8 @@ def emit(
                 f"Unknown target {t!r}; use one of {', '.join(ADAPTERS)}."
             )
         written[getattr(fn, "__name__", str(t))] = str(fn(bundle, manifest))
+    if unlinked := link_skill(bundle, manifest["slug"]):
+        written["notes"] = [unlinked]
     return written
 
 

@@ -26,7 +26,8 @@ To drive the work from your own agent instead, install the builder skill (`conju
 
 ## Use a built agent
 
-- **Claude Code:** install the plugin in `book-expert/dist/claude/`, or copy `book-expert/skills/<slug>/` into `~/.claude/skills/`.
+- **Claude Code, opened in the bundle's folder:** nothing to install. `.claude/skills/<slug>` links to the skill (relative, so commit it with the rest; where links cannot be made, `build` says so).
+- **Claude Code, anywhere else:** install the plugin in `book-expert/dist/claude/`, or copy `book-expert/skills/<slug>/` into `~/.claude/skills/`.
 - **Any agent that reads skills or AGENTS.md:** point it at `book-expert/skills/<slug>/` or `book-expert/AGENTS.md`. The skill's `scripts/corpus.py` searches the corpus with the Python standard library only.
 - **MCP:** `pip install 'conjure[mcp]'`, then `conjure serve book-expert` (tools: `corpus_search`, `corpus_open_part`, `corpus_outline`, `corpus_positions`, `corpus_verify_quote`, `corpus_info`).
 

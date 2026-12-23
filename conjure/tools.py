@@ -259,7 +259,7 @@ def build(
     bundle.save(manifest)
     written = _emit.emit(bundle, manifest)
     tasks = _depth.plan(manifest, manifest["target"], instructions_dir=FACETS_DIR)
-    notes = built.get("notes")
+    notes = [*(built.get("notes") or ()), *written.pop("notes", ())]
     return {
         "bundle": str(bundle.root),
         **({"notes": notes} if notes else {}),
@@ -309,8 +309,12 @@ def add(
         for f in expand_sources(source)
     ]
     b.save(manifest)
-    _emit.emit(b, manifest)
-    return {"added": added, "next": f"conjure plan {b.root}"}
+    notes = _emit.emit(b, manifest).get("notes")
+    return {
+        "added": added,
+        **({"notes": notes} if notes else {}),
+        "next": f"conjure plan {b.root}",
+    }
 
 
 def gather(bundle: str, sources, *, how: str = "copy") -> dict:
