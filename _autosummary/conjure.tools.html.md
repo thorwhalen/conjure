@@ -239,7 +239,7 @@ merge, split and move proposals; accepting stays the person’s decision.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.partition(shelf, `*`, k=0, min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0)
+### conjure.tools.partition(shelf, `*`, k=0, min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0, group_by='chapters')
 
 Propose a set of experts from a shelf of chapter notes; writes `plan.json`.
 
@@ -257,6 +257,9 @@ accepted expert stay with it. See
   * **max_experts** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Largest number of experts tried.
   * **max_memberships** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Experts one chapter may belong to.
   * **min_label_support** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Labels on fewer chapters are left out of grouping.
+  * **group_by** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What makes two labels alike: `chapters` (the share of chapters they
+    have in common) or `words` (how alike the titles and synopses of their
+    chapters are), for a shelf whose labels seldom meet on a chapter.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 

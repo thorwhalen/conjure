@@ -1,4 +1,4 @@
-> built 2026-12-22 16:25 UTC from 921be32 (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-23 05:14 UTC from 4c61729 (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -62,6 +62,8 @@ conjure name-experts ./shelf               # an agent names and scopes each expe
 conjure check-partition ./shelf            # after you edit experts.json and accept each expert
 conjure build ./books --plan ./shelf --expert bread-baking --out ./experts/bread-baking   # one bundle per accepted expert
 ```
+
+Two labels are put in one expert when they share chapters. On a shelf where most chapters have one subject, few labels do, and the rest are joined by size alone: `conjure partition ./shelf --group-by words` compares what the titles and synopses say instead. It uses no model, and is only as good as the synopses: where they say little, keep the default. `plan.json` records which was used, and the decisions you made stay. In Python, `propose(shelf, similarity=text_similarity(read_chapters(shelf), vectorize=...))` takes the vectors of an embedding model (`text_similarity` is in `conjure.similarity`, `propose` and `read_chapters` in `conjure.partitioning`).
 
 Before you accept them, test whether the experts can be told apart; once they are built, write the skill that says which one to ask:
 
@@ -173,6 +175,7 @@ Imports are light: the line formats in [`conjure.anchors`](_autosummary/conjure.
 | [`rights`](_autosummary/conjure.rights.html.md#conjure.rights)(bundle, source, value) | Declare a source's rights (`public-domain`, `cc-by`, `own-work`, .                        |
 | [`routing`](_autosummary/conjure.routing.html.md#module-conjure.routing)               | Which expert to ask: the roster of a partition, and the test of routing by it.            |
 | [`runtime`](_autosummary/conjure.runtime.html.md#module-conjure.runtime)               | The built agent's corpus tools: search, open, outline, positions, quote check.            |
+| [`similarity`](_autosummary/conjure.similarity.html.md#module-conjure.similarity)         | How alike two subjects are: what the partition step groups labels by.                     |
 | [`split`](_autosummary/conjure.split.html.md#module-conjure.split)                   | Split a book's PDF into one PDF per chapter, each under a size cap.                       |
 | [`tools`](_autosummary/conjure.tools.html.md#module-conjure.tools)                   | The verbs of `conjure`: the single list every surface is built from.                      |
 
@@ -1218,11 +1221,17 @@ A chapter listed in an expert’s `home` in `experts.json` is **pinned**
 the pinned experts or into new ones.
 
 This module is the deterministic half: it groups **labels** (not chapters) by
-average-link agglomeration on the Jaccard overlap of their chapter sets, sweeps
+average-link agglomeration on the Jaccard overlap of their chapter sets (or on what
+the chapters say: `similarity=`, [`conjure.similarity`](_autosummary/conjure.similarity.html.md#module-conjure.similarity)), sweeps
 the number of experts under constraints (the largest feasible number wins),
 reports stability under bootstrap resampling, gives each chapter one home and
 references elsewhere, and checks the plan as decided. Standard library only.
 The agent steps are verbs in [`conjure.tools`](_autosummary/conjure.tools.html.md#module-conjure.tools).
+
+### Module Attributes
+
+| [`label_similarity`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.label_similarity)(members)   | `{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.   |
+|------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
 
 ### Functions
 
@@ -1243,10 +1252,8 @@ The agent steps are verbs in [`conjure.tools`](_autosummary/conjure.tools.html.m
 | [`foundations`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.foundations)(experts, labels, \*[, params])         | Labels whose chapters sit in `foundations_span` experts or more, with enough material.                                                     |
 | [`freeze_accepted`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.freeze_accepted)(shelf)                             | Record in `experts.json` what was accepted: the home chapters and labels of each accepted expert.                                          |
 | [`is_feasible`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.is_feasible)(experts, measured, \*, params)         | Whether experts cover every chapter, are enough, and each has enough material.                                                             |
-| [`jaccard`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.jaccard)(a, b)                                      | The Jaccard overlap of two sets (0 when both are empty).                                                                                   |
 | [`label_groups`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.label_groups)(k, labels, tree, \*[, pins])          | The `k` groups of labels that `tree` gives, every label in one of them.                                                                    |
 | [`label_report`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.label_report)(chapters, labels, \*[, second, ...])  | The mechanical checks of a labelling: what a person or the labeller fixes first.                                                           |
-| [`label_similarity`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.label_similarity)(members)                          | `{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.                                                               |
 | [`labelled`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.labelled)(chapters)                                 | The chapters that take part in labelling (front and back matter are left out).                                                             |
 | [`metrics`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.metrics)(experts, chapter_ids)                      | Coverage, sizes, memberships and distinctness of a set of experts.                                                                         |
 | [`most_groups`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.most_groups)(names[, pins])                         | How many groups the anchors `names` can make: a pinned expert's labels stay together.                                                      |
@@ -1417,7 +1424,7 @@ The `k` groups of labels left after replaying merges until `k` remain.
 `(label names, merges)`: the agglomeration of the [`anchors()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.anchors), computed once per labelling.
 
 `similarity` maps `{label: chapter set}` to `{(a, b): number}`; the
-default is [`label_similarity()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.label_similarity) (Jaccard of chapter sets). The labels of
+default is [`chapter_overlap()`](_autosummary/conjure.similarity.html.md#conjure.similarity.chapter_overlap) (Jaccard of chapter sets). The labels of
 each pinned expert are together from the start and no two of them ever join.
 
 * **Return type:**
@@ -1479,18 +1486,6 @@ A pinned expert (one with an `id`) may be small: a person decided it.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### conjure.partitioning.jaccard(a, b)
-
-The Jaccard overlap of two sets (0 when both are empty).
-
-```pycon
->>> jaccard({1, 2}, {2, 3})
-0.3333333333333333
-```
-
-* **Return type:**
-  [`float`](https://docs.python.org/3/builtins/functions.html#float)
-
 ### conjure.partitioning.label_groups(k, labels, tree, `*`, pins=Pins(homes={}, labels={}))
 
 The `k` groups of labels that `tree` gives, every label in one of them.
@@ -1511,7 +1506,7 @@ The mechanical checks of a labelling: what a person or the labeller fixes first.
 
 ### conjure.partitioning.label_similarity(members)
 
-`{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.
+The earlier name of [`conjure.similarity.chapter_overlap()`](_autosummary/conjure.similarity.html.md#conjure.similarity.chapter_overlap).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -1586,8 +1581,10 @@ decisions laid over it, as [`read_plan()`](_autosummary/conjure.partitioning.htm
     primary labels for `k`, and never fewer than are pinned. With a `k` of
     your own, accepting one expert can still change how the rest are grouped.
   * **params** ([`Params`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.Params)) – The grouping knobs ([`Params`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.Params)).
-  * **similarity** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – `{label: chapter set} -> {(a, b): number}`; default
-    Jaccard of chapter sets ([`label_similarity()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.label_similarity)).
+  * **similarity** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable), [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – What two labels are grouped by: a name of
+    [`conjure.similarity.SIMILARITIES`](_autosummary/conjure.similarity.html.md#conjure.similarity.SIMILARITIES) (`chapters`, the default, or
+    `words`), or a function `{label: chapter set} -> {(a, b): number}`.
+    The plan records its name.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -2005,6 +2002,139 @@ Use it before presenting any words as the author’s own.
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
+# _autosummary/conjure.similarity.html.md
+
+# conjure.similarity
+
+How alike two subjects are: what the partition step groups labels by.
+
+[`conjure.partitioning.propose()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.propose) takes `similarity=`: a function from
+`{label: its chapter ids}` to `{(a, b): number}`, one number per pair of labels
+(`a < b`), larger when they belong together. [`SIMILARITIES`](_autosummary/conjure.similarity.html.md#conjure.similarity.SIMILARITIES) names the two that
+need nothing installed:
+
+- `chapters` (the default): the share of chapters the two labels have in common
+  ([`chapter_overlap()`](_autosummary/conjure.similarity.html.md#conjure.similarity.chapter_overlap)). It knows nothing of two labels that never meet on a chapter,
+  which a shelf with one subject per chapter is full of: they are joined by size.
+- `words`: how alike the titles and synopses of their chapters are ([`text_similarity()`](_autosummary/conjure.similarity.html.md#conjure.similarity.text_similarity)).
+  It also tells such labels apart, and depends on how the synopses are written.
+
+A model has its place in the second one: `text_similarity(chapters, vectorize=...)` takes
+any function from texts to vectors, such as one that calls an embedding model. Standard
+library only.
+
+### Module Attributes
+
+| [`Vector`](_autosummary/conjure.similarity.html.md#conjure.similarity.Vector)       | `{dimension: weight}` or a sequence of numbers.        |
+|---------------------------------------------------------------|--------------------------------------------------------|
+| [`TEXT_FIELDS`](_autosummary/conjure.similarity.html.md#conjure.similarity.TEXT_FIELDS)  | The fields of a chapter row that say what it is about. |
+| [`SIMILARITIES`](_autosummary/conjure.similarity.html.md#conjure.similarity.SIMILARITIES) | `{name: chapter rows -> similarity}`.                  |
+
+### Functions
+
+| [`chapter_overlap`](_autosummary/conjure.similarity.html.md#conjure.similarity.chapter_overlap)(members)                   | `{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.    |
+|---------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`jaccard`](_autosummary/conjure.similarity.html.md#conjure.similarity.jaccard)(a, b)                              | The Jaccard overlap of two sets (0 when both are empty).                        |
+| [`similarity_of`](_autosummary/conjure.similarity.html.md#conjure.similarity.similarity_of)(asked, chapters)             | `(name, function)` of a similarity given by its name, or as a function.         |
+| [`text_similarity`](_autosummary/conjure.similarity.html.md#conjure.similarity.text_similarity)(chapters, \*[, vectorize]) | A `similarity=` that compares what the chapters of two labels say.              |
+| [`tfidf`](_autosummary/conjure.similarity.html.md#conjure.similarity.tfidf)(texts)                               | A vector per text: its words, each weighing less the more of the texts have it. |
+
+### conjure.similarity.SIMILARITIES *= {'chapters': <function <lambda>>, 'words': <function text_similarity>}*
+
+`{name: chapter rows -> similarity}`.
+
+### conjure.similarity.TEXT_FIELDS *= ('title', 'synopsis')*
+
+The fields of a chapter row that say what it is about.
+
+### conjure.similarity.Vector
+
+`{dimension: weight}` or a sequence of numbers.
+
+* **Type:**
+  A vector
+
+alias of [`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping) | [`Sequence`](https://docs.python.org/3/library/typing.html#typing.Sequence)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]
+
+### conjure.similarity.chapter_overlap(members)
+
+`{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.
+
+```pycon
+>>> chapter_overlap({"bread": {"c1", "c2"}, "yeast": {"c2"}})
+{('bread', 'yeast'): 0.5}
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### conjure.similarity.jaccard(a, b)
+
+The Jaccard overlap of two sets (0 when both are empty).
+
+```pycon
+>>> jaccard({1, 2}, {2, 3})
+0.3333333333333333
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### conjure.similarity.similarity_of(asked, chapters)
+
+`(name, function)` of a similarity given by its name, or as a function.
+
+```pycon
+>>> similarity_of("words", [])[0], similarity_of(None, [])[0]
+('words', 'chapters')
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
+### conjure.similarity.text_similarity(chapters, \*, vectorize=<function tfidf>)
+
+A `similarity=` that compares what the chapters of two labels say.
+
+Each chapter’s title and synopsis become a vector, once; a label is the mean of its
+chapters, each of the same weight whatever its length; two labels are as alike as the
+cosine of these. Below 0, which only another `vectorize` can give, counts as 0.
+
+`chapters` are rows with an `id`, as [`conjure.partitioning.read_chapters()`](_autosummary/conjure.partitioning.html.md#conjure.partitioning.read_chapters) gives
+them. The arithmetic is plain Python: vectors of a thousand numbers make a sweep over a
+shelf of 500 chapters take minutes, so ask the model for short ones.
+
+```pycon
+>>> rows = [
+...     {"id": "a:1", "title": "Baking rye loaves", "synopsis": "Oven heat and crust."},
+...     {"id": "b:1", "title": "Oven care", "synopsis": "Heat, crust and steam."},
+...     {"id": "b:2", "title": "Pruning", "synopsis": "When to cut pear trees."},
+... ]
+>>> alike = text_similarity(rows)({"baking": {"a:1"}, "ovens": {"b:1"}, "trees": {"b:2"}})
+>>> max(alike, key=alike.get), alike["baking", "trees"]
+(('baking', 'ovens'), 0.0)
+```
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)], [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### conjure.similarity.tfidf(texts)
+
+A vector per text: its words, each weighing less the more of the texts have it.
+
+A word that all the texts have weighs nothing, whatever the language, so no list of
+common words is needed. Words are compared as they are written, case aside: “loaf” and
+“loaves” are two, and a script without spaces between words gives few to compare.
+
+```pycon
+>>> [sorted(v) for v in tfidf(["The rye loaf", "The rye field", "The barn"])]
+[['loaf', 'rye'], ['field', 'rye'], ['barn']]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+
 # _autosummary/conjure.split.html.md
 
 # conjure.split
@@ -2375,7 +2505,7 @@ merge, split and move proposals; accepting stays the person’s decision.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### conjure.tools.partition(shelf, `*`, k=0, min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0)
+### conjure.tools.partition(shelf, `*`, k=0, min_chapters=6, min_experts=2, max_experts=12, max_memberships=3, min_label_support=2, foundations_span=3, near_duplicate=0.8, resamples=20, seed=0, group_by='chapters')
 
 Propose a set of experts from a shelf of chapter notes; writes `plan.json`.
 
@@ -2393,6 +2523,9 @@ accepted expert stay with it. See
   * **max_experts** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Largest number of experts tried.
   * **max_memberships** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Experts one chapter may belong to.
   * **min_label_support** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Labels on fewer chapters are left out of grouping.
+  * **group_by** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What makes two labels alike: `chapters` (the share of chapters they
+    have in common) or `words` (how alike the titles and synopses of their
+    chapters are), for a shelf whose labels seldom meet on a chapter.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -2596,7 +2729,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 16:25 UTC** from commit 921be32 on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-23 05:14 UTC** from commit 4c61729 on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2605,7 +2738,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 921be32c3a58e55adba8e8ff83fa9b1789410c97 |
+| Commit              | 4c617295303be6050c951475c419bee155c330cd |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2616,9 +2749,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 51108451121                                                                   |
+| Run          | 51253898250                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 921be32c3a58e55adba8e8ff83fa9b1789410c97 (in the history of the built commit) |
+| Event commit | 4c617295303be6050c951475c419bee155c330cd (in the history of the built commit) |
 
 ## Tools
 
@@ -2649,7 +2782,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout 921be32c3a58e55adba8e8ff83fa9b1789410c97
+git checkout 4c617295303be6050c951475c419bee155c330cd
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

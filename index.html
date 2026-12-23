@@ -83,6 +83,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.rights.html">conjure.rights</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.routing.html">conjure.routing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.runtime.html">conjure.runtime</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.similarity.html">conjure.similarity</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.split.html">conjure.split</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.tools.html">conjure.tools</a></li>
 </ul>
@@ -187,6 +188,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="5">conjure<span class="w"> </span>build<span class="w"> </span>./books<span class="w"> </span>--plan<span class="w"> </span>./shelf<span class="w"> </span>--expert<span class="w"> </span>bread-baking<span class="w"> </span>--out<span class="w"> </span>./experts/bread-baking<span class="w">   </span><span class="c1"># one bundle per accepted expert</span>
 </span></pre></div>
 </div>
+<p>Two labels are put in one expert when they share chapters. On a shelf where most chapters have one subject, few labels do, and the rest are joined by size alone: <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">partition</span> <span class="pre">./shelf</span> <span class="pre">--group-by</span> <span class="pre">words</span></code> compares what the titles and synopses say instead. It uses no model, and is only as good as the synopses: where they say little, keep the default. <code class="docutils literal notranslate"><span class="pre">plan.json</span></code> records which was used, and the decisions you made stay. In Python, <code class="docutils literal notranslate"><span class="pre">propose(shelf,</span> <span class="pre">similarity=text_similarity(read_chapters(shelf),</span> <span class="pre">vectorize=...))</span></code> takes the vectors of an embedding model (<code class="docutils literal notranslate"><span class="pre">text_similarity</span></code> is in <code class="docutils literal notranslate"><span class="pre">conjure.similarity</span></code>, <code class="docutils literal notranslate"><span class="pre">propose</span></code> and <code class="docutils literal notranslate"><span class="pre">read_chapters</span></code> in <code class="docutils literal notranslate"><span class="pre">conjure.partitioning</span></code>).</p>
 <p>Before you accept them, test whether the experts can be told apart; once they are built, write the skill that says which one to ask:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>write-questions<span class="w"> </span>./shelf<span class="w">            </span><span class="c1"># an agent writes questions from each chapter</span>
 </span><span data-line="2">conjure<span class="w"> </span>route<span class="w"> </span>./shelf<span class="w">                      </span><span class="c1"># an agent that sees only the experts' names and scopes says who answers each</span>
@@ -257,7 +259,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 16:25 UTC from <a href="https://github.com/thorwhalen/conjure/commit/921be32c3a58e55adba8e8ff83fa9b1789410c97">921be32</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 05:14 UTC from <a href="https://github.com/thorwhalen/conjure/commit/4c617295303be6050c951475c419bee155c330cd">4c61729</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>

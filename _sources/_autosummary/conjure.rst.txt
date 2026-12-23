@@ -27,5 +27,6 @@
    rights
    routing
    runtime
+   similarity
    split
    tools

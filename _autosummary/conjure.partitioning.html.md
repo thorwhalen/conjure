@@ -29,11 +29,17 @@ A chapter listed in an expert’s `home` in `experts.json` is **pinned**
 the pinned experts or into new ones.
 
 This module is the deterministic half: it groups **labels** (not chapters) by
-average-link agglomeration on the Jaccard overlap of their chapter sets, sweeps
+average-link agglomeration on the Jaccard overlap of their chapter sets (or on what
+the chapters say: `similarity=`, [`conjure.similarity`](conjure.similarity.html.md#module-conjure.similarity)), sweeps
 the number of experts under constraints (the largest feasible number wins),
 reports stability under bootstrap resampling, gives each chapter one home and
 references elsewhere, and checks the plan as decided. Standard library only.
 The agent steps are verbs in [`conjure.tools`](conjure.tools.html.md#module-conjure.tools).
+
+### Module Attributes
+
+| [`label_similarity`](#conjure.partitioning.label_similarity)(members)   | `{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.   |
+|------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
 
 ### Functions
 
@@ -54,10 +60,8 @@ The agent steps are verbs in [`conjure.tools`](conjure.tools.html.md#module-conj
 | [`foundations`](#conjure.partitioning.foundations)(experts, labels, \*[, params])         | Labels whose chapters sit in `foundations_span` experts or more, with enough material.                                                     |
 | [`freeze_accepted`](#conjure.partitioning.freeze_accepted)(shelf)                             | Record in `experts.json` what was accepted: the home chapters and labels of each accepted expert.                                          |
 | [`is_feasible`](#conjure.partitioning.is_feasible)(experts, measured, \*, params)         | Whether experts cover every chapter, are enough, and each has enough material.                                                             |
-| [`jaccard`](#conjure.partitioning.jaccard)(a, b)                                      | The Jaccard overlap of two sets (0 when both are empty).                                                                                   |
 | [`label_groups`](#conjure.partitioning.label_groups)(k, labels, tree, \*[, pins])          | The `k` groups of labels that `tree` gives, every label in one of them.                                                                    |
 | [`label_report`](#conjure.partitioning.label_report)(chapters, labels, \*[, second, ...])  | The mechanical checks of a labelling: what a person or the labeller fixes first.                                                           |
-| [`label_similarity`](#conjure.partitioning.label_similarity)(members)                          | `{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.                                                               |
 | [`labelled`](#conjure.partitioning.labelled)(chapters)                                 | The chapters that take part in labelling (front and back matter are left out).                                                             |
 | [`metrics`](#conjure.partitioning.metrics)(experts, chapter_ids)                      | Coverage, sizes, memberships and distinctness of a set of experts.                                                                         |
 | [`most_groups`](#conjure.partitioning.most_groups)(names[, pins])                         | How many groups the anchors `names` can make: a pinned expert's labels stay together.                                                      |
@@ -228,7 +232,7 @@ The `k` groups of labels left after replaying merges until `k` remain.
 `(label names, merges)`: the agglomeration of the [`anchors()`](#conjure.partitioning.anchors), computed once per labelling.
 
 `similarity` maps `{label: chapter set}` to `{(a, b): number}`; the
-default is [`label_similarity()`](#conjure.partitioning.label_similarity) (Jaccard of chapter sets). The labels of
+default is [`chapter_overlap()`](conjure.similarity.html.md#conjure.similarity.chapter_overlap) (Jaccard of chapter sets). The labels of
 each pinned expert are together from the start and no two of them ever join.
 
 * **Return type:**
@@ -290,18 +294,6 @@ A pinned expert (one with an `id`) may be small: a person decided it.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### conjure.partitioning.jaccard(a, b)
-
-The Jaccard overlap of two sets (0 when both are empty).
-
-```pycon
->>> jaccard({1, 2}, {2, 3})
-0.3333333333333333
-```
-
-* **Return type:**
-  [`float`](https://docs.python.org/3/builtins/functions.html#float)
-
 ### conjure.partitioning.label_groups(k, labels, tree, `*`, pins=Pins(homes={}, labels={}))
 
 The `k` groups of labels that `tree` gives, every label in one of them.
@@ -322,7 +314,7 @@ The mechanical checks of a labelling: what a person or the labeller fixes first.
 
 ### conjure.partitioning.label_similarity(members)
 
-`{(a, b): Jaccard of their chapter sets}` for every pair of labels, `a < b`.
+The earlier name of [`conjure.similarity.chapter_overlap()`](conjure.similarity.html.md#conjure.similarity.chapter_overlap).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -397,8 +389,10 @@ decisions laid over it, as [`read_plan()`](#conjure.partitioning.read_plan) does
     primary labels for `k`, and never fewer than are pinned. With a `k` of
     your own, accepting one expert can still change how the rest are grouped.
   * **params** ([`Params`](#conjure.partitioning.Params)) – The grouping knobs ([`Params`](#conjure.partitioning.Params)).
-  * **similarity** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – `{label: chapter set} -> {(a, b): number}`; default
-    Jaccard of chapter sets ([`label_similarity()`](#conjure.partitioning.label_similarity)).
+  * **similarity** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable), [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – What two labels are grouped by: a name of
+    [`conjure.similarity.SIMILARITIES`](conjure.similarity.html.md#conjure.similarity.SIMILARITIES) (`chapters`, the default, or
+    `words`), or a function `{label: chapter set} -> {(a, b): number}`.
+    The plan records its name.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 

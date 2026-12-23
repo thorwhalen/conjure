@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-22 16:25 UTC** from commit 921be32 on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-23 05:14 UTC** from commit 4c61729 on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 921be32c3a58e55adba8e8ff83fa9b1789410c97 |
+| Commit              | 4c617295303be6050c951475c419bee155c330cd |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 51108451121                                                                   |
+| Run          | 51253898250                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 921be32c3a58e55adba8e8ff83fa9b1789410c97 (in the history of the built commit) |
+| Event commit | 4c617295303be6050c951475c419bee155c330cd (in the history of the built commit) |
 
 ## Tools
 
@@ -53,7 +53,7 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout 921be32c3a58e55adba8e8ff83fa9b1789410c97
+git checkout 4c617295303be6050c951475c419bee155c330cd
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

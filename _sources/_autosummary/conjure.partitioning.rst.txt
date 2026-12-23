@@ -4,6 +4,12 @@ conjure.partitioning
 .. automodule:: conjure.partitioning
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      label_similarity
+   
    .. rubric:: Functions
 
    .. autosummary::
@@ -24,10 +30,8 @@ conjure.partitioning
       foundations
       freeze_accepted
       is_feasible
-      jaccard
       label_groups
       label_report
-      label_similarity
       labelled
       metrics
       most_groups

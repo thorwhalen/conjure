@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T16:25:03Z",
+  "built_at": "2026-12-23T05:14:02Z",
   "package": {
     "name": "conjure",
     "version": "0.0.1",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "921be32c3a58e55adba8e8ff83fa9b1789410c97",
-    "short_commit": "921be32",
+    "commit": "4c617295303be6050c951475c419bee155c330cd",
+    "short_commit": "4c61729",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/conjure",
-    "commit_url": "https://github.com/thorwhalen/conjure/commit/921be32c3a58e55adba8e8ff83fa9b1789410c97",
+    "commit_url": "https://github.com/thorwhalen/conjure/commit/4c617295303be6050c951475c419bee155c330cd",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/conjure",
-    "sha": "921be32c3a58e55adba8e8ff83fa9b1789410c97",
+    "sha": "4c617295303be6050c951475c419bee155c330cd",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51108451121",
-    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/51108451121",
+    "run_id": "51253898250",
+    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/51253898250",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -55,8 +55,8 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 20,
-    "objects_documented": 167
+    "modules_documented": 21,
+    "objects_documented": 174
   },
   "pypi": {
     "checked": true,
@@ -64,7 +64,7 @@
     "relation": "unknown",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout 921be32c3a58e55adba8e8ff83fa9b1789410c97\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout 4c617295303be6050c951475c419bee155c330cd\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
