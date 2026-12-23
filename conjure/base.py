@@ -22,6 +22,7 @@ A **bundle** is the agent ``conjure`` builds: one plain folder. Its machine laye
       scripts/  tests/             formula implementations (agents)
       sources/<book>/              the files it was read from (``conjure gather``)
       skills/<slug>/               generated: the entry skill
+      .claude/skills/<slug>        generated: a relative link to it, where Claude Code looks
       dist/claude/                 generated: the Claude Code plugin
 """
 
@@ -61,6 +62,8 @@ ORIGINALS_DIR = "sources"
 EXAM_DIR = "exam"
 EXAM_FILE = "items.jsonl"
 SKILLS_DIR = "skills"
+#: Where Claude Code looks for the skills of the folder it is opened in.
+CLAUDE_SKILLS_DIR = ".claude/skills"
 DIST_DIR = "dist"
 MANIFEST_VERSION = 1
 
@@ -128,6 +131,9 @@ class Bundle:
 
     def skill_dir(self, slug: str) -> Path:
         return self.root / SKILLS_DIR / slug
+
+    def skill_link(self, slug: str) -> Path:
+        return self.root / CLAUDE_SKILLS_DIR / slug
 
     def exists(self) -> bool:
         return self.manifest_path.is_file()

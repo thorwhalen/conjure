@@ -259,7 +259,7 @@ def build(
     bundle.save(manifest)
     written = _emit.emit(bundle, manifest)
     tasks = _depth.plan(manifest, manifest["target"], instructions_dir=FACETS_DIR)
-    notes = built.get("notes")
+    notes = [*(built.get("notes") or ()), *written.pop("notes", ())]
     return {
         "bundle": str(bundle.root),
         **({"notes": notes} if notes else {}),
@@ -309,8 +309,12 @@ def add(
         for f in expand_sources(source)
     ]
     b.save(manifest)
-    _emit.emit(b, manifest)
-    return {"added": added, "next": f"conjure plan {b.root}"}
+    notes = _emit.emit(b, manifest).get("notes")
+    return {
+        "added": added,
+        **({"notes": notes} if notes else {}),
+        "next": f"conjure plan {b.root}",
+    }
 
 
 def gather(bundle: str, sources, *, how: str = "copy") -> dict:
@@ -419,6 +423,10 @@ def _refuse_unpublishable(root: Path, name: str) -> None:
     top = name.split("/")[0]
     if top == "..":
         return
+    # Where it is, by way of a folder that is a link, such as the skill's
+    place = (root / name).parent.resolve() / (root / name).name
+    if root.resolve() in place.parents:
+        top = place.relative_to(root.resolve()).parts[0]
     if top in (SKILLS_DIR, DIST_DIR):
         raise ConjureError(
             f"conjure rewrites {top}/ and would delete {name}: keep it in another folder of the "
@@ -569,7 +577,9 @@ def deepen(
         )
     report = lint(bundle)
     emitted = emit(bundle) if report["ok"] else {}
+    notes = emitted.pop("notes", None)
     return {
+        **({"notes": notes} if notes else {}),
         "ran": results,
         "lint": report,
         "emitted": emitted,
@@ -595,6 +605,8 @@ def lint(bundle: str) -> dict:
 def emit(bundle: str, *, targets: str = "") -> dict:
     """Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
 
+    Also links the skill where Claude Code looks when it is opened in the bundle
+    (``.claude/skills/``), or says in ``notes`` why not.
     On a copy made without the ``sources/`` folder, they no longer speak of its files.
 
     ``targets``: comma-separated adapter names; default, those chosen at build time.
@@ -703,6 +715,17 @@ def _release(
         problem = (
             f"{len(lost)} of the sources' files are links that work only on this machine: "
             f"{_rights.few(lost)}. {_rights.PUBLISH_WITHOUT_FILES}"
+        )
+        report = {**report, "ok": False, "problems": [*report["problems"], problem]}
+    is_open = all(
+        s.get("rights", "unknown") in _rights.OPEN_RIGHTS
+        for s in manifest["sources"].values()
+    )
+    copied = _emit.copied_skill(b, manifest["slug"])
+    if copied and not (is_open or allow_text):
+        problem = (
+            f"{copied} is a folder and not a link to the bundle's skill, so it may hold text "
+            "that conjure no longer writes. Move it out of the bundle, then run `conjure emit`."
         )
         report = {**report, "ok": False, "problems": [*report["problems"], problem]}
     if not (b.root / ORIGINALS_DIR).exists() and any(
