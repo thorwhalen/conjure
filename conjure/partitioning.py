@@ -49,6 +49,9 @@ from typing import Callable, Iterable, Optional, Union
 from conjure.base import ConjureError, now, read_jsonl, write_text
 from conjure.similarity import chapter_overlap, jaccard, similarity_of
 
+#: The earlier name of :func:`conjure.similarity.chapter_overlap`.
+label_similarity = chapter_overlap
+
 CHAPTERS_FILE = "chapters.jsonl"
 LABELS_FILE = "labels.jsonl"
 SECOND_LABELS_FILE = "labels-2.jsonl"

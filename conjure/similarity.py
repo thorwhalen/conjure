@@ -20,9 +20,9 @@ library only.
 from __future__ import annotations
 
 import math
-import re
+import unicodedata
 from collections import Counter
-from itertools import combinations
+from itertools import combinations, groupby
 from typing import Callable, Iterable, Mapping, Sequence, Union
 
 from conjure.base import ConjureError
@@ -33,7 +33,8 @@ Vector = Union[Mapping, Sequence[float]]
 #: The fields of a chapter row that say what it is about.
 TEXT_FIELDS = ("title", "synopsis")
 
-_WORD = re.compile(r"[^\W\d_]{2,}")
+#: What a word is made of: letters, and the marks (accents, vowel signs) written on them.
+_MARKS = ("Mn", "Mc")
 
 
 def jaccard(a: set, b: set) -> float:
@@ -57,6 +58,21 @@ def chapter_overlap(members: Mapping) -> dict:
     }
 
 
+def _words(text: str) -> list:
+    """The words of a text, case aside, however its accents are encoded; no single letters.
+
+    >>> _words("Cafe\\u0301 No. 7, a CAF\\xc9") == ["caf\\xe9", "no", "caf\\xe9"]
+    True
+    """
+    text = unicodedata.normalize("NFKC", text.casefold())
+    runs = groupby(
+        (c for c in text if unicodedata.category(c) != "Cf"),  # invisible joiners
+        key=lambda c: c.isalpha() or unicodedata.category(c) in _MARKS,
+    )
+    words = ("".join(run) for is_word, run in runs if is_word)
+    return [word for word in words if len(word) > 1]
+
+
 def tfidf(texts: Iterable[str]) -> list:
     """A vector per text: its words, each weighing less the more of the texts have it.
 
@@ -67,7 +83,7 @@ def tfidf(texts: Iterable[str]) -> list:
     >>> [sorted(v) for v in tfidf(["The rye loaf", "The rye field", "The barn"])]
     [['loaf', 'rye'], ['field', 'rye'], ['barn']]
     """
-    counts = [Counter(_WORD.findall(text.casefold())) for text in texts]
+    counts = [Counter(_words(text)) for text in texts]
     found_in = Counter(word for words in counts for word in words)
     rarity = {word: math.log(len(counts) / n) for word, n in found_in.items()}
     return [
@@ -86,6 +102,10 @@ def text_similarity(
     Each chapter's title and synopsis become a vector, once; a label is the mean of its
     chapters, each of the same weight whatever its length; two labels are as alike as the
     cosine of these. Below 0, which only another ``vectorize`` can give, counts as 0.
+
+    ``chapters`` are rows with an ``id``, as :func:`conjure.partitioning.read_chapters` gives
+    them. The arithmetic is plain Python: vectors of a thousand numbers make a sweep over a
+    shelf of 500 chapters take minutes, so ask the model for short ones.
 
     >>> rows = [
     ...     {"id": "a:1", "title": "Baking rye loaves", "synopsis": "Oven heat and crust."},
@@ -118,7 +138,13 @@ def text_similarity(
             for a, b in combinations(sorted(members), 2)
         }
 
+    # What a plan records.
+    similarity.__name__ = f"text_similarity({_name_of(vectorize)})"
     return similarity
+
+
+def _name_of(function: Callable) -> str:
+    return getattr(function, "__name__", type(function).__name__)
 
 
 def _unit(vector: Vector) -> dict:
@@ -151,7 +177,7 @@ def similarity_of(asked: Union[str, Callable, None], chapters: list) -> tuple:
     ('words', 'chapters')
     """
     if callable(asked):
-        return getattr(asked, "__name__", type(asked).__name__), asked
+        return _name_of(asked), asked
     name = asked or DFLT_SIMILARITY
     if name not in SIMILARITIES:
         raise ConjureError(
