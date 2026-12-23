@@ -43,6 +43,7 @@ from conjure.corpus import add_source, new_manifest
 from conjure.ingest import expand_sources
 from conjure.lint import lint as _lint
 from conjure.merge import merge as _merge
+from conjure.similarity import DFLT_SIMILARITY
 
 DATA_DIR = Path(__file__).parent / "data"
 FACETS_DIR = DATA_DIR / "facets"
@@ -814,6 +815,7 @@ def partition(
     near_duplicate: float = _partition.Params.near_duplicate,
     resamples: int = _partition.Params.resamples,
     seed: int = _partition.Params.seed,
+    group_by: str = DFLT_SIMILARITY,
 ) -> dict:
     """Propose a set of experts from a shelf of chapter notes; writes ``plan.json``.
 
@@ -831,6 +833,9 @@ def partition(
         max_experts: Largest number of experts tried.
         max_memberships: Experts one chapter may belong to.
         min_label_support: Labels on fewer chapters are left out of grouping.
+        group_by: What makes two labels alike: ``chapters`` (the share of chapters they
+            have in common) or ``words`` (how alike the titles and synopses of their
+            chapters are), for a shelf whose labels seldom meet on a chapter.
     """
     params = _partition.Params(
         min_chapters=min_chapters,
@@ -843,9 +848,10 @@ def partition(
         resamples=resamples,
         seed=seed,
     )
-    plan = _partition.propose(Path(shelf), k=k, params=params)
+    plan = _partition.propose(Path(shelf), k=k, params=params, similarity=group_by)
     return {
         "plan": str(Path(shelf) / _partition.PLAN_FILE),
+        "similarity": plan["similarity"],
         "chosen_k": plan["chosen_k"],
         "feasible": plan["chosen_feasible"],
         "metrics": plan["metrics"],
