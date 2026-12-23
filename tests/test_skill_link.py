@@ -2,11 +2,13 @@
 
 import os
 import shutil
+from pathlib import Path
 
 import pytest
 
 from conjure import emit, tools
 from conjure.base import Bundle, ConjureError
+from conjure.emit import link_skill
 
 from test_smoke import BOOK, bundle  # noqa: F401
 from test_gather import links  # noqa: F401
@@ -42,6 +44,29 @@ def test_a_link_that_holds_on_this_machine_only_is_made_relative(made):
     link.symlink_to(made.skill_dir(SLUG))
     emit(str(made.root))
     assert os.readlink(link) == TARGET
+
+
+@pytest.mark.parametrize("then", ["it is moved aside", "nothing works"])
+def test_where_nothing_goes_over_a_link(made, monkeypatch, then):
+    """As on Windows: the old link is moved aside, and comes back if the new one cannot be put."""
+    link, rename = made.root / LINK, Path.rename
+    link.unlink()
+    link.symlink_to(made.skill_dir(SLUG))
+    old = os.readlink(link)
+
+    def refuse(self, to):
+        raise PermissionError("Access is denied")
+
+    def rename_only_the_old(self, to):
+        if then == "nothing works" and to == link and not self.name.endswith("-old"):
+            raise PermissionError("Access is denied")
+        return rename(self, to)
+
+    monkeypatch.setattr("pathlib.Path.replace", refuse)
+    monkeypatch.setattr("pathlib.Path.rename", rename_only_the_old)
+    assert ("on this machine only" in link_skill(made, SLUG)) == (then == "nothing works")
+    assert os.readlink(link) == (old if then == "nothing works" else TARGET)
+    assert [p.name for p in link.parent.iterdir()] == [SLUG]
 
 
 def test_a_skills_folder_that_is_itself_a_link_is_enough(made):

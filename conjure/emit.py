@@ -643,11 +643,23 @@ def _is_link_as_text(path: Path, target: str) -> bool:
 
 
 def _put_relative_link(place: Path, target: str) -> None:
-    """Have ``place`` be a link to ``target``, in one step: what was there stays until it is."""
+    """Have ``place`` be a link to ``target``; if that fails, what was there is there still."""
     link = place.with_name(f".conjure-{secrets.token_hex(4)}")
     link.symlink_to(target, target_is_directory=True)
     try:
-        link.replace(place)
+        try:
+            link.replace(place)
+        except PermissionError:  # Windows puts nothing over a link to a folder
+            if not place.is_symlink():
+                raise
+            old = place.with_name(f"{link.name}-old")
+            place.rename(old)
+            try:
+                link.rename(place)
+            except BaseException:
+                old.rename(place)
+                raise
+            old.unlink()
     except BaseException:
         link.unlink()
         raise
