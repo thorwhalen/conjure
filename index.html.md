@@ -88,7 +88,7 @@ conjure gather ./bread-expert ./books --how copy
 
 After a `move` the bundle holds the only copy of those files: do not delete, rename or move the bundle, or the links lead nowhere until it is back. `conjure check-release` holds a bundle with files whose rights are not open, or with links that work only on your machine: publish a copy of it, made without `sources/`.
 
-A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`. The code never overwrites them; when you accept an expert it adds that expert’s chapters there, so a rerun after new books cannot move them. A `home` is the expert’s full list of chapters: to move, split or merge, copy the list from `plan.json`, edit it, and run `conjure partition` again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as `unreviewed` until you add it to a `home`; acceptance does not cover the chapters an expert only shares (`ref`), which follow the labels. To let an expert be regrouped, delete its `home` and `labels` and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
+A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`. The code never overwrites them; when you accept an expert it adds that expert’s chapters there, so a rerun after new books cannot move them. A `home` is the expert’s full list of chapters: to move, split or merge, copy the list from `plan.json`, edit it, and run `conjure partition` again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as `unreviewed` until you add it to a `home`; acceptance does not cover the chapters an expert only shares (`ref`), which follow the labels. To let an expert be regrouped, delete its `home` and `labels` and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md]().
 
 ## One file per chapter
 
@@ -111,7 +111,7 @@ A bundle carries the source’s text unless you build it with `--no-text`. Befor
 
 ## Design
 
-The design and the research behind it, with references: [docs/design.md](docs/design.md) and [docs/research/](docs/research/). In short:
+The design and the research behind it, with references: [docs/design.md]() and [docs/research/](). In short:
 
 - `corpus/` is the source of truth; the skill, `AGENTS.md`, `NOTICE.md`, the search index and `dist/claude/` are generated from it and rewritten by every `conjure emit`.
 - Code does what code can check (reading, extraction, indexing, planning, linting, emitting); agents do the judgement work through instruction files shipped in `conjure/data/facets/`, one per facet.

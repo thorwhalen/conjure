@@ -1,4 +1,4 @@
-> built 2026-12-23 13:05 UTC from 3d84aae (main) · conjure 0.0.1. Details: build_info.json
+> built 2026-12-25 12:43 UTC from 55a92c3 (main) · conjure 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -92,7 +92,7 @@ conjure gather ./bread-expert ./books --how copy
 
 After a `move` the bundle holds the only copy of those files: do not delete, rename or move the bundle, or the links lead nowhere until it is back. `conjure check-release` holds a bundle with files whose rights are not open, or with links that work only on your machine: publish a copy of it, made without `sources/`.
 
-A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`. The code never overwrites them; when you accept an expert it adds that expert’s chapters there, so a rerun after new books cannot move them. A `home` is the expert’s full list of chapters: to move, split or merge, copy the list from `plan.json`, edit it, and run `conjure partition` again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as `unreviewed` until you add it to a `home`; acceptance does not cover the chapters an expert only shares (`ref`), which follow the labels. To let an expert be regrouped, delete its `home` and `labels` and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md](docs/research/r7-partition-synthesis.md).
+A chapter has one home expert and may be shared with up to two more. `plan.json` is computed and rewritten on every run; your decisions (names, moves, `"status": "accepted"`) live in `experts.json`. The code never overwrites them; when you accept an expert it adds that expert’s chapters there, so a rerun after new books cannot move them. A `home` is the expert’s full list of chapters: to move, split or merge, copy the list from `plan.json`, edit it, and run `conjure partition` again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as `unreviewed` until you add it to a `home`; acceptance does not cover the chapters an expert only shares (`ref`), which follow the labels. To let an expert be regrouped, delete its `home` and `labels` and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in [docs/research/r7-partition-synthesis.md]().
 
 ## One file per chapter
 
@@ -115,7 +115,7 @@ A bundle carries the source’s text unless you build it with `--no-text`. Befor
 
 ## Design
 
-The design and the research behind it, with references: [docs/design.md](docs/design.md) and [docs/research/](docs/research/). In short:
+The design and the research behind it, with references: [docs/design.md]() and [docs/research/](). In short:
 
 - `corpus/` is the source of truth; the skill, `AGENTS.md`, `NOTICE.md`, the search index and `dist/claude/` are generated from it and rewritten by every `conjure emit`.
 - Code does what code can check (reading, extraction, indexing, planning, linting, emitting); agents do the judgement work through instruction files shipped in `conjure/data/facets/`, one per facet.
@@ -965,6 +965,10 @@ manifest records its method as `lead`), until an agent writes a gist.
 ```pycon
 >>> lead_gist('# Title\n\nConvex sets are closed under intersection. More text.')
 'Convex sets are closed under intersection.'
+>>> lead_gist('Small examples in **C#** call `read_all`, see [the guide](http://x.org). More.')
+'Small examples in C# call read_all, see the guide.'
+>>> lead_gist('> A quoted _opening_ line [3](#ref-3). More.')
+'A quoted opening line.'
 >>> lead_gist('')
 ''
 ```
@@ -1204,8 +1208,8 @@ what the bundle holds.
 Propose a set of experts from the chapter notes of several books: the partition step.
 
 When a corpus holds several books on overlapping subjects, one expert per book
-gives near-duplicate experts. This step proposes experts from \*\*chapter-level
-multi-label themes\*\* instead, and always computes the per-book and per-author cuts
+gives near-duplicate experts. This step proposes experts from **chapter-level
+multi-label themes** instead, and always computes the per-book and per-author cuts
 as baselines. The method and its evidence are in
 `docs/research/r7-partition-synthesis.md`.
 
@@ -2740,7 +2744,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 13:05 UTC** from commit 3d84aae on branch main, for **conjure 0.0.1** (from pyproject.toml).
+This documentation was built on **2026-12-25 12:43 UTC** from commit 55a92c3 on branch main, for **conjure 0.0.1** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2749,7 +2753,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 3d84aae9b5ce4a1459409a16882ba7cc2aebefdf |
+| Commit              | 55a92c3266aaa4bb12ac43ae05f97136abce78de |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2760,15 +2764,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/conjure                                                            |
-| Run          | 51339059961                                                                   |
+| Run          | 51786732678                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 3d84aae9b5ce4a1459409a16882ba7cc2aebefdf (in the history of the built commit) |
+| Event commit | 55a92c3266aaa4bb12ac43ae05f97136abce78de (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2793,8 +2797,8 @@ conjure is not on PyPI.
 
 ```bash
 git clone https://github.com/thorwhalen/conjure && cd conjure
-git checkout 3d84aae9b5ce4a1459409a16882ba7cc2aebefdf
-pip install "epythet==0.2.26"
+git checkout 55a92c3266aaa4bb12ac43ae05f97136abce78de
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

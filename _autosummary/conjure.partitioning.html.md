@@ -3,8 +3,8 @@
 Propose a set of experts from the chapter notes of several books: the partition step.
 
 When a corpus holds several books on overlapping subjects, one expert per book
-gives near-duplicate experts. This step proposes experts from \*\*chapter-level
-multi-label themes\*\* instead, and always computes the per-book and per-author cuts
+gives near-duplicate experts. This step proposes experts from **chapter-level
+multi-label themes** instead, and always computes the per-book and per-author cuts
 as baselines. The method and its evidence are in
 `docs/research/r7-partition-synthesis.md`.
 

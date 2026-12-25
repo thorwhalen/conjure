@@ -257,8 +257,12 @@ a dollar sign in prose is not taken for math.</p>
 manifest records its method as <code class="docutils literal notranslate"><span class="pre">lead</span></code>), until an agent writes a gist.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">lead_gist</span><span class="p">(</span><span class="s1">'# Title</span><span class="se">\n\n</span><span class="s1">Convex sets are closed under intersection. More text.'</span><span class="p">)</span>
 </span><span data-line="2"><span class="go">'Convex sets are closed under intersection.'</span>
-</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">lead_gist</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span>
-</span><span data-line="4"><span class="go">''</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">lead_gist</span><span class="p">(</span><span class="s1">'Small examples in **C#** call `read_all`, see [the guide](http://x.org). More.'</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">'Small examples in C# call read_all, see the guide.'</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">lead_gist</span><span class="p">(</span><span class="s1">'&gt; A quoted _opening_ line [3](#ref-3). More.'</span><span class="p">)</span>
+</span><span data-line="6"><span class="go">'A quoted opening line.'</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">lead_gist</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span>
+</span><span data-line="8"><span class="go">''</span>
 </span></pre></div>
 </div>
 <dl class="field-list simple">

@@ -84,6 +84,10 @@ manifest records its method as `lead`), until an agent writes a gist.
 ```pycon
 >>> lead_gist('# Title\n\nConvex sets are closed under intersection. More text.')
 'Convex sets are closed under intersection.'
+>>> lead_gist('Small examples in **C#** call `read_all`, see [the guide](http://x.org). More.')
+'Small examples in C# call read_all, see the guide.'
+>>> lead_gist('> A quoted _opening_ line [3](#ref-3). More.')
+'A quoted opening line.'
 >>> lead_gist('')
 ''
 ```

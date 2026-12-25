@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T13:05:52Z",
+  "built_at": "2026-12-25T12:43:53Z",
   "package": {
     "name": "conjure",
     "version": "0.0.1",
@@ -9,28 +9,28 @@
   },
   "git": {
     "available": true,
-    "commit": "3d84aae9b5ce4a1459409a16882ba7cc2aebefdf",
-    "short_commit": "3d84aae",
+    "commit": "55a92c3266aaa4bb12ac43ae05f97136abce78de",
+    "short_commit": "55a92c3",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/conjure",
-    "commit_url": "https://github.com/thorwhalen/conjure/commit/3d84aae9b5ce4a1459409a16882ba7cc2aebefdf",
+    "commit_url": "https://github.com/thorwhalen/conjure/commit/55a92c3266aaa4bb12ac43ae05f97136abce78de",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/conjure",
-    "sha": "3d84aae9b5ce4a1459409a16882ba7cc2aebefdf",
+    "sha": "55a92c3266aaa4bb12ac43ae05f97136abce78de",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51339059961",
-    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/51339059961",
+    "run_id": "51786732678",
+    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/51786732678",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.26",
+    "epythet": "0.2.32",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -64,7 +64,7 @@
     "relation": "unknown",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout 3d84aae9b5ce4a1459409a16882ba7cc2aebefdf\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout 55a92c3266aaa4bb12ac43ae05f97136abce78de\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

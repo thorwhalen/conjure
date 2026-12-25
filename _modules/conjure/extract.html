@@ -397,45 +397,53 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="250">
 </span><span data-line="251">
 </span><span data-line="252"><span class="n">_MARKUP</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\$\$.*?\$\$|```.*?```|&lt;!--.*?--&gt;|</span><span class="se">\\</span><span class="s2">\[.*?</span><span class="se">\\</span><span class="s2">\]"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span><span class="p">)</span>
-</span><span data-line="253"><span class="n">_INLINE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[*_`#&gt;]|\[(?:[^\]]*)\]\([^)]*\)"</span><span class="p">)</span>
-</span><span data-line="254">
-</span><span data-line="255">
+</span><span data-line="253"><span class="c1"># Markup only: a "#" or "_" inside a word ("C#", "a_b") is text, and so is a "&gt;" in a sentence.</span>
+</span><span data-line="254"><span class="n">_INLINE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[*`]|(?&lt;!\w)_+|_+(?!\w)|^&gt;+"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span><span class="p">)</span>
+</span><span data-line="255"><span class="n">_NUMBER_LINK</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s*!\[[^\]]*\]\([^)]*\)|\s*\[\[?\d*\]?\]\([^)]*\)"</span><span class="p">)</span>
+</span><span data-line="256"><span class="n">_LINK</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\[([^\]]*)\]\([^)]*\)"</span><span class="p">)</span>
+</span><span data-line="257">
+</span><span data-line="258">
 <div class="viewcode-block" id="lead_gist">
 <a class="viewcode-back" href="../../_autosummary/conjure.extract.html#conjure.extract.lead_gist">[docs]</a>
-</span><span data-line="256"><span class="k">def</span><span class="w"> </span><span class="nf">lead_gist</span><span class="p">(</span><span class="n">markdown</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_words</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">MAX_QUOTE_WORDS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="257"><span class="w">    </span><span class="sd">"""The opening sentence of ``markdown``, cut to ``max_words`` words, markup removed.</span>
-</span><span data-line="258">
-</span><span data-line="259"><span class="sd">    The level-1 default: a lead baseline, honest about what it is (the</span>
-</span><span data-line="260"><span class="sd">    manifest records its method as ``lead``), until an agent writes a gist.</span>
+</span><span data-line="259"><span class="k">def</span><span class="w"> </span><span class="nf">lead_gist</span><span class="p">(</span><span class="n">markdown</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_words</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">MAX_QUOTE_WORDS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="260"><span class="w">    </span><span class="sd">"""The opening sentence of ``markdown``, cut to ``max_words`` words, markup removed.</span>
 </span><span data-line="261">
-</span><span data-line="262"><span class="sd">    &gt;&gt;&gt; lead_gist('# Title\\n\\nConvex sets are closed under intersection. More text.')</span>
-</span><span data-line="263"><span class="sd">    'Convex sets are closed under intersection.'</span>
-</span><span data-line="264"><span class="sd">    &gt;&gt;&gt; lead_gist('')</span>
-</span><span data-line="265"><span class="sd">    ''</span>
-</span><span data-line="266"><span class="sd">    """</span>
-</span><span data-line="267">    <span class="n">body</span> <span class="o">=</span> <span class="n">_MARKUP</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="n">markdown</span><span class="p">)</span>
-</span><span data-line="268">    <span class="n">prose</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-</span><span data-line="269">        <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="270">        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">body</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
-</span><span data-line="271">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"#"</span><span class="p">,</span> <span class="s2">"|"</span><span class="p">,</span> <span class="s2">"- ["</span><span class="p">,</span> <span class="s2">"!["</span><span class="p">))</span>
-</span><span data-line="272">    <span class="p">)</span>
-</span><span data-line="273">    <span class="n">prose</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_INLINE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">prose</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
-</span><span data-line="274">    <span class="n">sentence</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=[.!?])\s+(?=[A-Z0-9])"</span><span class="p">,</span> <span class="n">prose</span><span class="p">,</span> <span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="275">    <span class="n">words</span> <span class="o">=</span> <span class="n">sentence</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
-</span><span data-line="276">    <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">words</span><span class="p">[:</span><span class="n">max_words</span><span class="p">])</span> <span class="o">+</span> <span class="p">(</span><span class="s2">" ..."</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_words</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span></div>
+</span><span data-line="262"><span class="sd">    The level-1 default: a lead baseline, honest about what it is (the</span>
+</span><span data-line="263"><span class="sd">    manifest records its method as ``lead``), until an agent writes a gist.</span>
+</span><span data-line="264">
+</span><span data-line="265"><span class="sd">    &gt;&gt;&gt; lead_gist('# Title\\n\\nConvex sets are closed under intersection. More text.')</span>
+</span><span data-line="266"><span class="sd">    'Convex sets are closed under intersection.'</span>
+</span><span data-line="267"><span class="sd">    &gt;&gt;&gt; lead_gist('Small examples in **C#** call `read_all`, see [the guide](http://x.org). More.')</span>
+</span><span data-line="268"><span class="sd">    'Small examples in C# call read_all, see the guide.'</span>
+</span><span data-line="269"><span class="sd">    &gt;&gt;&gt; lead_gist('&gt; A quoted _opening_ line [3](#ref-3). More.')</span>
+</span><span data-line="270"><span class="sd">    'A quoted opening line.'</span>
+</span><span data-line="271"><span class="sd">    &gt;&gt;&gt; lead_gist('')</span>
+</span><span data-line="272"><span class="sd">    ''</span>
+</span><span data-line="273"><span class="sd">    """</span>
+</span><span data-line="274">    <span class="n">body</span> <span class="o">=</span> <span class="n">_MARKUP</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="n">markdown</span><span class="p">)</span>
+</span><span data-line="275">    <span class="n">prose</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span data-line="276">        <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="277">        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">body</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+</span><span data-line="278">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"#"</span><span class="p">,</span> <span class="s2">"|"</span><span class="p">,</span> <span class="s2">"- ["</span><span class="p">,</span> <span class="s2">"!["</span><span class="p">))</span>
+</span><span data-line="279">    <span class="p">)</span>
+</span><span data-line="280">    <span class="n">prose</span> <span class="o">=</span> <span class="n">_LINK</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\1"</span><span class="p">,</span> <span class="n">_NUMBER_LINK</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">prose</span><span class="p">))</span>
+</span><span data-line="281">    <span class="n">prose</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_INLINE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">prose</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span data-line="282">    <span class="n">sentence</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=[.!?])\s+(?=[A-Z0-9])"</span><span class="p">,</span> <span class="n">prose</span><span class="p">,</span> <span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="283">    <span class="n">words</span> <span class="o">=</span> <span class="n">sentence</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+</span><span data-line="284">    <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">words</span><span class="p">[:</span><span class="n">max_words</span><span class="p">])</span> <span class="o">+</span> <span class="p">(</span><span class="s2">" ..."</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_words</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span></div>
 
-</span><span data-line="277">
-</span><span data-line="278">
+</span><span data-line="285">
+</span><span data-line="286">
 <div class="viewcode-block" id="extract_part">
 <a class="viewcode-back" href="../../_autosummary/conjure.extract.html#conjure.extract.extract_part">[docs]</a>
-</span><span data-line="279"><span class="k">def</span><span class="w"> </span><span class="nf">extract_part</span><span class="p">(</span><span class="n">markdown</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="280"><span class="w">    </span><span class="sd">"""Everything level 0 extracts from one part."""</span>
-</span><span data-line="281">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="282">        <span class="s2">"formulas"</span><span class="p">:</span> <span class="n">formulas</span><span class="p">(</span><span class="n">markdown</span><span class="p">),</span>
-</span><span data-line="283">        <span class="s2">"blocks"</span><span class="p">:</span> <span class="n">labelled_blocks</span><span class="p">(</span><span class="n">markdown</span><span class="p">),</span>
-</span><span data-line="284">        <span class="s2">"references"</span><span class="p">:</span> <span class="n">references</span><span class="p">(</span><span class="n">markdown</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">),</span>
-</span><span data-line="285">        <span class="s2">"gist"</span><span class="p">:</span> <span class="n">lead_gist</span><span class="p">(</span><span class="n">markdown</span><span class="p">),</span>
-</span><span data-line="286">    <span class="p">}</span></div>
+</span><span data-line="287"><span class="k">def</span><span class="w"> </span><span class="nf">extract_part</span><span class="p">(</span><span class="n">markdown</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="288"><span class="w">    </span><span class="sd">"""Everything level 0 extracts from one part."""</span>
+</span><span data-line="289">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="290">        <span class="s2">"formulas"</span><span class="p">:</span> <span class="n">formulas</span><span class="p">(</span><span class="n">markdown</span><span class="p">),</span>
+</span><span data-line="291">        <span class="s2">"blocks"</span><span class="p">:</span> <span class="n">labelled_blocks</span><span class="p">(</span><span class="n">markdown</span><span class="p">),</span>
+</span><span data-line="292">        <span class="s2">"references"</span><span class="p">:</span> <span class="n">references</span><span class="p">(</span><span class="n">markdown</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">),</span>
+</span><span data-line="293">        <span class="s2">"gist"</span><span class="p">:</span> <span class="n">lead_gist</span><span class="p">(</span><span class="n">markdown</span><span class="p">),</span>
+</span><span data-line="294">    <span class="p">}</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
