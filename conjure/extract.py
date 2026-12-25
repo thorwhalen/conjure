@@ -250,7 +250,10 @@ def _entries(markdown: str) -> list:
 
 
 _MARKUP = re.compile(r"\$\$.*?\$\$|```.*?```|<!--.*?-->|\\\[.*?\\\]", re.DOTALL)
-_INLINE = re.compile(r"[*_`#>]|\[(?:[^\]]*)\]\([^)]*\)")
+# Markup only: a "#" or "_" inside a word ("C#", "a_b") is text, and so is a ">" in a sentence.
+_INLINE = re.compile(r"[*`]|(?<!\w)_+|_+(?!\w)|^>+", re.MULTILINE)
+_NUMBER_LINK = re.compile(r"\s*!\[[^\]]*\]\([^)]*\)|\s*\[\[?\d*\]?\]\([^)]*\)")
+_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
 
 def lead_gist(markdown: str, *, max_words: int = MAX_QUOTE_WORDS) -> str:
@@ -261,15 +264,20 @@ def lead_gist(markdown: str, *, max_words: int = MAX_QUOTE_WORDS) -> str:
 
     >>> lead_gist('# Title\\n\\nConvex sets are closed under intersection. More text.')
     'Convex sets are closed under intersection.'
+    >>> lead_gist('Small examples in **C#** call `read_all`, see [the guide](http://x.org). More.')
+    'Small examples in C# call read_all, see the guide.'
+    >>> lead_gist('> A quoted _opening_ line [3](#ref-3). More.')
+    'A quoted opening line.'
     >>> lead_gist('')
     ''
     """
     body = _MARKUP.sub(" ", markdown)
-    prose = " ".join(
+    prose = "\n".join(
         line.strip()
         for line in body.splitlines()
         if line.strip() and not line.lstrip().startswith(("#", "|", "- [", "!["))
     )
+    prose = _LINK.sub(r"\1", _NUMBER_LINK.sub("", prose))
     prose = " ".join(_INLINE.sub("", prose).split())
     sentence = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", prose, maxsplit=1)[0]
     words = sentence.split()
