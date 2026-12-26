@@ -1,10 +1,10 @@
 # Wider literature and third-party packages — research
 
-Date: 2026-12-15. Theme R5 for `conjure`. Method: 11 web searches (limit 20), about 20 page fetches, and live probes of public APIs from a local machine on 2026-12-15 (reference [29]). No search was refused. What I could not read is listed at the end of the report.
+Date: 2026-12-15. Theme R5 for `expertsmith`. Method: 11 web searches (limit 20), about 20 page fetches, and live probes of public APIs from a local machine on 2026-12-15 (reference [29]). No search was refused. What I could not read is listed at the end of the report.
 
 ## Summary and recommendation
 
-**Main finding.** The default can be built from public, key-less HTTP APIs and the standard library, with no parser and no heavy dependency. The reason is that Crossref's own evaluation found that *searching* with the raw reference string and then validating the hit beats parsing the string first (F1 0.963 vs 0.925 on 2,000 real strings) [6]. So `conjure` should treat a bibliography entry as "a string to resolve", not "a string to parse". GROBID, AnyStyle and LLM parsing become optional backends, needed mainly for PDFs and for entries with no usable identifier.
+**Main finding.** The default can be built from public, key-less HTTP APIs and the standard library, with no parser and no heavy dependency. The reason is that Crossref's own evaluation found that *searching* with the raw reference string and then validating the hit beats parsing the string first (F1 0.963 vs 0.925 on 2,000 real strings) [6]. So `expertsmith` should treat a bibliography entry as "a string to resolve", not "a string to parse". GROBID, AnyStyle and LLM parsing become optional backends, needed mainly for PDFs and for entries with no usable identifier.
 
 **Recommended defaults (no key, no heavy dependency):**
 
@@ -22,7 +22,7 @@ Date: 2026-12-15. Theme R5 for `conjure`. Method: 11 web searches (limit 20), ab
 
 Three separate sub-problems are usually blurred together: *extraction* (find the reference strings in a document), *parsing* (split a string into author, title, year, venue), and *matching or resolution* (link the string to a record with an identifier). The benchmark literature separates the same three tasks [9].
 
-| Tool | What it does | Licence | Install weight | Accuracy evidence | Role for conjure |
+| Tool | What it does | Licence | Install weight | Accuracy evidence | Role for expertsmith |
 |---|---|---|---|---|---|
 | Search-based matching (Crossref `query.bibliographic`, OpenAlex `search`) | Resolves a raw string to a DOI/record, no parsing | API terms of the service | HTTP only | SBMV: precision 0.981, recall 0.946, F1 0.963 vs legacy parse-based F1 0.925 on 2,000 real strings [6] | **Default** |
 | GROBID | PDF to structured full text and references; also parses isolated reference strings | Apache-2.0 [1] | JVM; Docker CRF-only image about 500 MB; full DL image about 5 GB (CPU variant over 3 GB); about 3 GB RAM for citation extraction [2] | About 0.87 F1 on a 1,943-PDF PubMed Central set and about 0.90 on a 2,000-PDF bioRxiv set (DL model); isolated reference parsing above 0.90 F1 instance level and 0.95 field level with the DL model; default config is CRF-only and the DL models must be enabled [1] | **Optional backend for PDFs** |
@@ -37,7 +37,7 @@ Markdown specifically: no tool in the table reads a Markdown reference list nati
 
 ## 2. Metadata resolution and expansion
 
-All numbers below are as documented on the pages I read, or as observed in my probes of 2026-12-15 [29]. Rate-limit regimes have changed recently (OpenAlex now meters by daily budget), so `conjure` should read the limit headers and not hard-code figures.
+All numbers below are as documented on the pages I read, or as observed in my probes of 2026-12-15 [29]. Rate-limit regimes have changed recently (OpenAlex now meters by daily budget), so `expertsmith` should read the limit headers and not hard-code figures.
 
 | Source | Gives | Key / limits | Data licence and terms |
 |---|---|---|---|
@@ -111,7 +111,7 @@ verified_by: [doi_resolves, title_match>=0.9, year_match]   # or [unresolved]
 | Awesome lists | Curated by topic | I did not test them; a GitHub topic or list search is the same GitHub-search mechanism above |
 | LLM recall | Names the agent believes implement the method | Always unverified until a registry confirms the name |
 
-**LLM knowledge needs verification, because package names are hallucinated.** A study of 16 code-generation models and 576,000 samples reports hallucinated package rates of about 5.2% for commercial and about 21.7% for open-source models (as summarised from the abstract-level search result, which also noted version differences) and an attack ("slopsquatting") where an adversary registers the invented name [27]. So the rule for `conjure`: a package name that came only from a model is a *lead*, and is shown to the user as unverified until a registry call returns it.
+**LLM knowledge needs verification, because package names are hallucinated.** A study of 16 code-generation models and 576,000 samples reports hallucinated package rates of about 5.2% for commercial and about 21.7% for open-source models (as summarised from the abstract-level search result, which also noted version differences) and an attack ("slopsquatting") where an adversary registers the invented name [27]. So the rule for `expertsmith`: a package name that came only from a model is a *lead*, and is shown to the user as unverified until a registry call returns it.
 
 **Package card** (one per candidate):
 
@@ -134,7 +134,7 @@ source_of_lead: github_search       # github_search | hf_paper | paper_link | ll
 
 `verified_by` values, ordered by strength: `registry_exists` (exact-name 200 from the registry), `licence_spdx` (read from registry or deps.dev), `repo_resolves` (the repository URL from metadata responds and is not archived), `symbol_in_docs` or `symbol_in_source` (the claimed function or class is found in the package's documentation or source by string match), `paper_cited_in_docs` (docs or README cite the paper, the strongest mapping evidence), `llm_only` (unverified). The method-to-function mapping is the part no API provides; it needs a cheap read of the package's docs or source, which is why it is a separate field.
 
-## 5. Recommended pipeline for conjure
+## 5. Recommended pipeline for expertsmith
 
 Stages are functions with one seam each (a keyword argument naming the backend), defaults need no key and no new dependency beyond an HTTP client.
 

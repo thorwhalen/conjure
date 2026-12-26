@@ -1,6 +1,6 @@
 # Math-preserving ingestion to Markdown — research
 
-Date: 2026-12-15. Scope: theme R1 for `conjure` (expert agents built from a corpus of book PDFs, EPUBs, arXiv papers and web pages). Method: about 30 page fetches of READMEs, licence files and model cards, 4 web searches (of the 20 allowed), and one local experiment with pandoc 3.5. Marks in the REFERENCES: (read) = page opened and read; (abstract) = only the abstract seen; (secondary: via [n]) = claim relayed by another source; (memory, unverified) = from model memory, not checked. Fetched pages were summarised by a small model, so quoted licence text comes from the fetch result and not from my reading of the raw file; where a licence decides something, re-read the LICENSE file before shipping.
+Date: 2026-12-15. Scope: theme R1 for `expertsmith` (expert agents built from a corpus of book PDFs, EPUBs, arXiv papers and web pages). Method: about 30 page fetches of READMEs, licence files and model cards, 4 web searches (of the 20 allowed), and one local experiment with pandoc 3.5. Marks in the REFERENCES: (read) = page opened and read; (abstract) = only the abstract seen; (secondary: via [n]) = claim relayed by another source; (memory, unverified) = from model memory, not checked. Fetched pages were summarised by a small model, so quoted licence text comes from the fetch result and not from my reading of the raw file; where a licence decides something, re-read the LICENSE file before shipping.
 
 ## Summary and recommendation
 
@@ -9,7 +9,7 @@ Date: 2026-12-15. Scope: theme R1 for `conjure` (expert agents built from a corp
 3. **For PDFs, the default should be the user's own vision-LLM, used selectively.** No new dependency: render only the pages that look math-heavy and send them to the model the user already configured. Model choice matters a great deal: Gemini 3 Pro scored 9.75/10 on formulas, GPT-5 mini 6.61 [35]. Claude accepts PDFs directly (each page is processed as text plus an image; 1,500 to 3,000 text tokens per page, image tokens extra) [49]. I found no published math-specific score for Claude in the sources I opened (see "What I could not run").
 4. **Best permissive local upgrade:** Docling with formula enrichment (MIT code [9], CodeFormula MIT [13], layout model Apache-2.0 [14]), which `dn` already hooks behind `converters=`. For GPU owners, small permissive VLMs behind an OpenAI-compatible endpoint: PaddleOCR-VL (Apache-2.0, 0.9B) [25], GLM-OCR (MIT, 0.9B) [32], dots.ocr (MIT on the card) [24], LightOnOCR-2 (Apache-2.0, 1B) [33], olmOCR-2 (Apache-2.0, 7B, needs a 12 GB GPU) [15][16].
 5. **Never core:** Nougat (weights CC-BY-NC [7]); MinerU2.5 weights (model card says AGPL-3.0 [6], while the repo licence is Apache-based with extra conditions [5]); PyMuPDF4LLM (AGPL [19]); Marker's and Chandra's weights (modified OpenRAIL-M with a revenue or funding cap and a no-compete clause [3][30]), even though Marker's code is Apache-2.0 [2]. They can be optional, user-installed backends behind the seam.
-6. **Two things you did not ask about that matter:** the arXiv terms forbid storing and serving e-prints from your own servers without the right holder's permission and bar indiscriminate automated download (unverified) [38][40], so conjure must keep arXiv-derived text on the user's machine and never ship it as a dataset; and model readers can silently omit or hallucinate content, which a benchmark category can even reward [33] (section 8).
+6. **Two things you did not ask about that matter:** the arXiv terms forbid storing and serving e-prints from your own servers without the right holder's permission and bar indiscriminate automated download (unverified) [38][40], so expertsmith must keep arXiv-derived text on the user's machine and never ship it as a dataset; and model readers can silently omit or hallucinate content, which a benchmark category can even reward [33] (section 8).
 
 ## 1. Candidates
 
@@ -57,7 +57,7 @@ Speeds are as reported by the authors unless marked estimate. "Weights licence" 
 3. **ar5iv**, an older LaTeXML-based mirror (MIT-licensed code, hosted through arXivLabs); its maintenance status is not stated on its page [43]. Prefer arXiv's own HTML.
 4. **The PDF with a model**, as the last resort (sections 1 and 6).
 
-**Terms, which decide what conjure may do:**
+**Terms, which decide what expertsmith may do:**
 
 - Bulk access is open "with certain stipulations": follow the API Terms of Use, brand guidelines and content licences; commercial projects need no MOU at present; for new or partial content, crawl the export service [37].
 - Legacy APIs: "no more than one request every three seconds", one connection, and the limit applies to all your machines together [38].
@@ -65,7 +65,7 @@ Speeds are as reported by the authors unless marked estimate. "Weights licence" 
 - Full sets live in requester-pays S3 buckets; most articles use the default arXiv licence, so arXiv "is thus unable to grant others the right to distribute arXiv articles", and tools built from full text must link back to arXiv [39].
 - "Indiscriminate automated downloads from this site are not permitted"; requests continuing after a 403 "will be interpreted as an attack"; exceptions need advance contact [40]. A search summary also reports a data-policy page saying full-content harvesting from arxiv.org is not permitted except by special arrangement (secondary: via [41]).
 
-**Implication.** Fetching the specific papers a user names, one request per three seconds, kept on that user's machine, fits these terms. Crawling a category, or bundling derived Markdown of arXiv papers in the package or a public dataset, does not. conjure should expose a rate-limited fetcher, store results in the user's own data folder, never bundle corpus text, and keep the arXiv id so answers can link back.
+**Implication.** Fetching the specific papers a user names, one request per three seconds, kept on that user's machine, fits these terms. Crawling a category, or bundling derived Markdown of arXiv papers in the package or a public dataset, does not. expertsmith should expose a rate-limited fetcher, store results in the user's own data folder, never bundle corpus text, and keep the arXiv id so answers can link back.
 
 ## 3. EPUB with MathML, and HTML with MathJax or KaTeX
 
@@ -73,8 +73,8 @@ Results are from my local run of pandoc 3.5 [51], with the manual and texmath do
 
 - **MathML in HTML or EPUB to Markdown TeX.** A `<math>` element with `<mfrac>` came out as `$x = \frac{- b}{2a}$`; a display `<math>` wrapping `semantics` and an `application/x-tex` annotation came out as `$$e^{x}$$`, the original TeX and not a reconstruction [51]. pandoc relies on texmath, which reads and writes TeX, presentation MathML and OMML [46]; pandoc's own test suite checks MathML under several namespace prefixes for DocBook input [47]. A search summary also warns that MathML-to-TeX conversion occasionally fails (secondary: via [41], page not read), so keep a fallback that preserves the MathML as a raw block.
 - **Output flavour.** `-t markdown` gives `$...$` and `$$...$$`; `-t gfm` gives `` $`...`$ `` and a math code fence [51]. The manual says Markdown output surrounds math with `$...$` or `$$...$$` [45]. Use `markdown-raw_html` and normalise to `$`/`$$`.
-- **Pages that carry TeX text.** The TeX-math extensions can be used with HTML input, which the manual calls "handy for reading web pages formatted using MathJax" [45]. In my test `\(...\)` text was only recovered when I added `tex_math_single_backslash`; with the dollar extension alone it was escaped as literal text [51]. KaTeX output includes MathML by default (`htmlAndMathml`) [50]; its options page does not say whether the TeX annotation is included [50]. A conjure HTML reader should therefore look for the annotation first, then for MathJax `script type="math/tex"` elements (memory, unverified), then fall back to texmath.
-- **Licence caution.** texmath is GPL-2.0 [46]; pandoc is GPL too (memory, unverified). Calling the `pandoc` binary as a subprocess keeps GPL out of conjure's dependency graph; do not vendor it. `dn` already treats pandoc as a system tool for ebooks (see its README).
+- **Pages that carry TeX text.** The TeX-math extensions can be used with HTML input, which the manual calls "handy for reading web pages formatted using MathJax" [45]. In my test `\(...\)` text was only recovered when I added `tex_math_single_backslash`; with the dollar extension alone it was escaped as literal text [51]. KaTeX output includes MathML by default (`htmlAndMathml`) [50]; its options page does not say whether the TeX annotation is included [50]. An expertsmith HTML reader should therefore look for the annotation first, then for MathJax `script type="math/tex"` elements (memory, unverified), then fall back to texmath.
+- **Licence caution.** texmath is GPL-2.0 [46]; pandoc is GPL too (memory, unverified). Calling the `pandoc` binary as a subprocess keeps GPL out of expertsmith's dependency graph; do not vendor it. `dn` already treats pandoc as a system tool for ebooks (see its README).
 
 ## 4. Benchmarks
 
@@ -155,7 +155,7 @@ Each step is a `dn` converter behind the existing `converters=` seam, tried in o
 - `pip install 'dn[docling]'` with formula enrichment on: local, permissive, no API cost, slower [10].
 - A local OpenAI-compatible endpoint serving PaddleOCR-VL, GLM-OCR, dots.ocr, LightOnOCR-2 or olmOCR-2, for batches on a GPU [15][25][32][33].
 - GROBID as a sidecar for references only [21].
-- Marker or MinerU if the user accepts their licences; conjure documents the terms and never installs them.
+- Marker or MinerU if the user accepts their licences; expertsmith documents the terms and never installs them.
 - Mathpix if the user already pays for it [36].
 
 **Quality guard (my proposal).** After any model step, validate cheaply: balanced braces and `\left`/`\right` pairs (MinerU repairs these itself [4]); non-empty output per page; formula count against the text layer when one exists. Mark failing pages so the agent says "formulas on this page are uncertain" instead of answering from corrupted math.
@@ -173,7 +173,7 @@ Each step is a `dn` converter behind the existing `converters=` seam, tried in o
 - **Silent omission and hallucination are the real failure mode.** Small VLMs may hallucinate [12]; Nougat has a `[MISSING_PAGE]` mode [7]. LightOnOCR's card says the headers-and-footers category "rewards omission, not transcription", so its 83.2 excludes it [33]. A high overall score does not prove formulas are intact; use the validator in section 6.
 - **Delimiters and macros.** Models disagree on delimiters, and sources use custom macros (a `\R` defined in the preamble) that an agent cannot read without the definition. Expand macros when the LaTeX source is available (the frequency in real papers is my estimate, not measured).
 - **Privacy and cost of hosted models.** Sending a user's book page by page to a provider is a copy leaving the machine; make it opt-in and say so in the README. Listed prices: Gemini 2.5 Pro USD 1.25 and 10.00 per million input and output tokens, Mathpix USD 0.005 per page [35].
-- **Licence terms drift.** Datalab's cards already disagree (USD 5M in Marker's [3], USD 2M in Chandra 2's [30]). Record licence, URL and date checked beside each backend in conjure's catalogue, and re-check on release.
+- **Licence terms drift.** Datalab's cards already disagree (USD 5M in Marker's [3], USD 2M in Chandra 2's [30]). Record licence, URL and date checked beside each backend in expertsmith's catalogue, and re-check on release.
 - **Provenance for citation.** Keep page numbers and heading paths with every math chunk so answers can cite them; `dn.sections` already cuts at headings. arXiv HTML and GROBID's TEI give section structure that PDF models must guess.
 - **Equation images inside EPUBs** (one image per formula, no MathML) need an image-to-LaTeX model; CodeFormula (MIT, 0.2B, 120 DPI input) is the lightest I found [13].
 

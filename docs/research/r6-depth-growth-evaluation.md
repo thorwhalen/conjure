@@ -1,6 +1,6 @@
 # Depth, growth and evaluation of corpus-built agents — research
 
-Compiled 2026-12-15 for the design of `conjure`, a package that builds an expert agent from a corpus (a book, an author's articles, papers). Theme R6. About 5 web searches and 40 page fetches were used, of the 20 searches allowed; no search was refused. Every REFERENCES entry carries a mark: (read) the fetched page text was returned and used, (abstract) only an abstract or landing page, (secondary: via [n]) known only through another source or a search summary, (memory, unverified). Caveat on the marks: the fetch tool returns the page after a small model has summarised it against my question, so "read" means "the page was fetched and answered", not "I saw the raw text"; where a page was longer than one fetch window I say so. Numbers marked "estimate" are my own arithmetic from sources named beside them.
+Compiled 2026-12-15 for the design of `expertsmith`, a package that builds an expert agent from a corpus (a book, an author's articles, papers). Theme R6. About 5 web searches and 40 page fetches were used, of the 20 searches allowed; no search was refused. Every REFERENCES entry carries a mark: (read) the fetched page text was returned and used, (abstract) only an abstract or landing page, (secondary: via [n]) known only through another source or a search summary, (memory, unverified). Caveat on the marks: the fetch tool returns the page after a small model has summarised it against my question, so "read" means "the page was fetched and answered", not "I saw the raw text"; where a page was longer than one fetch window I say so. Numbers marked "estimate" are my own arithmetic from sources named beside them.
 
 ## Summary and recommendation
 
@@ -8,8 +8,8 @@ Compiled 2026-12-15 for the design of `conjure`, a package that builds an expert
 2. **Make "go deeper" a plan computed from a manifest, as a build system does.** Record per artifact the hashes of its inputs and a recipe (prompt hash, model, effort, tool versions); an artifact is fresh when the key matches. DVC skips a stage when commands, dependencies and parameters are unchanged and restores outputs from a run cache [12]; Bazel keys each action by declared inputs, command and whitelisted environment, with outputs stored by content hash [13]; LLM-cache implementations already hash source bytes, tool version, model id and prompt template [15]. Add the one thing build tools do not give: never regenerate a lower layer when going deeper; append deltas, as ACE does for evolving contexts to avoid "context collapse" [37].
 3. **Extract first, as a stage boundary, not only as a quality step.** Faithful extraction into Markdown with LaTeX, stable anchors and structured sidecars (definitions, equations, figures, tables, references, index terms) makes every later analysis re-runnable, cacheable and auditable against text. Evidence that quoting before abstracting improves faithfulness is real but from news and government-report summarisation, not books [20][22], and a caution applies: part of any gain can be mere extractiveness [21].
 4. **Evaluate with an exam generated from the source, anchored to passages, run in several arms, and read from transcripts.** Book-length benchmarks agree on what to include: detail questions, multi-hop and global questions, minimal true and false pairs, and checks that explanations and citations are right, not only labels [28][29][31]. LLM judges are biased by position, length and self-preference [34][35][36], and automatic faithfulness raters correlated weakly with human readers on book-length summaries [27]; so grade against short anchored passages, swap orders, control length, use a different model family from the builder, and calibrate on a small human-labelled set.
-5. **Cost is small in money, large in tokens, and dominated by output and repeated reads.** At current Sonnet 5.5 list prices ($2 per million input tokens, $10 output) [3], one full distillation of a 400-page book at an estimated scale of about one million tokens (to be checked against the first conjure builds) is on the order of $2 to $4 (estimate, assuming an 80/20 input/output split). Output costs five times input, caching cuts repeated reads to 5% to 10% of input price [2][3], and batch halves everything where the work is a plain API call [3][4].
-6. **Recommended default for conjure: "medium-deep".** L0 and L1 for every part, L2 for every part, L3 only for parts chosen by importance or by demand; facets extract, synopses, positions, glossary on; formulas to scripts, literature and packages opt-in. Estimated 0.6 million tokens and $1 to $2.50 per 400 pages (estimate). Ship with every built agent a manifest, a frozen exam of 100 or more anchored items with a 25-item smoke subset, and a runner with four arms (closed-book, agent, extract-only, full text where it fits). Details in section 5.
+5. **Cost is small in money, large in tokens, and dominated by output and repeated reads.** At current Sonnet 5.5 list prices ($2 per million input tokens, $10 output) [3], one full distillation of a 400-page book at an estimated scale of about one million tokens (to be checked against the first expertsmith builds) is on the order of $2 to $4 (estimate, assuming an 80/20 input/output split). Output costs five times input, caching cuts repeated reads to 5% to 10% of input price [2][3], and batch halves everything where the work is a plain API call [3][4].
+6. **Recommended default for expertsmith: "medium-deep".** L0 and L1 for every part, L2 for every part, L3 only for parts chosen by importance or by demand; facets extract, synopses, positions, glossary on; formulas to scripts, literature and packages opt-in. Estimated 0.6 million tokens and $1 to $2.50 per 400 pages (estimate). Ship with every built agent a manifest, a frozen exam of 100 or more anchored items with a 25-item smoke subset, and a runner with four arms (closed-book, agent, extract-only, full text where it fits). Details in section 5.
 
 ## 1. Depth parametrisation
 
@@ -80,7 +80,7 @@ A deep, faithful extraction is a stage whose output is text the later stages can
 - Two-stage extract-then-generate with ChatGPT gave "significant" faithfulness gains over abstractive baselines, with lower ROUGE but higher scores on LLM-based metrics [20] (abstract only).
 - A December 2025 preprint finds that identifying key sentences first and then writing from them beats the end-to-end variant on long, information-dense documents: +4.1 ROUGE-L on GovReport and about 35% higher SummaC [22] (abstract only).
 - Caution: apparent faithfulness gains can simply reflect more extractive outputs; at matched abstractiveness many methods fail to beat a control [21] (abstract only). A separate study argues extractive summaries can still be unfaithful (secondary: via a search summary, arXiv 2209.03549, not opened).
-- None of these is about books or about distillation into reference knowledge. I found no controlled study of quote-first-then-claim for this purpose. So extract-first for conjure rests on engineering reasons plus modest summarisation evidence; I would not claim more.
+- None of these is about books or about distillation into reference knowledge. I found no controlled study of quote-first-then-claim for this purpose. So extract-first for expertsmith rests on engineering reasons plus modest summarisation evidence; I would not claim more.
 
 ### 2.2 What to extract
 
@@ -126,7 +126,7 @@ Recommended item schema: `id, type, question, gold_answer, anchors[{part_id, sni
 | Arm | What it shows |
 |---|---|
 | Closed-book (no agent, same answering model) | Contamination floor; what the model already knows [33] |
-| Agent with conjure artifacts | The product |
+| Agent with expertsmith artifacts | The product |
 | Extract-only agent (L0, no derived layers) | Value added by distillation over search of the raw text |
 | Full text in context, when it fits | Upper bound; also exposes lost-in-the-middle effects, where information in the middle of a long input is used worse than at the ends [38] |
 | Previous manifest version | Regression and "did going deeper help" |
@@ -158,7 +158,7 @@ From the agent's transcript (tool-call records), compute per question: whether a
 - LLM judges show position, verbosity and self-enhancement biases, and limited reasoning; strong judges agreed with humans above 80%, about the rate humans agree with each other [34] (abstract).
 - Position bias is not random, varies by judge and task, and depends on the quality gap; swapping positions is the standard fix and is incomplete [36] (secondary: search summary of arXiv 2406.07791).
 - Length bias: judges prefer longer answers; a regression-based length control raised Spearman correlation with human-preference rankings from 0.94 to 0.98 on AlpacaEval [35] (abstract).
-- Protocol for conjure: grade reference-based on short answers with a rubric of atomic facts; for pairwise arm comparisons run both orders and count only consistent verdicts; cap or control answer length; use a different model family from the builder to limit self-enhancement; calibrate the judge on 30 to 50 human-labelled items and report agreement; where possible replace judgement by deterministic checks (exact numeric match, anchor-in-answer).
+- Protocol for expertsmith: grade reference-based on short answers with a rubric of atomic facts; for pairwise arm comparisons run both orders and count only consistent verdicts; cap or control answer length; use a different model family from the builder to limit self-enhancement; calibrate the judge on 30 to 50 human-labelled items and report agreement; where possible replace judgement by deterministic checks (exact numeric match, anchor-in-answer).
 
 ### 3.6a Benchmarks for book-length understanding and what they teach
 
@@ -201,7 +201,7 @@ From the agent's transcript (tool-call records), compute per question: whether a
 
 ### 4.2 Tokens per page (estimates)
 
-Assume 400 words per technical page (estimate), so about 530 tokens per page by the 1.33 rule [39], and about 700 on the newer tokenizer [3]; a 400-page book is then about 280,000 source tokens (S). Pages with dense math or code tokenise higher. All figures below are estimates, to be checked against the first conjure builds.
+Assume 400 words per technical page (estimate), so about 530 tokens per page by the 1.33 rule [39], and about 700 on the newer tokenizer [3]; a 400-page book is then about 280,000 source tokens (S). Pages with dense math or code tokenise higher. All figures below are estimates, to be checked against the first expertsmith builds.
 
 | Level (incremental) | Tokens per 400 pages | Basis |
 |---|---|---|
@@ -209,7 +209,7 @@ Assume 400 words per technical page (estimate), so about 530 tokens per page by 
 | L1 map and gists | about 0.25 million | One read of S plus roughly 20,000 output tokens |
 | L2 claims | about 0.35 million | A second read plus about 40,000 output tokens |
 | L3 notes | about 0.4 million | A third read plus notes |
-| L1 to L3 together | about 1.0 million | Sum of the rows above; an estimate to be checked against the first conjure builds |
+| L1 to L3 together | about 1.0 million | Sum of the rows above; an estimate to be checked against the first expertsmith builds |
 | L4 topics and cross-part | +0.2 to 0.4 million | Reads of derived layers (assumption) |
 | L4 formulas to scripts | +0.3 to 0.8 million per 100 equations | A few thousand tokens per equation with test loops (assumption, high variance) |
 | L4 literature | about 30,000 tokens per cited work examined | Search and read (assumption, high variance) |
@@ -225,7 +225,7 @@ Dollar translation at Sonnet 5.5 prices [3], assuming 80% of tokens are input an
 - **Pay for depth only where use shows it is needed:** demand-driven deepening (5.3).
 - **Estimator calibration:** record actual tokens per (level, facet) in the manifest and use their per-source-token ratio for the next `plan`; the first estimate uses the table above.
 
-## 5. Recommendation for conjure
+## 5. Recommendation for expertsmith
 
 ### 5.1 Depth levels and defaults
 
@@ -235,7 +235,7 @@ Dollar translation at Sonnet 5.5 prices [3], assuming 80% of tokens are input an
 | `facets` | subset of extract, synopses, positions, glossary, exercises, formulas, literature, packages | extract, synopses, positions, glossary |
 | `budget` | max tokens or dollars, with `--dry-run` | none, but `plan` always prints the estimate first |
 | `effort`, `model` tier | per level (a seam, not depth) | low or medium on L0 and L1, high on L2 to L3, a different model family for verification |
-| `extract_first` | true or false | true; `conjure build --extract-only` stops at L0 and leaves a browsable, searchable library |
+| `extract_first` | true or false | true; `expertsmith build --extract-only` stops at L0 and leaves a browsable, searchable library |
 
 "Medium-deep" is therefore: extract everything faithfully; a gist for every section; anchored hedge-preserving claims for every section; expanded notes where they will be used. Estimated 0.6 million tokens and $1 to $2.50 per 400 pages at Sonnet 5.5 prices (estimate, section 4.2), plus exam generation.
 
@@ -281,10 +281,10 @@ Re-ingesting a new edition is the same algorithm: part hashes differ only where 
 ```
 exam/items.jsonl           # schema in 3.2; kept outside the agent's readable tree
 exam/smoke.txt             # 25 item ids, stratified by type and part
-conjure eval gen           # generate items per deepened part; filters in 3.2
-conjure eval run --arm closed|agent|extract-only|fulltext --subset smoke|full --repeats 3
-conjure eval lint          # deterministic checks only, no model calls
-conjure eval report        # per-type accuracy, citation precision and recall, open-gold rate,
+expertsmith eval gen           # generate items per deepened part; filters in 3.2
+expertsmith eval run --arm closed|agent|extract-only|fulltext --subset smoke|full --repeats 3
+expertsmith eval lint          # deterministic checks only, no model calls
+expertsmith eval report        # per-type accuracy, citation precision and recall, open-gold rate,
                            # flips against the previous manifest version, cost
 ```
 
@@ -292,7 +292,7 @@ Defaults: 100 items at first build (about 15 per type across the seven types in 
 
 ### 5.5 Things not asked about that matter
 
-- **Copyright and visibility.** An extract-first build holds a full-text copy of the source. Keep it private by default, mark `visibility` in the manifest, and make the published agent carry only anchors, section ids and short snippets (a word cap, for example 25 words); a public conjure repository must not ship source text. This is a design point, not legal advice.
+- **Copyright and visibility.** An extract-first build holds a full-text copy of the source. Keep it private by default, mark `visibility` in the manifest, and make the published agent carry only anchors, section ids and short snippets (a word cap, for example 25 words); a public expertsmith repository must not ship source text. This is a design point, not legal advice.
 - **Stable anchors.** Described in 2.2: content-derived ids, ordinal aliases, migration map.
 - **Prompt injection from corpus text.** Articles and web sources are untrusted data once placed in a model's context; builder prompts should treat them as data (memory, unverified as a general practice; I found no source in this session).
 - **Model drift and deprecation.** Record the model; treat upgrades as a measured event (exam before and after), classifying artifacts as capability-dependent or durable.
@@ -315,7 +315,7 @@ Defaults: 100 items at first build (about 15 per type across the seven types in 
 ## Open questions and what was not run
 
 - No search was refused. I did not run searches on: transcript-based skill-usage measurement; MemWalker-style navigation of summary trees; long-document question generation quality-filtering benchmarks beyond [9][10][11]; prompt caching behaviour inside batch requests (the cache page was read only to character 100,000 of 156,791); the Mokhov paper's text on early cutoff (only search results were seen) [14]; ALCE's NLI mechanics (abstract only) [23].
-- The numbers in 4.2 are estimates from the arithmetic shown; the first real conjure builds should replace them with manifest-recorded actuals.
+- The numbers in 4.2 are estimates from the arithmetic shown; the first real expertsmith builds should replace them with manifest-recorded actuals.
 - No controlled evidence was found that extract-first improves book distillation specifically; that is worth one ablation using the harness: extract-only arm versus L2 versus L3 on the same exam.
 
 ## REFERENCES

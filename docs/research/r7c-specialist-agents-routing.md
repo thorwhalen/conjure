@@ -1,12 +1,12 @@
 # Specialist agents versus generalists, and routing among experts — research
 
-*2026-12-16 · scope: multi-agent versus single-agent evidence, routing, mixture-of-experts analogy, cross-expert questions, roster and evaluation · requested for: conjure's partition step (corpus → set of experts)*
+*2026-12-16 · scope: multi-agent versus single-agent evidence, routing, mixture-of-experts analogy, cross-expert questions, roster and evaluation · requested for: expertsmith's partition step (corpus → set of experts)*
 
 ## Summary and recommendation
 
 1. I found no controlled study showing that several specialist agents, each with its own retrieval corpus, beat one strong generalist over the same corpus. The evidence is mixed: a lead-plus-subagents research system beat a single agent by 90.2% on its own internal eval, on breadth-first tasks [1]; a 260-configuration study found multi-agent results from +80.8% to -70.0% against a single agent depending on the task [2]; and another paper reports that the multi-agent edge shrinks as models improve [3]. A web search for direct domain-specialised RAG head-to-heads returned only an enterprise paper and a practitioner blog, which I did not open (search summary only).
 2. Multi-agent costs are real: about 15 times the tokens of a chat, 4 times for a single agent [1]; failures cluster in design, inter-agent misalignment and verification (14 modes in the MAST taxonomy) [4].
-3. So the default for conjure should be: the partition produces experts as bundles (a scope description, a chapter list, an index), and a single reader agent can load one or several of them. A "roster" skill that routes is cheap; running each expert as a separate always-on agent is optional.
+3. So the default for expertsmith should be: the partition produces experts as bundles (a scope description, a chapter list, an index), and a single reader agent can load one or several of them. A "roster" skill that routes is cheap; running each expert as a separate always-on agent is optional.
 4. Routing quality depends on the expert descriptions. Tool-selection accuracy falls as the catalogue grows and when items look alike [8][9], and I found no study that varies expert count and similarity with everything else fixed (searched; negative). The only operating numbers I can give are estimates: aim for 5 to 12 experts per corpus, never more than about 20 (estimate, to be validated by the routing test below).
 5. Each expert should carry a distinct scope statement, a "not for" statement, 5 to 10 example questions it answers, and its exclusive and shared chapters. Anthropic's skill guidance asks for what the skill does and when to use it, in the third person, within 1,024 characters [6][7].
 6. Cross-expert questions: consult the top two or three experts (a panel of retrieval calls, merged by one convening step), keep the source tag on every passage, and list positions side by side. Shared material (concepts several experts need) should be a shared core, as in DeepSeekMoE's shared experts [10].
@@ -22,9 +22,9 @@
 
 ## 2. Specialists versus a generalist
 
-| Claim or evidence | Source and strength | Verdict for conjure |
+| Claim or evidence | Source and strength | Verdict for expertsmith |
 |---|---|---|
-| Lead agent with parallel subagents beat single-agent Opus 4 by 90.2% on an internal research eval; token use explained about 80% of variance on BrowseComp | [1] (read; vendor's own eval) | Gain comes from breadth and parallel reading; conjure's questions are mostly about a fixed corpus, so weak transfer |
+| Lead agent with parallel subagents beat single-agent Opus 4 by 90.2% on an internal research eval; token use explained about 80% of variance on BrowseComp | [1] (read; vendor's own eval) | Gain comes from breadth and parallel reading; expertsmith's questions are mostly about a fixed corpus, so weak transfer |
 | Multi-agent systems use about 15 times the tokens of chat; the post says domains where all agents must share context or have many dependencies are not a good fit today | [1] (read) | Cross-expert questions are exactly the shared-context case; keep multi-agent optional |
 | Across 260 configurations, multi-agent ranged from +80.8% to -70.0% against single agent; tool-heavy tasks pay overhead; independent agents without central verification propagate errors | [2] (abstract) | Architecture must match the task; use central merge for cross-expert questions |
 | Multi-agent benefits shrink as frontier models improve; cascading between single and multi gave 1.1 to 12% accuracy gain and up to 20% cost reduction | [3] (abstract) | Start with single reader; escalate to panel only for questions the router flags as spanning |
@@ -34,7 +34,7 @@
 | Routing among specialist retrievers beat a single multi-task encoder by 3.2 points on BEIR, and helped datasets without a matching expert | [12] (abstract) | Supports routing over specialists for retrieval; but those are retrievers, not agents |
 | Routing queries to a subset of sources matched accuracy of querying all sources, with up to 80.65% less communication and 52.50% less latency | [11] (abstract) | Cost argument for routing; at 5 to 20 books the saving is small |
 
-Overall: specialisation pays when the corpus is too large to read at once, when sub-corpora have different vocabularies, or when scopes are cheap to describe. For 100 to 400 chapters a single agent with a good search index over everything is a strong baseline, and conjure should keep it as the comparison arm (see section 6). Estimate: the main value of experts here is the human-facing unit (a named speciality a person can pick and review), more than a measured accuracy gain.
+Overall: specialisation pays when the corpus is too large to read at once, when sub-corpora have different vocabularies, or when scopes are cheap to describe. For 100 to 400 chapters a single agent with a good search index over everything is a strong baseline, and expertsmith should keep it as the comparison arm (see section 6). Estimate: the main value of experts here is the human-facing unit (a named speciality a person can pick and review), more than a measured accuracy gain.
 
 ## 3. Routing
 
@@ -55,13 +55,13 @@ Two failure modes to design for: overlap (two experts claim the question; the ro
 
 ## 4. The mixture-of-experts analogy
 
-| MoE idea | Source | Transfers to conjure? |
+| MoE idea | Source | Transfers to expertsmith? |
 |---|---|---|
 | Top-k routing of each token to a few experts | Mixtral: top-2 of 8 per token per layer [18] (abstract) | Yes in shape: route a question to the top 1 to 3 experts |
 | Load balancing so no expert is idle or overloaded; simplified top-1 routing | Switch Transformers [13] (abstract; auxiliary loss detail not read) | No: an idle expert is not a training problem here. But a very unequal split (one expert with 60% of chapters) is a signal the cut is wrong |
 | Fine-grained experts, more of them, more active at once, for flexible combinations | DeepSeekMoE [10] (abstract) | Yes: prefer narrower experts that can be combined over a few broad ones, within what a person can review |
 | Shared experts always active, to hold common knowledge and reduce redundancy among routed ones | DeepSeekMoE [10] (abstract; "knowledge hybridity" rationale not read) | Yes, strongly: a shared core (definitions, terms, glossary) every expert loads, so chapters need not be duplicated |
-| Experts specialise in some learned way | The abstracts do not say; I recall that Mixtral's analysis found little domain specialisation (memory, unverified) | Do not assume: unlike neural experts, conjure's experts are specialised by construction, from the human-readable scope |
+| Experts specialise in some learned way | The abstracts do not say; I recall that Mixtral's analysis found little domain specialisation (memory, unverified) | Do not assume: unlike neural experts, expertsmith's experts are specialised by construction, from the human-readable scope |
 | Training experts jointly with the router | [10][13] | No: no gradients; the router is a description and an LLM |
 
 ## 5. Cross-expert questions and attribution
@@ -73,7 +73,7 @@ Options, in increasing cost:
 
 Attribution survives if every passage carries a stable source tag (book, chapter, section anchor) through retrieval and merging; a multi-agent attributed-QA system (RAGentA) reports a faithfulness gain of 10.7% from in-line citations with second-stage retrieval (search summary only; I could not read the PDF) [19]. Decide the rule early: the merging step may paraphrase but must not drop or rewrite anchors. A chapter in two experts keeps one identity, so the same passage is not counted twice.
 
-## 6. Recommendations for conjure
+## 6. Recommendations for expertsmith
 
 Options for the cut, with a verdict:
 
@@ -114,7 +114,7 @@ Cost estimate: 300 chapters times 3 questions is 900 routing calls on short prom
 
 ## Open questions
 
-- Does routing accuracy fall as expert count and description similarity rise, in a corpus-expert setting? I found no study; conjure's own build will have to measure it.
+- Does routing accuracy fall as expert count and description similarity rise, in a corpus-expert setting? I found no study; expertsmith's own build will have to measure it.
 - Do the experts add accuracy over a single agent with a search index at 100 to 400 chapters? Needs the three-arm test in section 6.
 - Mixtral's expert-specialisation analysis and the MoE load-balancing details were not read (abstract level only).
 - The enterprise multi-agent RAG paper and the tool-count benchmarks came from search summaries; open them before quoting numbers.

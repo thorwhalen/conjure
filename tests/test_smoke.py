@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from conjure.tools import add
+from expertsmith.tools import add
 
-from conjure import (
+from expertsmith import (
     build,
     emit,
     lint,
@@ -21,8 +21,8 @@ from conjure import (
     status,
     verify_quote,
 )
-from conjure.base import Bundle, ConjureError
-from conjure.tools import check_release, open_part, rights
+from expertsmith.base import Bundle, ExpertsmithError
+from expertsmith.tools import check_release, open_part, rights
 
 HERE = Path(__file__).parent
 BOOK = HERE / "sample_book.md"
@@ -160,7 +160,7 @@ def test_lint_catches_a_quote_not_in_the_text(bundle):
 
 
 def test_release_is_held_until_rights_are_open(bundle):
-    with pytest.raises(ConjureError):
+    with pytest.raises(ExpertsmithError):
         check_release(bundle)
     agents = (Path(bundle) / "AGENTS.md").read_text(encoding="utf-8")
     assert "## Before this bundle is made public" in agents
@@ -171,7 +171,7 @@ def test_release_is_held_until_rights_are_open(bundle):
 
 
 def test_deepen_with_a_fake_executor(bundle):
-    from conjure.tools import deepen
+    from expertsmith.tools import deepen
 
     def executor(briefs, *, bundle, workers):
         out = []
@@ -209,23 +209,23 @@ def test_no_text_bundle_carries_no_text_and_may_be_released(tmp_path):
 
 
 def test_seams_resolve_from_strings():
-    from conjure.tools import resolve
+    from expertsmith.tools import resolve
 
-    assert resolve("conjure.ingest:dflt_reader").__name__ == "dflt_reader"
-    with pytest.raises(ConjureError):
+    assert resolve("expertsmith.ingest:dflt_reader").__name__ == "dflt_reader"
+    with pytest.raises(ExpertsmithError):
         resolve("no-colon")
 
 
 def test_first_person_needs_one_author_and_consent_to_release(tmp_path):
-    from conjure.tools import consent
+    from expertsmith.tools import consent
 
-    with pytest.raises(ConjureError):
+    with pytest.raises(ExpertsmithError):
         build(
             str(BOOK), out=str(tmp_path / "x"), author="A. One; B. Two", voice="first"
         )
     out = str(tmp_path / "b")
     build(str(BOOK), out=out, author="A. One", voice="first", no_text=True)
-    with pytest.raises(ConjureError, match="voice=first"):
+    with pytest.raises(ExpertsmithError, match="voice=first"):
         check_release(out)
     consent(out, "given")
     assert check_release(out)["ok"]
@@ -246,8 +246,8 @@ def test_targets_chosen_at_build_are_kept(tmp_path):
 
 
 def test_query_verbs_are_one_list():
-    from conjure import mcp, runtime
-    from conjure.tools import QUERY_VERBS
+    from expertsmith import mcp, runtime
+    from expertsmith.tools import QUERY_VERBS
 
     assert [f.__name__ for f in QUERY_VERBS] == list(runtime.VERBS)
     assert list(mcp.TOOLS) == ["corpus_" + n for n in runtime.VERBS]
@@ -259,7 +259,7 @@ def test_every_text_file_access_names_its_encoding():
 
     # os.open gives a descriptor, which has no encoding
     pattern = re.compile(r"(?<!\bos)\.(read_text|write_text|open)\((?![^)]*encoding)[^)]*\)")
-    for module in (HERE.parent / "conjure").glob("*.py"):
+    for module in (HERE.parent / "expertsmith").glob("*.py"):
         for n, line in enumerate(module.read_text(encoding="utf-8").splitlines(), 1):
             if pattern.search(line) and '"rb"' not in line and ">>>" not in line:
                 raise AssertionError(
@@ -279,7 +279,7 @@ def test_build_names_its_first_source_apart_from_the_agent(tmp_path):
         author="A. One",
     )
     assert built["sources"] == ["convex-ch01"]
-    from conjure.base import Bundle
+    from expertsmith.base import Bundle
 
     manifest = Bundle(out).load()
     assert manifest["title"] == "Convex Expert"
@@ -294,7 +294,7 @@ def test_build_names_its_first_source_apart_from_the_agent(tmp_path):
 
 
 def test_references_of_a_chapter_with_its_own_unnumbered_bibliography():
-    from conjure.extract import references
+    from expertsmith.extract import references
 
     chapter = "\n".join(
         [

@@ -6,10 +6,10 @@ import unicodedata
 
 import pytest
 
-from conjure import partitioning as P
-from conjure import tools
-from conjure.base import ConjureError
-from conjure.similarity import chapter_overlap, text_similarity, tfidf
+from expertsmith import partitioning as P
+from expertsmith import tools
+from expertsmith.base import ExpertsmithError
+from expertsmith.similarity import chapter_overlap, text_similarity, tfidf
 
 #: Four subjects of two labels each, three chapters a label, and no chapter with two labels.
 WORDS = {
@@ -63,7 +63,7 @@ def test_the_default_is_the_chapters_in_common_and_the_plan_says_which(shelf):
 
 
 def test_an_unknown_name_writes_no_plan(shelf):
-    with pytest.raises(ConjureError, match="one of chapters, words"):
+    with pytest.raises(ExpertsmithError, match="one of chapters, words"):
         P.propose(shelf, similarity="sound")
     assert not (shelf / P.PLAN_FILE).exists()
 
@@ -80,7 +80,7 @@ def test_vectors_of_ones_own(shelf):
     plan = P.propose(shelf, k=2, similarity=similarity)
     assert ("hives", "swarms") in _pairs(plan) and asked == [24]
     assert plan["similarity"] == "text_similarity(two_kinds)"
-    with pytest.raises(ConjureError, match="1 vectors for 24"):
+    with pytest.raises(ExpertsmithError, match="1 vectors for 24"):
         text_similarity(P.read_chapters(shelf), vectorize=lambda texts: [[1.0]])
 
 

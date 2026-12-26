@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from conjure import emit, tools
-from conjure.base import Bundle, ConjureError
-from conjure.emit import link_skill
+from expertsmith import emit, tools
+from expertsmith.base import Bundle, ExpertsmithError
+from expertsmith.emit import link_skill
 
 from test_smoke import BOOK, bundle  # noqa: F401
 from test_gather import links  # noqa: F401
@@ -180,7 +180,7 @@ def test_a_copy_that_followed_the_link_stays_and_holds_the_release(made, tmp_pat
     manifest = Bundle.at(copy).load()
     Bundle.at(copy).save({**manifest, "include_text": False})
     emit(str(copy))
-    with pytest.raises(ConjureError, match=f"{LINK} is a folder and not a link"):
+    with pytest.raises(ExpertsmithError, match=f"{LINK} is a folder and not a link"):
         tools.check_release(str(copy))
     (copy / LINK).rename(tmp_path / "out")
     assert "notes" not in emit(str(copy)) and tools.check_release(str(copy))["ok"]
@@ -201,14 +201,14 @@ def test_other_links_that_lead_to_what_emit_writes_are_enough(made, where):
         (made.root / ".claude").symlink_to(os.path.join("dist", "claude"))
     assert "notes" not in emit(str(made.root))
     tools.rights(str(made.root), SLUG, "unknown")
-    with pytest.raises(ConjureError) as held:
+    with pytest.raises(ExpertsmithError) as held:
         tools.check_release(str(made.root))
     assert "is a folder and not a link" not in str(held.value)
 
 
 def test_a_supplement_is_not_kept_in_the_skill_by_way_of_the_link(made):
     (made.skill_dir(SLUG) / "mine.md").write_text("mine", encoding="utf-8")
-    with pytest.raises(ConjureError, match="conjure rewrites skills/"):
+    with pytest.raises(ExpertsmithError, match="expertsmith rewrites skills/"):
         tools.supplement(str(made.root), str(made.root / LINK / "mine.md"), when="x")
 
 

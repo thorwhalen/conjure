@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from conjure import partitioning as P
-from conjure import tools
-from conjure.base import ConjureError
+from expertsmith import partitioning as P
+from expertsmith import tools
+from expertsmith.base import ExpertsmithError
 
 SAMPLE = Path(__file__).parent / "sample_shelf"
 PARAMS = P.Params(min_chapters=4)
@@ -30,7 +30,7 @@ def test_chapters_validated(shelf):
     (shelf / P.CHAPTERS_FILE).write_text(
         '{"source": "a", "chapter": "1"}\n', encoding="utf-8"
     )
-    with pytest.raises(ConjureError, match="title"):
+    with pytest.raises(ExpertsmithError, match="title"):
         P.read_chapters(shelf)
     rows = '{"source": "a", "chapter": "", "sections": "0001-0002", "title": "Preface", "kind": "front"}\n'
     (shelf / P.CHAPTERS_FILE).write_text(rows, encoding="utf-8")
@@ -135,7 +135,7 @@ def test_plan_version_is_checked(shelf):
     data = json.loads(path.read_text(encoding="utf-8"))
     data["version"] = 99
     path.write_text(json.dumps(data), encoding="utf-8")
-    with pytest.raises(ConjureError, match="version"):
+    with pytest.raises(ExpertsmithError, match="version"):
         P.read_plan(shelf)
 
 
@@ -413,7 +413,7 @@ def test_a_label_that_is_never_primary_follows_its_chapters(tmp_path):
 def test_a_shelf_with_no_usable_label_says_so(tmp_path):
     shelf = _shelf_of(tmp_path, [["a"], ["b"]])
     for k in (0, 3):
-        with pytest.raises(P.ConjureError, match="No labels"):
+        with pytest.raises(P.ExpertsmithError, match="No labels"):
             P.propose(shelf, k=k, params=P.Params(min_label_support=2))
 
 
@@ -453,7 +453,7 @@ def test_an_accepted_expert_whose_chapters_all_moved_is_not_frozen_empty(shelf):
 @pytest.mark.parametrize("home", [None, "bread-ferments:1", [1]])
 def test_a_home_that_is_no_list_is_refused_by_name(shelf, home):
     _decide(shelf, **{"bread-baking": {"home": home}})
-    with pytest.raises(P.ConjureError, match="home.*bread-baking"):
+    with pytest.raises(P.ExpertsmithError, match="home.*bread-baking"):
         P.propose(shelf, params=PARAMS)
 
 

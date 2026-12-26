@@ -6,9 +6,9 @@ import pytest
 
 pypdf = pytest.importorskip("pypdf")
 
-from conjure import split as S  # noqa: E402
-from conjure import tools  # noqa: E402
-from conjure.base import ConjureError  # noqa: E402
+from expertsmith import split as S  # noqa: E402
+from expertsmith import tools  # noqa: E402
+from expertsmith.base import ExpertsmithError  # noqa: E402
 
 
 def _book(
@@ -72,19 +72,19 @@ def test_size_cap_splits_a_chapter_into_parts(tmp_path):
     assert m["files"][0]["file"] == "00-only-part1.pdf"
     pages = [p for f in m["files"] for p in range(f["pages"][0], f["pages"][1] + 1)]
     assert pages == list(range(1, 13))
-    with pytest.raises(ConjureError, match="alone"):
+    with pytest.raises(ExpertsmithError, match="alone"):
         S.split_pdf(book, tmp_path / "out2", max_bytes=10)
 
 
 def test_split_by_size_and_borrowed_outline(tmp_path):
     book = _book(tmp_path / "book.pdf")
     bare = _book(tmp_path / "scan.pdf", chapters=())
-    with pytest.raises(ConjureError, match="outline_from"):
+    with pytest.raises(ExpertsmithError, match="outline_from"):
         S.split_pdf(bare, tmp_path / "x")
     m = S.split_pdf(bare, tmp_path / "ocr", outline_from=book)
     assert [f["title"] for f in m["files"]][1] == "Chapter One"
     short = _book(tmp_path / "short.pdf", n_pages=4)
-    with pytest.raises(ConjureError, match="same pages"):
+    with pytest.raises(ExpertsmithError, match="same pages"):
         S.split_pdf(bare, tmp_path / "y", outline_from=short)
     whole = S.split_pdf(book, tmp_path / "whole", by="size")
     assert [f["file"] for f in whole["files"]] == ["book.pdf"]
@@ -120,13 +120,13 @@ def test_ranges_from_a_chapter_table(tmp_path):
     ]
     assert m["cut_at"] == "given ranges"
     assert m["uncovered_pages"] == [[8, 10]]
-    with pytest.raises(ConjureError, match="labels"):
+    with pytest.raises(ExpertsmithError, match="labels"):
         S.ranges_from_table([{"title": "x", "pages": "iv-x"}])
 
 
 def test_a_table_of_several_books_needs_the_source():
     rows = [{"source": s, "title": s, "pages": "1-2"} for s in ("b", "c")]
-    with pytest.raises(ConjureError, match=r"several books \(b, c\).*--source"):
+    with pytest.raises(ExpertsmithError, match=r"several books \(b, c\).*--source"):
         S.ranges_from_table(rows)
     assert len(S.ranges_from_table(rows, source="c")) == len(S.ranges_from_table(rows[:1])) == 1
 
@@ -139,7 +139,7 @@ def test_a_split_never_replaces_another_books_and_names_chapters_as_the_shelf_do
     m = S.split_pdf(book, tmp_path / "out", ranges=first)
     assert (m["files"][0]["id"], m["files"][0]["table_pages"]) == ("b:1", "1-2")
     S.split_pdf(book, tmp_path / "out", ranges=first)  # the same book again
-    with pytest.raises(ConjureError, match="holds the split of b: give another --out.*move the folder away"):
+    with pytest.raises(ExpertsmithError, match="holds the split of b: give another --out.*move the folder away"):
         S.split_pdf(book, tmp_path / "out", ranges=S.ranges_from_table(rows, source="c"))
 
 
@@ -166,7 +166,7 @@ def test_chapter_files_keep_page_labels_and_inner_bookmarks(tmp_path):
 def test_pages_that_restart_need_to_be_told_where_the_work_starts():
     omnibus = ["Cover", "i", "1", "2", "3", "1", "2", "3"]
     rows = [{"title": "One", "pages": "1-2"}, {"title": "Two", "pages": "2-3"}]
-    with pytest.raises(ConjureError, match=r"page 1, which occurs 2 times.*pages 3, 6.*--first-page 3 \(or 6\)"):
+    with pytest.raises(ExpertsmithError, match=r"page 1, which occurs 2 times.*pages 3, 6.*--first-page 3 \(or 6\)"):
         S.ranges_from_table(rows, labels=omnibus)
 
     def cut(first_page, rows=rows):
@@ -181,11 +181,11 @@ def test_pages_that_restart_need_to_be_told_where_the_work_starts():
         (2, 2), (3, 4), (4, 5),
     ]
     # told where the second work starts, a page it does not have is not looked for in the first
-    with pytest.raises(ConjureError, match="'1' is not a page label of the PDF from its physical page 7 on"):
+    with pytest.raises(ExpertsmithError, match="'1' is not a page label of the PDF from its physical page 7 on"):
         cut(7, [{"title": "One", "pages": "1-2"}])
-    with pytest.raises(ConjureError, match="8 pages: no page 9"):
+    with pytest.raises(ExpertsmithError, match="8 pages: no page 9"):
         cut(9)
-    with pytest.raises(ConjureError, match="1 or more"):
+    with pytest.raises(ExpertsmithError, match="1 or more"):
         cut(-1)
     # a cover labelled like the first page is no second place
     [one] = S.ranges_from_table(rows[:1], labels=["1", "1", "2", "3"])
@@ -201,7 +201,7 @@ def test_a_chapter_never_runs_into_the_next_work():
         return [(r["first"], r["last"]) for r in ranges]
 
     for pages in (("1-4", "5-12"), ("1-8", "9-20")):  # past the end; the other work's table
-        with pytest.raises(ConjureError, match="over a place where the page numbers restart: page"):
+        with pytest.raises(ExpertsmithError, match="over a place where the page numbers restart: page"):
             cut(*pages, first_page=1)
     notes = []
     assert cut("1-8", "9-20", first_page=11, notes=notes) == [(11, 18), (19, 30)] and not notes
@@ -212,7 +212,7 @@ def test_a_chapter_never_runs_into_the_next_work():
     notes = []
     assert cut("1-4", "5-10", "11-14", first_page=1, notes=notes)[2] == (21, 24)
     assert notes[0].count("cut at") == 1 and "'11-14' (cut at physical page 21)" in notes[0]
-    with pytest.raises(ConjureError, match="'21' is not a page label"):
+    with pytest.raises(ExpertsmithError, match="'21' is not a page label"):
         cut("1-4", "21-24", first_page=1)
 
 
@@ -259,7 +259,7 @@ def test_labels_that_repeat_inside_a_chapter_of_one_book_are_no_second_work():
 
 
 def test_a_shortened_range_is_asked_for_in_full():
-    with pytest.raises(ConjureError, match="105-10 end before they start: write 105-110"):
+    with pytest.raises(ExpertsmithError, match="105-10 end before they start: write 105-110"):
         S.ranges_from_table([{"title": "Two", "pages": "105-10"}])
 
 
@@ -278,7 +278,7 @@ def test_a_later_row_that_could_be_in_the_other_work_is_noted():
 
 def test_a_pdf_whose_pages_are_only_counted_says_so():
     labels = [str(n) for n in range(1, 31)]
-    with pytest.raises(ConjureError, match="write physical pages in the table"):
+    with pytest.raises(ExpertsmithError, match="write physical pages in the table"):
         S.ranges_from_table([{"title": "One", "pages": "1-8"}], labels=labels, first_page=11)
 
 
@@ -297,10 +297,10 @@ def test_the_command_splits_the_second_work_of_a_pdf(tmp_path):
         table = str(tmp_path / "chapters.jsonl")
         return tools.split_chapters(str(tmp_path / "omnibus.pdf"), chapters=table, source="late", **kwargs)
 
-    with pytest.raises(ConjureError, match=r"physical pages 1, 4"):
+    with pytest.raises(ExpertsmithError, match=r"physical pages 1, 4"):
         split()
     assert [p.split()[-1] for p in split(first_page=4)["parts"]] == ["p.4-5"]
-    with pytest.raises(ConjureError, match="give the table with --chapters"):
+    with pytest.raises(ExpertsmithError, match="give the table with --chapters"):
         tools.split_chapters(str(tmp_path / "omnibus.pdf"), first_page=4)
 
 
