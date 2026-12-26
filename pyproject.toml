@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "expertsmith"
-version = "0.0.1"
+version = "0.0.2"
 description = "Build expert agents from a corpus: a book, an author's articles or a set of papers become a portable Agent Skill bundle, an MCP-servable corpus and a Claude Code plugin."
 readme = "README.md"
 requires-python = ">=3.10"
