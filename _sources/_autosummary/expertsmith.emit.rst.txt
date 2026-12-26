@@ -1,0 +1,6 @@
+expertsmith.emit
+================
+
+.. currentmodule:: expertsmith
+
+.. autofunction:: emit

@@ -1,6 +1,0 @@
-conjure.rights
-==============
-
-.. currentmodule:: conjure
-
-.. autofunction:: rights

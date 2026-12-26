@@ -1,0 +1,45 @@
+expertsmith.tools
+=================
+
+.. automodule:: expertsmith.tools
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      QUERY_VERBS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      add
+      brief
+      build
+      check_partition
+      check_release
+      consent
+      deepen
+      emit
+      gather
+      install_skills
+      label_chapters
+      lint
+      merge
+      name_experts
+      partition
+      partition_prompt
+      plan
+      resolve
+      rights
+      roster
+      route
+      routing_report
+      serve
+      split_chapters
+      status
+      supplement
+      task_prompt
+      write_questions
+   

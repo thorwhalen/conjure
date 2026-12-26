@@ -1,0 +1,19 @@
+expertsmith.mcp
+===============
+
+.. automodule:: expertsmith.mcp
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      TOOLS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      serve
+      tools_for
+   

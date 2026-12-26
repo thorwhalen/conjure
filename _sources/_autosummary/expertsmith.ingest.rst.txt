@@ -1,0 +1,15 @@
+expertsmith.ingest
+==================
+
+.. automodule:: expertsmith.ingest
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      dflt_reader
+      expand_sources
+      locator
+      part_record
+   

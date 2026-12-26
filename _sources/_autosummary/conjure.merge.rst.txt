@@ -1,6 +1,0 @@
-conjure.merge
-=============
-
-.. currentmodule:: conjure
-
-.. autofunction:: merge

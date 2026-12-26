@@ -1,0 +1,48 @@
+expertsmith.base
+================
+
+.. automodule:: expertsmith.base
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      OLD_MANIFEST_FILE
+      VERSION_KEY
+      OLD_VERSION_KEY
+      SCRIPTS_FILE
+      FORMULAS_FILE
+      ORIGINALS_DIR
+      CLAUDE_SKILLS_DIR
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      approx_tokens
+      known_sections
+      log_event
+      manifest_in
+      now
+      parts_of
+      read_jsonl
+      read_manifest
+      sha256_file
+      sha256_text
+      slugify
+      write_jsonl
+      write_text
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Bundle
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      ExpertsmithError
+   

@@ -1,38 +1,38 @@
-# conjure
+# expertsmith
 
 > Build expert agents from a corpus: a book, an author's articles or a set of papers become a portable Agent Skill bundle, an MCP-servable corpus and a Claude Code plugin.
 
 ## Pages
 
-- [conjure](index.html.md): Build expert agents from a corpus. A book, an author’s articles or a set of papers become one folder...
-- [API reference](api.html.md): | conjure | Build expert agents from a corpus. |
-- [conjure](_autosummary/conjure.html.md): Build expert agents from a corpus.
-- [conjure.anchors](_autosummary/conjure.anchors.html.md): The line formats of anchored notes, and the pure checks that keep them honest.
-- [conjure.assemble](_autosummary/conjure.assemble.html.md): From one expert of a partition plan to the sources of its bundle.
-- [conjure.base](_autosummary/conjure.base.html.md): The bundle on disk: its layout, its manifest, and the small helpers every stage shares.
-- [conjure.corpus](_autosummary/conjure.corpus.html.md): Put a source into a bundle: read it, store its parts, extract level 0, record it.
-- [conjure.depth](_autosummary/conjure.depth.html.md): How deep a build goes, and the plan that takes a bundle deeper.
-- [conjure.emit](_autosummary/conjure.emit.html.md): Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
-- [conjure.executors](_autosummary/conjure.executors.html.md): Who does the judgement work of a plan: the executor= seam of conjure deepen.
-- [conjure.extract](_autosummary/conjure.extract.html.md): Level 0: what can be extracted from a part’s Markdown without judgement.
-- [conjure.ingest](_autosummary/conjure.ingest.html.md): Read a source into parts: the reader seam and its default, built on dn.
-- [conjure.lint](_autosummary/conjure.lint.html.md): Check every agent-written layer against the text: anchors, quotes, positions, links.
-- [conjure.mcp](_autosummary/conjure.mcp.html.md): A built agent’s corpus as an MCP server (conjure serve &lt;bundle&gt;; needs conjure&#91;mcp&#93;).
-- [conjure.merge](_autosummary/conjure.merge.html.md): Fold the part files agents wrote into the bundle’s layers and record them.
-- [conjure.originals](_autosummary/conjure.originals.html.md): The files a bundle was read from, brought into its sources/ folder.
-- [conjure.partitioning](_autosummary/conjure.partitioning.html.md): Propose a set of experts from the chapter notes of several books: the partition step.
-- [conjure.rights](_autosummary/conjure.rights.html.md): Declare a source’s rights (public-domain, cc-by, own-work, … or a description).
-- [conjure.routing](_autosummary/conjure.routing.html.md): Which expert to ask: the roster of a partition, and the test of routing by it.
-- [conjure.runtime](_autosummary/conjure.runtime.html.md): The built agent’s corpus tools: search, open, outline, positions, quote check.
-- [conjure.similarity](_autosummary/conjure.similarity.html.md): How alike two subjects are: what the partition step groups labels by.
-- [conjure.split](_autosummary/conjure.split.html.md): Split a book’s PDF into one PDF per chapter, each under a size cap.
-- [conjure.tools](_autosummary/conjure.tools.html.md): The verbs of conjure: the single list every surface is built from.
-- [For AI agents](ai-agents.html.md): conjure ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-25 12:43 UTC from commit 55a92c3 on branch main, for conjure...
+- [expertsmith](index.html.md): Build expert agents from a corpus. A book, an author’s articles or a set of papers become one folder...
+- [API reference](api.html.md): | expertsmith | Build expert agents from a corpus. |
+- [expertsmith](_autosummary/expertsmith.html.md): Build expert agents from a corpus.
+- [expertsmith.anchors](_autosummary/expertsmith.anchors.html.md): The line formats of anchored notes, and the pure checks that keep them honest.
+- [expertsmith.assemble](_autosummary/expertsmith.assemble.html.md): From one expert of a partition plan to the sources of its bundle.
+- [expertsmith.base](_autosummary/expertsmith.base.html.md): The bundle on disk: its layout, its manifest, and the small helpers every stage shares.
+- [expertsmith.corpus](_autosummary/expertsmith.corpus.html.md): Put a source into a bundle: read it, store its parts, extract level 0, record it.
+- [expertsmith.depth](_autosummary/expertsmith.depth.html.md): How deep a build goes, and the plan that takes a bundle deeper.
+- [expertsmith.emit](_autosummary/expertsmith.emit.html.md): Regenerate the skill, AGENTS.md, NOTICE.md and the adapters from the corpus.
+- [expertsmith.executors](_autosummary/expertsmith.executors.html.md): Who does the judgement work of a plan: the executor= seam of expertsmith deepen.
+- [expertsmith.extract](_autosummary/expertsmith.extract.html.md): Level 0: what can be extracted from a part’s Markdown without judgement.
+- [expertsmith.ingest](_autosummary/expertsmith.ingest.html.md): Read a source into parts: the reader seam and its default, built on dn.
+- [expertsmith.lint](_autosummary/expertsmith.lint.html.md): Check every agent-written layer against the text: anchors, quotes, positions, links.
+- [expertsmith.mcp](_autosummary/expertsmith.mcp.html.md): A built agent’s corpus as an MCP server (expertsmith serve &lt;bundle&gt;; needs expertsmith&#91;mcp&#93;).
+- [expertsmith.merge](_autosummary/expertsmith.merge.html.md): Fold the part files agents wrote into the bundle’s layers and record them.
+- [expertsmith.originals](_autosummary/expertsmith.originals.html.md): The files a bundle was read from, brought into its sources/ folder.
+- [expertsmith.partitioning](_autosummary/expertsmith.partitioning.html.md): Propose a set of experts from the chapter notes of several books: the partition step.
+- [expertsmith.rights](_autosummary/expertsmith.rights.html.md): Declare a source’s rights (public-domain, cc-by, own-work, … or a description).
+- [expertsmith.routing](_autosummary/expertsmith.routing.html.md): Which expert to ask: the roster of a partition, and the test of routing by it.
+- [expertsmith.runtime](_autosummary/expertsmith.runtime.html.md): The built agent’s corpus tools: search, open, outline, positions, quote check.
+- [expertsmith.similarity](_autosummary/expertsmith.similarity.html.md): How alike two subjects are: what the partition step groups labels by.
+- [expertsmith.split](_autosummary/expertsmith.split.html.md): Split a book’s PDF into one PDF per chapter, each under a size cap.
+- [expertsmith.tools](_autosummary/expertsmith.tools.html.md): The verbs of expertsmith: the single list every surface is built from.
+- [For AI agents](ai-agents.html.md): expertsmith ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-26 12:34 UTC from commit 52f564c on branch main, for experts...
 
 ## Optional
 
-- [conjure.md](conjure.md): Complete documentation in a single file.
+- [expertsmith.md](expertsmith.md): Complete documentation in a single file.
 
 ## Build
 

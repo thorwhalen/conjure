@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-25T12:43:53Z",
+  "built_at": "2026-12-26T12:34:14Z",
   "package": {
-    "name": "conjure",
+    "name": "expertsmith",
     "version": "0.0.1",
-    "display_name": "conjure",
+    "display_name": "expertsmith",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "55a92c3266aaa4bb12ac43ae05f97136abce78de",
-    "short_commit": "55a92c3",
+    "commit": "52f564c5371018a8ee9a0c149ea93a4fbc38f4a5",
+    "short_commit": "52f564c",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/conjure",
-    "commit_url": "https://github.com/thorwhalen/conjure/commit/55a92c3266aaa4bb12ac43ae05f97136abce78de",
+    "commit_url": "https://github.com/thorwhalen/conjure/commit/52f564c5371018a8ee9a0c149ea93a4fbc38f4a5",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/conjure",
-    "sha": "55a92c3266aaa4bb12ac43ae05f97136abce78de",
+    "sha": "52f564c5371018a8ee9a0c149ea93a4fbc38f4a5",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51786732678",
-    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/51786732678",
+    "run_id": "51948206085",
+    "run_url": "https://github.com/thorwhalen/conjure/actions/runs/51948206085",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -37,8 +37,8 @@
   },
   "config": {
     "theme": "auto",
-    "html_theme": "shibuya",
-    "accent": "#006e4b",
+    "html_theme": "sphinxawesome_theme",
+    "accent": "#55499c",
     "mode": "auto",
     "api_generator": "autosummary",
     "ignore": [
@@ -56,18 +56,20 @@
   },
   "site": {
     "modules_documented": 21,
-    "objects_documented": 175
+    "objects_documented": 181
   },
   "pypi": {
     "checked": true,
-    "latest": null,
-    "relation": "unknown",
+    "latest": "0.0.2",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout 55a92c3266aaa4bb12ac43ae05f97136abce78de\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/conjure && cd conjure\ngit checkout 52f564c5371018a8ee9a0c149ea93a4fbc38f4a5\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.1) is behind the latest release on PyPI (0.0.2): `pip install expertsmith` gives newer code than these docs describe."
+    ]
   }
 }

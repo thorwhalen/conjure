@@ -1,0 +1,6 @@
+expertsmith.merge
+=================
+
+.. currentmodule:: expertsmith
+
+.. autofunction:: merge

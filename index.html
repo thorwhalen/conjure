@@ -1,208 +1,192 @@
 <!DOCTYPE html>
-<html lang="en" data-accent-color="jade" data-content_root="./">
+
+<html :class="{ 'dark' : darkMode === true }" data-content_root="./" lang="en" x-data="{ darkMode: $persist(window.matchMedia('(prefers-color-scheme: dark)').matches), activeSection: ''}">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>conjure</title><link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="API reference" href="api.html" /><script>
-    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
-    setColorMode(localStorage._theme||"auto");
-  </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d88b86f9" />
-    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
-    <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
-    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root {
-  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
-}
-</style>
-    
-  <meta property="og:type" content="website"/><meta property="og:title" content="conjure"/>
-    <meta name="twitter:card" content="summary"/>
-  
-<link rel="alternate" type="text/markdown" href="index.html.md">
-<link rel="describedby" href="llms.txt" type="text/markdown">
+<script>
+    (function () {
+      // Set initial color scheme
+      if ((localStorage.getItem("_x_darkMode") === "true") || (window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.classList.add("dark");
+      }
+
+      // Watch for media preference changes
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+        localStorage.setItem("_x_darkMode", event.matches);
+        document.documentElement.classList.toggle("dark", event.matches);
+      });
+    })();
+  </script>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta charset="utf-8"/>
+<meta content="#ffffff" media="(prefers-color-scheme: light)" name="theme-color"/>
+<meta content="#030711" media="(prefers-color-scheme: dark)" name="theme-color"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<link href="index.html.md" rel="alternate" type="text/markdown"/>
+<link href="llms.txt" rel="describedby" type="text/markdown"/>
+<link href="index.html.md" rel="alternate" type="text/markdown"/>
+<link href="llms.txt" rel="describedby"/>
+<title>expertsmith</title>
+<meta content="expertsmith" property="og:title"/>
+<meta content="expertsmith" name="twitter:title"/>
+<link href="_static/pygments.css?v=d75fae25" rel="stylesheet" type="text/css"/>
+<link href="_static/theme.css?v=009055c6" rel="stylesheet" type="text/css"/>
+<link href="_static/sphinx_autodoc_typehints.css?v=057ac668" rel="stylesheet" type="text/css"/>
+<link href="_static/copybutton.css?v=76b2166b" rel="stylesheet" type="text/css"/>
+<link href="_static/epythet.css?v=0e25e55d" rel="stylesheet" type="text/css"/>
+<link href="search.html" rel="search" title="Search"/>
+<link href="genindex.html" rel="index" title="Index"/>
+<link href="api.html" rel="next" title="API reference"/>
 </head>
-<body><div class="sy-head">
-  <div class="sy-head-blur"></div>
-  <div class="sy-head-inner sy-container mx-auto">
-    <a class="sy-head-brand" href="#">
-      
-      
-      <strong>conjure</strong>
-    </a>
-    <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"></nav>
-      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="search.html" method="get">
-  <input type="text" name="q" placeholder="Search" />
-  <kbd>/</kbd>
-</form><div class="sy-head-socials">
-  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
-    <iconify-icon icon="simple-icons:github"></iconify-icon>
-  </a></div></div>
-    </div>
-    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
-data-aria-auto="Switch to light color mode"
-data-aria-light="Switch to dark color mode"
-data-aria-dark="Switch to auto color mode">
-<i class="i-lucide theme-icon"></i>
-</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
-        <div class="hamburger">
-          <span class="hamburger_1"></span>
-          <span class="hamburger_2"></span>
-          <span class="hamburger_3"></span>
-        </div>
-      </button>
-    </div>
-  </div>
+<body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
+<div @click.self="showSidebar = false" class="fixed inset-0 z-50 overflow-hidden bg-background/80 backdrop-blur-sm md:hidden" x-cloak="" x-show="showSidebar"></div><div class="relative flex flex-col min-h-screen" id="page"><a class="absolute top-0 left-0 z-[100] block bg-background p-4 text-xl transition -translate-x-full opacity-0 focus:translate-x-0 focus:opacity-100" href="#content">
+      Skip to content
+    </a><header class="sticky top-0 z-40 w-full border-b shadow-xs border-border bg-background/90 backdrop-blur"><div class="container flex items-center h-14">
+<div class="hidden mr-4 md:flex">
+<a class="flex items-center mr-6" href="#"><span class="hidden font-bold sm:inline-block text-clip whitespace-nowrap">expertsmith</span>
+</a><nav class="flex items-center gap-6 text-sm font-medium">
+<a class="transition-colors hover:text-foreground/80 text-foreground/60" href="https://github.com/thorwhalen/expertsmith" rel="noopener nofollow">GitHub</a>
+</nav></div><button @click="showSidebar = true" class="inline-flex items-center justify-center h-10 px-0 py-2 mr-2 text-base font-medium transition-colors rounded-md hover:text-accent-foreground hover:bg-transparent md:hidden" type="button">
+<svg aria-hidden="true" fill="currentColor" height="24" viewbox="0 96 960 960" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M152.587 825.087q-19.152 0-32.326-13.174t-13.174-32.326q0-19.152 13.174-32.326t32.326-13.174h440q19.152 0 32.326 13.174t13.174 32.326q0 19.152-13.174 32.326t-32.326 13.174h-440Zm0-203.587q-19.152 0-32.326-13.174T107.087 576q0-19.152 13.174-32.326t32.326-13.174h320q19.152 0 32.326 13.174T518.087 576q0 19.152-13.174 32.326T472.587 621.5h-320Zm0-203.587q-19.152 0-32.326-13.174t-13.174-32.326q0-19.152 13.174-32.326t32.326-13.174h440q19.152 0 32.326 13.174t13.174 32.326q0 19.152-13.174 32.326t-32.326 13.174h-440ZM708.913 576l112.174 112.174q12.674 12.674 12.674 31.826t-12.674 31.826Q808.413 764.5 789.261 764.5t-31.826-12.674l-144-144Q600 594.391 600 576t13.435-31.826l144-144q12.674-12.674 31.826-12.674t31.826 12.674q12.674 12.674 12.674 31.826t-12.674 31.826L708.913 576Z"></path>
+</svg>
+<span class="sr-only">Toggle navigation menu</span>
+</button>
+<div class="flex items-center justify-between flex-1 gap-2 sm:gap-4 md:justify-end">
+<div class="flex-1 w-full md:w-auto md:flex-none"><form @keydown.k.window.meta="$refs.search.focus()" action="search.html" class="relative flex items-center group" id="searchbox" method="get">
+<input aria-label="Search the docs" class="inline-flex items-center font-medium transition-colors bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background border border-input hover:bg-accent focus:bg-accent hover:text-accent-foreground focus:text-accent-foreground hover:placeholder-accent-foreground py-2 px-4 relative h-9 w-full justify-start rounded-[0.5rem] text-sm text-muted-foreground sm:pr-12 md:w-40 lg:w-64" id="search-input" name="q" placeholder="Search ..." type="search" x-ref="search"/>
+<kbd class="pointer-events-none absolute right-1.5 top-2 hidden h-5 select-none text-muted-foreground items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex group-hover:bg-accent group-hover:text-accent-foreground">
+<span class="text-xs">⌘</span>
+    K
+  </kbd>
+</form>
 </div>
-<div class="sy-page sy-container flex mx-auto">
-  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
-    <div class="sy-lside-inner md:sticky">
-      <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="0"><ul>
-<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="_autosummary/conjure.html">conjure</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.anchors.html">conjure.anchors</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.assemble.html">conjure.assemble</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.base.html">conjure.base</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.corpus.html">conjure.corpus</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.depth.html">conjure.depth</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.emit.html">conjure.emit</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.executors.html">conjure.executors</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.extract.html">conjure.extract</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.ingest.html">conjure.ingest</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.lint.html">conjure.lint</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.mcp.html">conjure.mcp</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.merge.html">conjure.merge</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.originals.html">conjure.originals</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.partitioning.html">conjure.partitioning</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.rights.html">conjure.rights</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.routing.html">conjure.routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.runtime.html">conjure.runtime</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.similarity.html">conjure.similarity</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.split.html">conjure.split</a></li>
-<li class="toctree-l3"><a class="reference internal" href="_autosummary/conjure.tools.html">conjure.tools</a></li>
+<nav class="flex items-center gap-1">
+<button @click="darkMode = !darkMode" class="relative inline-flex items-center justify-center px-0 text-sm font-medium transition-colors rounded-md hover:bg-accent hover:text-accent-foreground h-9 w-9" title="Toggle color scheme" type="button">
+<svg class="absolute transition-all scale-100 rotate-0 dark:-rotate-90 dark:scale-0" fill="currentColor" height="16" viewbox="0 96 960 960" width="16" xmlns="http://www.w3.org/2000/svg">
+<path d="M480 685q45.456 0 77.228-31.772Q589 621.456 589 576q0-45.456-31.772-77.228Q525.456 467 480 467q-45.456 0-77.228 31.772Q371 530.544 371 576q0 45.456 31.772 77.228Q434.544 685 480 685Zm0 91q-83 0-141.5-58.5T280 576q0-83 58.5-141.5T480 376q83 0 141.5 58.5T680 576q0 83-58.5 141.5T480 776ZM80 621.5q-19.152 0-32.326-13.174T34.5 576q0-19.152 13.174-32.326T80 530.5h80q19.152 0 32.326 13.174T205.5 576q0 19.152-13.174 32.326T160 621.5H80Zm720 0q-19.152 0-32.326-13.174T754.5 576q0-19.152 13.174-32.326T800 530.5h80q19.152 0 32.326 13.174T925.5 576q0 19.152-13.174 32.326T880 621.5h-80Zm-320-320q-19.152 0-32.326-13.174T434.5 256v-80q0-19.152 13.174-32.326T480 130.5q19.152 0 32.326 13.174T525.5 176v80q0 19.152-13.174 32.326T480 301.5Zm0 720q-19.152 0-32.326-13.17Q434.5 995.152 434.5 976v-80q0-19.152 13.174-32.326T480 850.5q19.152 0 32.326 13.174T525.5 896v80q0 19.152-13.174 32.33-13.174 13.17-32.326 13.17ZM222.174 382.065l-43-42Q165.5 327.391 166 308.239t13.174-33.065q13.435-13.674 32.587-13.674t32.065 13.674l42.239 43q12.674 13.435 12.555 31.706-.12 18.272-12.555 31.946-12.674 13.674-31.445 13.413-18.772-.261-32.446-13.174Zm494 494.761-42.239-43q-12.674-13.435-12.674-32.087t12.674-31.565Q686.609 756.5 705.38 757q18.772.5 32.446 13.174l43 41.761Q794.5 824.609 794 843.761t-13.174 33.065Q767.391 890.5 748.239 890.5t-32.065-13.674Zm-42-494.761Q660.5 369.391 661 350.62q.5-18.772 13.174-32.446l41.761-43Q728.609 261.5 747.761 262t33.065 13.174q13.674 13.435 13.674 32.587t-13.674 32.065l-43 42.239q-13.435 12.674-31.706 12.555-18.272-.12-31.946-12.555Zm-495 494.761Q165.5 863.391 165.5 844.239t13.674-32.065l43-42.239q13.435-12.674 32.087-12.674t31.565 12.674Q299.5 782.609 299 801.38q-.5 18.772-13.174 32.446l-41.761 43Q231.391 890.5 212.239 890t-33.065-13.174ZM480 576Z"></path>
+</svg>
+<svg class="absolute transition-all scale-0 rotate-90 dark:rotate-0 dark:scale-100" fill="currentColor" height="16" viewbox="0 96 960 960" width="16" xmlns="http://www.w3.org/2000/svg">
+<path d="M480 936q-151 0-255.5-104.5T120 576q0-138 90-239.5T440 218q25-3 39 18t-1 44q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q21-14 43-1.5t19 39.5q-14 138-117.5 229T480 936Zm0-80q88 0 158-48.5T740 681q-20 5-40 8t-40 3q-123 0-209.5-86.5T364 396q0-20 3-40t8-40q-78 32-126.5 102T200 576q0 116 82 198t198 82Zm-10-270Z"></path>
+</svg>
+</button>
+</nav>
+</div>
+</div>
+</header>
+<div class="flex-1"><div class="container md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10"><aside :aria-hidden="!showSidebar" :class="{ 'translate-x-0': showSidebar }" class="fixed inset-y-0 left-0 md:top-14 z-50 md:z-30 bg-background md:bg-transparent transition-all duration-100 -translate-x-full md:translate-x-0 ml-0 p-6 md:p-0 md:-ml-2 md:h-[calc(100vh-3.5rem)] w-5/6 md:w-full overflow-y-auto border-r border-border md:sticky" id="left-sidebar">
+<a class="justify-start text-sm md:!hidden bg-background" href="#"><span class="font-bold text-clip whitespace-nowrap">expertsmith</span>
+</a>
+<div class="relative overflow-hidden md:overflow-auto my-4 md:my-0">
+<div class="overflow-y-auto h-full w-full relative pr-6"><nav class="flex md:hidden flex-col font-medium mt-4">
+<a href="https://github.com/thorwhalen/expertsmith" rel="nofollow noopener">GitHub</a>
+</nav><nav class="table w-full min-w-full my-6 lg:my-8">
+<ul>
+<li class="toctree-l1" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="api.html">API reference<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul x-cloak="" x-show="expanded">
+<li class="toctree-l2" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="_autosummary/expertsmith.html">expertsmith<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul x-cloak="" x-show="expanded">
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.anchors.html">expertsmith.anchors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.assemble.html">expertsmith.assemble</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.base.html">expertsmith.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.corpus.html">expertsmith.corpus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.depth.html">expertsmith.depth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.emit.html">expertsmith.emit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.executors.html">expertsmith.executors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.extract.html">expertsmith.extract</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.ingest.html">expertsmith.ingest</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.lint.html">expertsmith.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.mcp.html">expertsmith.mcp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.merge.html">expertsmith.merge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.originals.html">expertsmith.originals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.partitioning.html">expertsmith.partitioning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.rights.html">expertsmith.rights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.routing.html">expertsmith.routing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.runtime.html">expertsmith.runtime</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.similarity.html">expertsmith.similarity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.split.html">expertsmith.split</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/expertsmith.tools.html">expertsmith.tools</a></li>
 </ul>
 </li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="ai-agents.html">For AI agents</a></li>
 </ul>
+</nav>
+</div>
+</div>
+<button @click="showSidebar = false" class="absolute md:hidden right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100" type="button">
+<svg class="h-4 w-4" fill="currentColor" height="24" stroke="none" viewbox="0 96 960 960" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M480 632 284 828q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536 576l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480 632Z"></path>
+</svg>
+</button>
+</aside>
+<main class="relative py-6 lg:gap-10 lg:py-8 xl:grid xl:grid-cols-[1fr_300px]">
+<div class="w-full min-w-0 mx-auto">
+<div id="content" role="main">
 
-        </div>
-      </div>
-    </div>
-  </aside>
-  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
-  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
-    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
-      <i class="i-lucide close"></i>
-    </button>
-    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#go-deeper">Go deeper</a></li>
-<li><a class="reference internal" href="#use-a-built-agent">Use a built agent</a></li>
-<li><a class="reference internal" href="#several-sources">Several sources</a></li>
-<li><a class="reference internal" href="#several-books-experts-by-subject-not-by-book">Several books: experts by subject, not by book</a></li>
-<li><a class="reference internal" href="#one-file-per-chapter">One file per chapter</a></li>
-<li><a class="reference internal" href="#rights">Rights</a></li>
-<li><a class="reference internal" href="#design">Design</a></li>
-</ul>
-</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
-  </aside>
-  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
-  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
-<div class="sy-breadcrumbs" role="navigation">
-  <div class="sy-breadcrumbs-inner flex items-center">
-    <div class="md:hidden mr-3">
-      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
-        <i class="i-lucide menu"></i>
-      </button>
-    </div>
-    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-        <a itemprop="item" href="#"><span itemprop="name">conjure</span></a>
-        <meta itemprop="position" content="1" />
-      </li></ol>
-    <div class="xl:hidden ml-1">
-      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
-        aria-expanded="false">
-        <i class="i-lucide outdent"></i>
-      </button>
-    </div>
-  </div>
-</div><div class="flex flex-col break-words justify-between">
-      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-  <article class="yue dark-code" role="main">
-          <!-- generated by epythet -->
-<section id="conjure">
-<h1>conjure<a class="headerlink" href="#conjure" title="Link to this heading">#</a></h1>
-<p>Build expert agents from a corpus. A book, an author’s articles or a set of papers become one folder that is at once an <a class="reference external" href="https://agentskills.io">Agent Skill</a> (usable by any agent that reads skills), a corpus servable over MCP, and a Claude Code plugin.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>conjure
-</span><span data-line="2">conjure<span class="w"> </span>build<span class="w"> </span>book.pdf<span class="w"> </span>--out<span class="w"> </span>book-expert<span class="w"> </span>--author<span class="w"> </span><span class="s2">"A. Author"</span><span class="w"> </span>--year<span class="w"> </span><span class="m">2009</span>
-</span><span data-line="3">conjure<span class="w"> </span>search<span class="w"> </span>book-expert<span class="w"> </span><span class="s2">"what does the author say about regularisation"</span>
-</span></pre></div>
+<section id="expertsmith">
+<h1>expertsmith<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#expertsmith">¶</a></h1>
+<p>Build expert agents from a corpus. A book, an author’s articles or a set of papers become one folder that is at once an <a class="reference external" href="https://agentskills.io" rel="nofollow noopener">Agent Skill<svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> (usable by any agent that reads skills), a corpus servable over MCP, and a Claude Code plugin.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">pip<span class="w"> </span>install<span class="w"> </span>expertsmith
+</span><span id="line-2">expertsmith<span class="w"> </span>build<span class="w"> </span>book.pdf<span class="w"> </span>--out<span class="w"> </span>book-expert<span class="w"> </span>--author<span class="w"> </span><span class="s2">"A. Author"</span><span class="w"> </span>--year<span class="w"> </span><span class="m">2009</span>
+</span><span id="line-3">expertsmith<span class="w"> </span>search<span class="w"> </span>book-expert<span class="w"> </span><span class="s2">"what does the author say about regularisation"</span>
+</span></code></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">build</span></code> is quick and makes no model calls: it cuts the source into parts (at its bookmarks or headings), extracts the formulas, numbered definitions, theorems and algorithms, and the references, writes a one-line gist per part, indexes everything, and emits a working skill. Every answer the built agent gives is anchored to a part: <code class="docutils literal notranslate"><span class="pre">[book</span> <span class="pre">§0012</span> <span class="pre">p.20-21]</span></code>.</p>
 <section id="go-deeper">
-<h2>Go deeper<a class="headerlink" href="#go-deeper" title="Link to this heading">#</a></h2>
+<h2>Go deeper<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#go-deeper" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#go-deeper'">¶</a></h2>
 <p>The judgement work (synopses, anchored claims, the author’s positions with their hedges and conflicts, a glossary, tested scripts for the formulas, the literature, the packages that implement the methods, an exam) is planned as tasks and done by agents:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>plan<span class="w"> </span>book-expert<span class="w">                                 </span><span class="c1"># the tasks, their model tier, a token estimate</span>
-</span><span data-line="2">conjure<span class="w"> </span>deepen<span class="w"> </span>book-expert<span class="w">                               </span><span class="c1"># runs them with headless Claude Code, two at a time</span>
-</span><span data-line="3">conjure<span class="w"> </span>deepen<span class="w"> </span>book-expert<span class="w"> </span>--depth<span class="w"> </span>deep<span class="w"> </span>--facets<span class="w"> </span>+formulas,+literature
-</span></pre></div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">expertsmith<span class="w"> </span>plan<span class="w"> </span>book-expert<span class="w">                                 </span><span class="c1"># the tasks, their model tier, a token estimate</span>
+</span><span id="line-2">expertsmith<span class="w"> </span>deepen<span class="w"> </span>book-expert<span class="w">                               </span><span class="c1"># runs them with headless Claude Code, two at a time</span>
+</span><span id="line-3">expertsmith<span class="w"> </span>deepen<span class="w"> </span>book-expert<span class="w"> </span>--depth<span class="w"> </span>deep<span class="w"> </span>--facets<span class="w"> </span>+formulas,+literature
+</span></code></pre></div>
 </div>
-<p>Depth has presets (<code class="docutils literal notranslate"><span class="pre">extract</span></code>, <code class="docutils literal notranslate"><span class="pre">light</span></code>, <code class="docutils literal notranslate"><span class="pre">medium</span></code>, <code class="docutils literal notranslate"><span class="pre">medium-deep</span></code> by default, <code class="docutils literal notranslate"><span class="pre">deep</span></code>) and facets you add or remove. A manifest records what exists for each part, so going deeper adds the missing work and never redoes what is there. Every agent-written line is checked by <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">lint</span></code> before it is folded in: anchors resolve, quotations are short and occur in the text they cite, every position keeps the source’s own hedge, and every conflict link is returned by the other side.</p>
-<p>To drive the work from your own agent instead, install the builder skill (<code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">install-skills</span></code>) and ask Claude Code to “go deeper on the book-expert agent”: it runs <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">plan</span></code>, gives each task (<code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">brief</span></code>) to a worker subagent, then merges, lints and emits.</p>
+<p>Depth has presets (<code class="docutils literal notranslate"><span class="pre">extract</span></code>, <code class="docutils literal notranslate"><span class="pre">light</span></code>, <code class="docutils literal notranslate"><span class="pre">medium</span></code>, <code class="docutils literal notranslate"><span class="pre">medium-deep</span></code> by default, <code class="docutils literal notranslate"><span class="pre">deep</span></code>) and facets you add or remove. A manifest records what exists for each part, so going deeper adds the missing work and never redoes what is there. Every agent-written line is checked by <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">lint</span></code> before it is folded in: anchors resolve, quotations are short and occur in the text they cite, every position keeps the source’s own hedge, and every conflict link is returned by the other side.</p>
+<p>To drive the work from your own agent instead, install the builder skill (<code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">install-skills</span></code>) and ask Claude Code to “go deeper on the book-expert agent”: it runs <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">plan</span></code>, gives each task (<code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">brief</span></code>) to a worker subagent, then merges, lints and emits.</p>
 </section>
 <section id="use-a-built-agent">
-<h2>Use a built agent<a class="headerlink" href="#use-a-built-agent" title="Link to this heading">#</a></h2>
+<h2>Use a built agent<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#use-a-built-agent" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#use-a-built-agent'">¶</a></h2>
 <ul class="simple">
-<li><p><strong>Claude Code, opened in the bundle’s folder:</strong> nothing to install. <code class="docutils literal notranslate"><span class="pre">.claude/skills/&lt;slug&gt;</span></code> links to the skill (relative, so commit it with the rest, also where <code class="docutils literal notranslate"><span class="pre">.claude/</span></code> is ignored; where links cannot be made, <code class="docutils literal notranslate"><span class="pre">build</span></code> says so: copy the skill as below). For a bundle built by an earlier version, run <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">emit</span></code> once.</p></li>
+<li><p><strong>Claude Code, opened in the bundle’s folder:</strong> nothing to install. <code class="docutils literal notranslate"><span class="pre">.claude/skills/&lt;slug&gt;</span></code> links to the skill (relative, so commit it with the rest, also where <code class="docutils literal notranslate"><span class="pre">.claude/</span></code> is ignored; where links cannot be made, <code class="docutils literal notranslate"><span class="pre">build</span></code> says so: copy the skill as below). For a bundle built by an earlier version, run <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">emit</span></code> once.</p></li>
 <li><p><strong>Claude Code, anywhere else:</strong> install the plugin in <code class="docutils literal notranslate"><span class="pre">book-expert/dist/claude/</span></code>, or copy <code class="docutils literal notranslate"><span class="pre">book-expert/skills/&lt;slug&gt;/</span></code> into <code class="docutils literal notranslate"><span class="pre">~/.claude/skills/</span></code>.</p></li>
 <li><p><strong>Any agent that reads skills or AGENTS.md:</strong> point it at <code class="docutils literal notranslate"><span class="pre">book-expert/skills/&lt;slug&gt;/</span></code> or <code class="docutils literal notranslate"><span class="pre">book-expert/AGENTS.md</span></code>. The skill’s <code class="docutils literal notranslate"><span class="pre">scripts/corpus.py</span></code> searches the corpus with the Python standard library only.</p></li>
-<li><p><strong>MCP:</strong> <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'conjure[mcp]'</span></code>, then <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">serve</span> <span class="pre">book-expert</span></code> (tools: <code class="docutils literal notranslate"><span class="pre">corpus_search</span></code>, <code class="docutils literal notranslate"><span class="pre">corpus_open_part</span></code>, <code class="docutils literal notranslate"><span class="pre">corpus_outline</span></code>, <code class="docutils literal notranslate"><span class="pre">corpus_positions</span></code>, <code class="docutils literal notranslate"><span class="pre">corpus_verify_quote</span></code>, <code class="docutils literal notranslate"><span class="pre">corpus_info</span></code>).</p></li>
+<li><p><strong>MCP:</strong> <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'expertsmith[mcp]'</span></code>, then <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">serve</span> <span class="pre">book-expert</span></code> (tools: <code class="docutils literal notranslate"><span class="pre">corpus_search</span></code>, <code class="docutils literal notranslate"><span class="pre">corpus_open_part</span></code>, <code class="docutils literal notranslate"><span class="pre">corpus_outline</span></code>, <code class="docutils literal notranslate"><span class="pre">corpus_positions</span></code>, <code class="docutils literal notranslate"><span class="pre">corpus_verify_quote</span></code>, <code class="docutils literal notranslate"><span class="pre">corpus_info</span></code>).</p></li>
 </ul>
 <p>The built agent reports the author’s views in the third person by default and attributes every claim; <code class="docutils literal notranslate"><span class="pre">--voice</span> <span class="pre">first</span></code> makes it speak as the author, always opening with a line saying it is a simulation. When positions conflict (across works, or across authors), it presents them side by side with dates rather than averaging them.</p>
 </section>
 <section id="several-sources">
-<h2>Several sources<a class="headerlink" href="#several-sources" title="Link to this heading">#</a></h2>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>build<span class="w"> </span>./papers/<span class="w"> </span>--out<span class="w"> </span>topic-expert<span class="w"> </span>--title<span class="w"> </span><span class="s2">"Topic X"</span><span class="w">     </span><span class="c1"># one source per file</span>
-</span><span data-line="2">conjure<span class="w"> </span>add<span class="w"> </span>topic-expert<span class="w"> </span>later-article.pdf<span class="w"> </span>--year<span class="w"> </span><span class="m">2021</span>
-</span></pre></div>
+<h2>Several sources<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#several-sources" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#several-sources'">¶</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">expertsmith<span class="w"> </span>build<span class="w"> </span>./papers/<span class="w"> </span>--out<span class="w"> </span>topic-expert<span class="w"> </span>--title<span class="w"> </span><span class="s2">"Topic X"</span><span class="w">     </span><span class="c1"># one source per file</span>
+</span><span id="line-2">expertsmith<span class="w"> </span>add<span class="w"> </span>topic-expert<span class="w"> </span>later-article.pdf<span class="w"> </span>--year<span class="w"> </span><span class="m">2021</span>
+</span></code></pre></div>
 </div>
 <p>Each source keeps its own anchors (<code class="docutils literal notranslate"><span class="pre">[paper-a</span> <span class="pre">§0003]</span></code>), and positions are linked across sources (<code class="docutils literal notranslate"><span class="pre">disagrees-with</span></code>), never merged.</p>
-<p>An agent also needs what came after its sources, or beside them. <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">supplement</span></code> lists a report, a dataset or a folder of papers in the bundle’s <code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code>, with when to read it; it stays out of the corpus and is cited apart from the authors. Keep it inside the bundle’s folder if you will share the bundle:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>supplement<span class="w"> </span>topic-expert<span class="w"> </span>topic-expert/reports/since-2021.md<span class="w"> </span>--when<span class="w"> </span><span class="s2">"for results later than 2021"</span>
-</span></pre></div>
+<p>An agent also needs what came after its sources, or beside them. <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">supplement</span></code> lists a report, a dataset or a folder of papers in the bundle’s <code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code>, with when to read it; it stays out of the corpus and is cited apart from the authors. Keep it inside the bundle’s folder if you will share the bundle:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">expertsmith<span class="w"> </span>supplement<span class="w"> </span>topic-expert<span class="w"> </span>topic-expert/reports/since-2021.md<span class="w"> </span>--when<span class="w"> </span><span class="s2">"for results later than 2021"</span>
+</span></code></pre></div>
 </div>
 </section>
 <section id="several-books-experts-by-subject-not-by-book">
-<h2>Several books: experts by subject, not by book<a class="headerlink" href="#several-books-experts-by-subject-not-by-book" title="Link to this heading">#</a></h2>
+<h2>Several books: experts by subject, not by book<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#several-books-experts-by-subject-not-by-book" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#several-books-experts-by-subject-not-by-book'">¶</a></h2>
 <p>When a corpus holds several books on overlapping subjects, one expert per book gives near-duplicates. The partition step proposes experts from the chapters’ subjects instead, in a <strong>shelf</strong> folder holding <code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code> (one row per chapter: <code class="docutils literal notranslate"><span class="pre">source</span></code>, <code class="docutils literal notranslate"><span class="pre">chapter</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">synopsis</span></code>, and optionally <code class="docutils literal notranslate"><span class="pre">author</span></code>, <code class="docutils literal notranslate"><span class="pre">book</span></code>, <code class="docutils literal notranslate"><span class="pre">year</span></code>, <code class="docutils literal notranslate"><span class="pre">edition</span></code>, <code class="docutils literal notranslate"><span class="pre">identifier</span></code>, <code class="docutils literal notranslate"><span class="pre">rights</span></code>, <code class="docutils literal notranslate"><span class="pre">kind</span></code>, <code class="docutils literal notranslate"><span class="pre">sections</span></code> and draft <code class="docutils literal notranslate"><span class="pre">themes</span></code>):</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>label-chapters<span class="w"> </span>./shelf<span class="w">             </span><span class="c1"># an agent induces the labels and labels every chapter</span>
-</span><span data-line="2">conjure<span class="w"> </span>partition<span class="w"> </span>./shelf<span class="w">                  </span><span class="c1"># code groups the labels into experts: plan.json</span>
-</span><span data-line="3">conjure<span class="w"> </span>name-experts<span class="w"> </span>./shelf<span class="w">               </span><span class="c1"># an agent names and scopes each expert in experts.json, proposes merges and splits</span>
-</span><span data-line="4">conjure<span class="w"> </span>check-partition<span class="w"> </span>./shelf<span class="w">            </span><span class="c1"># after you edit experts.json and accept each expert</span>
-</span><span data-line="5">conjure<span class="w"> </span>build<span class="w"> </span>./books<span class="w"> </span>--plan<span class="w"> </span>./shelf<span class="w"> </span>--expert<span class="w"> </span>bread-baking<span class="w"> </span>--out<span class="w"> </span>./experts/bread-baking<span class="w">   </span><span class="c1"># one bundle per accepted expert</span>
-</span></pre></div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">expertsmith<span class="w"> </span>label-chapters<span class="w"> </span>./shelf<span class="w">             </span><span class="c1"># an agent induces the labels and labels every chapter</span>
+</span><span id="line-2">expertsmith<span class="w"> </span>partition<span class="w"> </span>./shelf<span class="w">                  </span><span class="c1"># code groups the labels into experts: plan.json</span>
+</span><span id="line-3">expertsmith<span class="w"> </span>name-experts<span class="w"> </span>./shelf<span class="w">               </span><span class="c1"># an agent names and scopes each expert in experts.json, proposes merges and splits</span>
+</span><span id="line-4">expertsmith<span class="w"> </span>check-partition<span class="w"> </span>./shelf<span class="w">            </span><span class="c1"># after you edit experts.json and accept each expert</span>
+</span><span id="line-5">expertsmith<span class="w"> </span>build<span class="w"> </span>./books<span class="w"> </span>--plan<span class="w"> </span>./shelf<span class="w"> </span>--expert<span class="w"> </span>bread-baking<span class="w"> </span>--out<span class="w"> </span>./experts/bread-baking<span class="w">   </span><span class="c1"># one bundle per accepted expert</span>
+</span></code></pre></div>
 </div>
-<p>Two labels are put in one expert when they share chapters. On a shelf where most chapters have one subject, few labels do, and the rest are joined by size alone: <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">partition</span> <span class="pre">./shelf</span> <span class="pre">--group-by</span> <span class="pre">words</span></code> compares what the titles and synopses say instead. It uses no model, and is only as good as the synopses: where they say little, keep the default. <code class="docutils literal notranslate"><span class="pre">plan.json</span></code> records which was used, and the decisions you made stay. In Python, <code class="docutils literal notranslate"><span class="pre">propose(shelf,</span> <span class="pre">similarity=text_similarity(read_chapters(shelf),</span> <span class="pre">vectorize=...))</span></code> takes the vectors of an embedding model (<code class="docutils literal notranslate"><span class="pre">text_similarity</span></code> is in <code class="docutils literal notranslate"><span class="pre">conjure.similarity</span></code>, <code class="docutils literal notranslate"><span class="pre">propose</span></code> and <code class="docutils literal notranslate"><span class="pre">read_chapters</span></code> in <code class="docutils literal notranslate"><span class="pre">conjure.partitioning</span></code>).</p>
+<p>Two labels are put in one expert when they share chapters. On a shelf where most chapters have one subject, few labels do, and the rest are joined by size alone: <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">partition</span> <span class="pre">./shelf</span> <span class="pre">--group-by</span> <span class="pre">words</span></code> compares what the titles and synopses say instead. It uses no model, and is only as good as the synopses: where they say little, keep the default. <code class="docutils literal notranslate"><span class="pre">plan.json</span></code> records which was used, and the decisions you made stay. In Python, <code class="docutils literal notranslate"><span class="pre">propose(shelf,</span> <span class="pre">similarity=text_similarity(read_chapters(shelf),</span> <span class="pre">vectorize=...))</span></code> takes the vectors of an embedding model (<code class="docutils literal notranslate"><span class="pre">text_similarity</span></code> is in <code class="docutils literal notranslate"><span class="pre">expertsmith.similarity</span></code>, <code class="docutils literal notranslate"><span class="pre">propose</span></code> and <code class="docutils literal notranslate"><span class="pre">read_chapters</span></code> in <code class="docutils literal notranslate"><span class="pre">expertsmith.partitioning</span></code>).</p>
 <p>Before you accept them, test whether the experts can be told apart; once they are built, write the skill that says which one to ask:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>write-questions<span class="w"> </span>./shelf<span class="w">            </span><span class="c1"># an agent writes questions from each chapter</span>
-</span><span data-line="2">conjure<span class="w"> </span>route<span class="w"> </span>./shelf<span class="w">                      </span><span class="c1"># an agent that sees only the experts' names and scopes says who answers each</span>
-</span><span data-line="3">conjure<span class="w"> </span>roster<span class="w"> </span>./shelf<span class="w"> </span>--bundles<span class="w"> </span>./experts<span class="w"> </span><span class="c1"># a skill that lists the accepted experts and how to choose</span>
-</span></pre></div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">expertsmith<span class="w"> </span>write-questions<span class="w"> </span>./shelf<span class="w">            </span><span class="c1"># an agent writes questions from each chapter</span>
+</span><span id="line-2">expertsmith<span class="w"> </span>route<span class="w"> </span>./shelf<span class="w">                      </span><span class="c1"># an agent that sees only the experts' names and scopes says who answers each</span>
+</span><span id="line-3">expertsmith<span class="w"> </span>roster<span class="w"> </span>./shelf<span class="w"> </span>--bundles<span class="w"> </span>./experts<span class="w"> </span><span class="c1"># a skill that lists the accepted experts and how to choose</span>
+</span></code></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">route</span></code> reports how often the first expert named, or one of three, holds the chapter the question came from, next to what a blind pick would score, and which experts are taken for each other. The skill gives, expert by expert, the lines the router chose by.</p>
-<p><code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">build</span> <span class="pre">--plan</span></code> needs each book split into chapter files that carry the shelf’s chapter ids: <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">split-chapters</span> <span class="pre">book.pdf</span> <span class="pre">--out</span> <span class="pre">./books/book-chapters</span> <span class="pre">--chapters</span> <span class="pre">./shelf/chapters.jsonl</span> <span class="pre">--source</span> <span class="pre">&lt;book</span> <span class="pre">id&gt;</span></code>. The bundle has one source per chapter, the expert’s own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in <code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code> gives.</p>
+<p><code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">build</span> <span class="pre">--plan</span></code> needs each book split into chapter files that carry the shelf’s chapter ids: <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">split-chapters</span> <span class="pre">book.pdf</span> <span class="pre">--out</span> <span class="pre">./books/book-chapters</span> <span class="pre">--chapters</span> <span class="pre">./shelf/chapters.jsonl</span> <span class="pre">--source</span> <span class="pre">&lt;book</span> <span class="pre">id&gt;</span></code>. The bundle has one source per chapter, the expert’s own chapters first and then the shared ones, and every source keeps the author, year, edition, identifier and rights its row in <code class="docutils literal notranslate"><span class="pre">chapters.jsonl</span></code> gives.</p>
 <p>A build reads the files where they are. To have them in the bundle, for a figure or a page the text renders badly:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>gather<span class="w"> </span>./bread-expert<span class="w"> </span>./books<span class="w"> </span>--how<span class="w"> </span>copy
-</span></pre></div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">expertsmith<span class="w"> </span>gather<span class="w"> </span>./bread-expert<span class="w"> </span>./books<span class="w"> </span>--how<span class="w"> </span>copy
+</span></code></pre></div>
 </div>
-<div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">--how</span></code></p></th>
@@ -225,80 +209,67 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 </tbody>
 </table>
-</div>
-<p>After a <code class="docutils literal notranslate"><span class="pre">move</span></code> the bundle holds the only copy of those files: do not delete, rename or move the bundle, or the links lead nowhere until it is back. <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">check-release</span></code> holds a bundle with files whose rights are not open, or with links that work only on your machine: publish a copy of it, made without <code class="docutils literal notranslate"><span class="pre">sources/</span></code>.</p>
-<p>A chapter has one home expert and may be shared with up to two more. <code class="docutils literal notranslate"><span class="pre">plan.json</span></code> is computed and rewritten on every run; your decisions (names, moves, <code class="docutils literal notranslate"><span class="pre">&quot;status&quot;:</span> <span class="pre">&quot;accepted&quot;</span></code>) live in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>. The code never overwrites them; when you accept an expert it adds that expert’s chapters there, so a rerun after new books cannot move them. A <code class="docutils literal notranslate"><span class="pre">home</span></code> is the expert’s full list of chapters: to move, split or merge, copy the list from <code class="docutils literal notranslate"><span class="pre">plan.json</span></code>, edit it, and run <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">partition</span></code> again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as <code class="docutils literal notranslate"><span class="pre">unreviewed</span></code> until you add it to a <code class="docutils literal notranslate"><span class="pre">home</span></code>; acceptance does not cover the chapters an expert only shares (<code class="docutils literal notranslate"><span class="pre">ref</span></code>), which follow the labels. To let an expert be regrouped, delete its <code class="docutils literal notranslate"><span class="pre">home</span></code> and <code class="docutils literal notranslate"><span class="pre">labels</span></code> and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in <a class="reference external" href="https://github.com/thorwhalen/conjure/blob/HEAD/docs/research/r7-partition-synthesis.md"><span class="xref myst">docs/research/r7-partition-synthesis.md</span></a>.</p>
+<p>After a <code class="docutils literal notranslate"><span class="pre">move</span></code> the bundle holds the only copy of those files: do not delete, rename or move the bundle, or the links lead nowhere until it is back. <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">check-release</span></code> holds a bundle with files whose rights are not open, or with links that work only on your machine: publish a copy of it, made without <code class="docutils literal notranslate"><span class="pre">sources/</span></code>.</p>
+<p>A chapter has one home expert and may be shared with up to two more. <code class="docutils literal notranslate"><span class="pre">plan.json</span></code> is computed and rewritten on every run; your decisions (names, moves, <code class="docutils literal notranslate"><span class="pre">"status":</span> <span class="pre">"accepted"</span></code>) live in <code class="docutils literal notranslate"><span class="pre">experts.json</span></code>. The code never overwrites them; when you accept an expert it adds that expert’s chapters there, so a rerun after new books cannot move them. A <code class="docutils literal notranslate"><span class="pre">home</span></code> is the expert’s full list of chapters: to move, split or merge, copy the list from <code class="docutils literal notranslate"><span class="pre">plan.json</span></code>, edit it, and run <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">partition</span></code> again (for a split, write the list of both halves). A new chapter that joins an accepted expert is reported as <code class="docutils literal notranslate"><span class="pre">unreviewed</span></code> until you add it to a <code class="docutils literal notranslate"><span class="pre">home</span></code>; acceptance does not cover the chapters an expert only shares (<code class="docutils literal notranslate"><span class="pre">ref</span></code>), which follow the labels. To let an expert be regrouped, delete its <code class="docutils literal notranslate"><span class="pre">home</span></code> and <code class="docutils literal notranslate"><span class="pre">labels</span></code> and set its status back. The plan also scores the per-book and per-author cuts as baselines, so you can see whether the subject cut is worth it. The method is in <a class="reference external" href="https://github.com/thorwhalen/expertsmith/blob/HEAD/docs/research/r7-partition-synthesis.md" rel="nofollow noopener"><span class="xref myst">docs/research/r7-partition-synthesis.md</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>.</p>
 </section>
 <section id="one-file-per-chapter">
-<h2>One file per chapter<a class="headerlink" href="#one-file-per-chapter" title="Link to this heading">#</a></h2>
+<h2>One file per chapter<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#one-file-per-chapter" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#one-file-per-chapter'">¶</a></h2>
 <p>To store a book’s sources as one PDF per chapter, each under a size cap (GitHub refuses files over 100 MB):</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conjure<span class="w"> </span>split-chapters<span class="w"> </span>book.pdf<span class="w"> </span>--out<span class="w"> </span>book-chapters<span class="w">                    </span><span class="c1"># at the bookmarks</span>
-</span><span data-line="2">conjure<span class="w"> </span>split-chapters<span class="w"> </span>scan-ocr.pdf<span class="w"> </span>--outline-from<span class="w"> </span>book.pdf<span class="w">            </span><span class="c1"># an OCR copy that lost them</span>
-</span><span data-line="3">conjure<span class="w"> </span>split-chapters<span class="w"> </span>scan.pdf<span class="w"> </span>--chapters<span class="w"> </span>chapters.jsonl<span class="w"> </span>--source<span class="w"> </span>b1<span class="w">  </span><span class="c1"># no bookmarks: pages from a chapter table</span>
-</span><span data-line="4">conjure<span class="w"> </span>split-chapters<span class="w"> </span>book.pdf<span class="w"> </span>--by<span class="w"> </span>size<span class="w"> </span>--max-mb<span class="w"> </span><span class="m">95</span><span class="w">                  </span><span class="c1"># whole book in parts under the cap</span>
-</span></pre></div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span id="line-1">expertsmith<span class="w"> </span>split-chapters<span class="w"> </span>book.pdf<span class="w"> </span>--out<span class="w"> </span>book-chapters<span class="w">                    </span><span class="c1"># at the bookmarks</span>
+</span><span id="line-2">expertsmith<span class="w"> </span>split-chapters<span class="w"> </span>scan-ocr.pdf<span class="w"> </span>--outline-from<span class="w"> </span>book.pdf<span class="w">            </span><span class="c1"># an OCR copy that lost them</span>
+</span><span id="line-3">expertsmith<span class="w"> </span>split-chapters<span class="w"> </span>scan.pdf<span class="w"> </span>--chapters<span class="w"> </span>chapters.jsonl<span class="w"> </span>--source<span class="w"> </span>b1<span class="w">  </span><span class="c1"># no bookmarks: pages from a chapter table</span>
+</span><span id="line-4">expertsmith<span class="w"> </span>split-chapters<span class="w"> </span>book.pdf<span class="w"> </span>--by<span class="w"> </span>size<span class="w"> </span>--max-mb<span class="w"> </span><span class="m">95</span><span class="w">                  </span><span class="c1"># whole book in parts under the cap</span>
+</span></code></pre></div>
 </div>
 <p>When one PDF binds several works and each starts again at page 1, a table’s pages alone do not say which work is meant. The command then stops and names both places; <code class="docutils literal notranslate"><span class="pre">--first-page</span> <span class="pre">N</span></code> (the physical page where this work’s pages start) settles it. When a later chapter may be in the wrong work, it cuts and says so under <code class="docutils literal notranslate"><span class="pre">notes</span></code>: open those pages. This works from the PDF’s page labels. A scan often has none: its pages are only counted, so the table must give physical pages, and nothing can be noticed for you.</p>
 <p>A chapter over the cap becomes <code class="docutils literal notranslate"><span class="pre">-part1</span></code>, <code class="docutils literal notranslate"><span class="pre">-part2</span></code> files; <code class="docutils literal notranslate"><span class="pre">parts.json</span></code> maps chapters and pages to files and lists any pages no file holds.</p>
 </section>
 <section id="rights">
-<h2>Rights<a class="headerlink" href="#rights" title="Link to this heading">#</a></h2>
-<p>A bundle carries the source’s text unless you build it with <code class="docutils literal notranslate"><span class="pre">--no-text</span></code>. Before you share one, run <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">check-release</span> <span class="pre">book-expert</span></code>: it refuses a bundle that carries text whose rights are not declared open, and says how to proceed (<code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">rights</span> <span class="pre">book-expert</span> <span class="pre">&lt;source&gt;</span> <span class="pre">public-domain</span></code>, a rebuild with <code class="docutils literal notranslate"><span class="pre">--no-text</span></code>, or <code class="docutils literal notranslate"><span class="pre">--allow-text</span></code> to take responsibility). It also holds a bundle built with <code class="docutils literal notranslate"><span class="pre">--voice</span> <span class="pre">first</span></code> until you record the author’s consent (<code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">consent</span> <span class="pre">book-expert</span> <span class="pre">given</span></code>). Whether you may share a bundle built from someone else’s book is your call; conjure does not strip text silently.</p>
+<h2>Rights<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#rights" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#rights'">¶</a></h2>
+<p>A bundle carries the source’s text unless you build it with <code class="docutils literal notranslate"><span class="pre">--no-text</span></code>. Before you share one, run <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">check-release</span> <span class="pre">book-expert</span></code>: it refuses a bundle that carries text whose rights are not declared open, and says how to proceed (<code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">rights</span> <span class="pre">book-expert</span> <span class="pre">&lt;source&gt;</span> <span class="pre">public-domain</span></code>, a rebuild with <code class="docutils literal notranslate"><span class="pre">--no-text</span></code>, or <code class="docutils literal notranslate"><span class="pre">--allow-text</span></code> to take responsibility). It also holds a bundle built with <code class="docutils literal notranslate"><span class="pre">--voice</span> <span class="pre">first</span></code> until you record the author’s consent (<code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">consent</span> <span class="pre">book-expert</span> <span class="pre">given</span></code>). Whether you may share a bundle built from someone else’s book is your call; expertsmith does not strip text silently.</p>
 </section>
 <section id="design">
-<h2>Design<a class="headerlink" href="#design" title="Link to this heading">#</a></h2>
-<p>The design and the research behind it, with references: <a class="reference external" href="https://github.com/thorwhalen/conjure/blob/HEAD/docs/design.md"><span class="xref myst">docs/design.md</span></a> and <a class="reference external" href="https://github.com/thorwhalen/conjure/tree/HEAD/docs/research"><span class="xref myst">docs/research/</span></a>. In short:</p>
+<h2>Design<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#design" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#design'">¶</a></h2>
+<p>The design and the research behind it, with references: <a class="reference external" href="https://github.com/thorwhalen/expertsmith/blob/HEAD/docs/design.md" rel="nofollow noopener"><span class="xref myst">docs/design.md</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a> and <a class="reference external" href="https://github.com/thorwhalen/expertsmith/tree/HEAD/docs/research" rel="nofollow noopener"><span class="xref myst">docs/research/</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>. In short:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">corpus/</span></code> is the source of truth; the skill, <code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code>, <code class="docutils literal notranslate"><span class="pre">NOTICE.md</span></code>, the search index and <code class="docutils literal notranslate"><span class="pre">dist/claude/</span></code> are generated from it and rewritten by every <code class="docutils literal notranslate"><span class="pre">conjure</span> <span class="pre">emit</span></code>.</p></li>
-<li><p>Code does what code can check (reading, extraction, indexing, planning, linting, emitting); agents do the judgement work through instruction files shipped in <code class="docutils literal notranslate"><span class="pre">conjure/data/facets/</span></code>, one per facet.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">corpus/</span></code> is the source of truth; the skill, <code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code>, <code class="docutils literal notranslate"><span class="pre">NOTICE.md</span></code>, the search index and <code class="docutils literal notranslate"><span class="pre">dist/claude/</span></code> are generated from it and rewritten by every <code class="docutils literal notranslate"><span class="pre">expertsmith</span> <span class="pre">emit</span></code>.</p></li>
+<li><p>Code does what code can check (reading, extraction, indexing, planning, linting, emitting); agents do the judgement work through instruction files shipped in <code class="docutils literal notranslate"><span class="pre">expertsmith/data/facets/</span></code>, one per facet.</p></li>
 <li><p>Seams: <code class="docutils literal notranslate"><span class="pre">reader=</span></code> (how a source becomes parts; default <code class="docutils literal notranslate"><span class="pre">dn</span></code>), <code class="docutils literal notranslate"><span class="pre">executor=</span></code> (who runs a batch of tasks; default headless Claude Code), <code class="docutils literal notranslate"><span class="pre">targets=</span></code> (which adapters to write).</p></li>
 </ul>
-<p>Formats PDF, EPUB, Markdown, HTML and Office files are read through <a class="reference external" href="https://github.com/thorwhalen/dn"><code class="docutils literal notranslate"><span class="pre">dn</span></code></a>; scanned PDFs need its OCR extra (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'conjure[ocr]'</span></code>). The <code class="docutils literal notranslate"><span class="pre">ocr</span></code> and <code class="docutils literal notranslate"><span class="pre">ebook</span></code> extras pull in AGPL-3.0 libraries (PyMuPDF, EbookLib); the core does not.</p>
-<p class="epythet-aggregates">This documentation as a single file: <a href="conjure.md">conjure.md</a> (Markdown, for agents).</p>
-<div class="toctree-wrapper compound">
-</div>
-</section>
-</section>
+<p>Formats PDF, EPUB, Markdown, HTML and Office files are read through <a class="reference external" href="https://github.com/thorwhalen/dn" rel="nofollow noopener"><code class="docutils literal notranslate"><span class="pre">dn</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>; scanned PDFs need its OCR extra (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'expertsmith[ocr]'</span></code>). The <code class="docutils literal notranslate"><span class="pre">ocr</span></code> and <code class="docutils literal notranslate"><span class="pre">ebook</span></code> extras pull in AGPL-3.0 libraries (PyMuPDF, EbookLib); the core does not.</p>
+<p class="epythet-aggregates">This documentation as a single file: <a href="expertsmith.md">expertsmith.md</a> (Markdown, for agents).</p>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-25 12:43 UTC from <a href="https://github.com/thorwhalen/conjure/commit/55a92c3266aaa4bb12ac43ae05f97136abce78de">55a92c3</a> (main) · conjure 0.0.1 · <a href="about-this-build.html">about this build</a></p>
-        </article><button class="back-to-top" type="button">
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
-  </svg>
-  <span>Back to top</span>
-</button><div class="navigation flex print:hidden"><div class="navigation-next">
-    <a href="api.html">
-      <div class="page-info">
-        <span>Next</span>
-        <div class="title">API reference</div>
-      </div>
-      <i class="i-lucide chevron-right"></i>
-    </a>
-  </div></div></div>
-    </div>
-  </main>
+</section>
+</section>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-26 12:34 UTC from <a href="https://github.com/thorwhalen/conjure/commit/52f564c5371018a8ee9a0c149ea93a4fbc38f4a5">52f564c</a> (main) · expertsmith 0.0.1 · <a href="about-this-build.html">about this build</a></p>
+</div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
+<div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
+<ul>
+<li><a :data-current="activeSection === '#go-deeper'" class="reference internal" href="#go-deeper">Go deeper</a></li>
+<li><a :data-current="activeSection === '#use-a-built-agent'" class="reference internal" href="#use-a-built-agent">Use a built agent</a></li>
+<li><a :data-current="activeSection === '#several-sources'" class="reference internal" href="#several-sources">Several sources</a></li>
+<li><a :data-current="activeSection === '#several-books-experts-by-subject-not-by-book'" class="reference internal" href="#several-books-experts-by-subject-not-by-book">Several books: experts by subject, not by book</a></li>
+<li><a :data-current="activeSection === '#one-file-per-chapter'" class="reference internal" href="#one-file-per-chapter">One file per chapter</a></li>
+<li><a :data-current="activeSection === '#rights'" class="reference internal" href="#rights">Rights</a></li>
+<li><a :data-current="activeSection === '#design'" class="reference internal" href="#design">Design</a></li>
+</ul>
 </div>
-<footer class="sy-foot">
-  <div class="sy-foot-inner sy-container mx-auto">
-    <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright">
-  <p>
-    Made with
-    
-    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
-  </p>
+</aside>
+</main>
 </div>
-      <div class="sy-foot-socials">
-  <a href="https://github.com/thorwhalen/conjure" aria-label="GitHub">
-    <iconify-icon icon="simple-icons:github"></iconify-icon>
-  </a></div>
-    </div>
-  </div>
+</div><footer class="py-6 border-t border-border md:py-0">
+<div class="container flex flex-col items-center justify-between gap-4 md:h-24 md:flex-row">
+<div class="flex flex-col items-center gap-4 px-8 md:flex-row md:gap-2 md:px-0">
+<p class="text-sm leading-loose text-center text-muted-foreground md:text-left"></p>
+</div>
+</div>
 </footer>
-      <script src="_static/documentation_options.js?v=d45e8c67"></script>
-      <script src="_static/doctools.js?v=fd6eb6e6"></script>
-      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
-      <script src="_static/clipboard.min.js?v=a7894cd8"></script>
-      <script src="_static/copybutton.js?v=fd10adb8"></script>
-      <script src="_static/shibuya.js?v=50760d75"></script></body>
+</div>
+<script src="_static/documentation_options.js?v=d45e8c67"></script>
+<script src="_static/doctools.js?v=fd6eb6e6"></script>
+<script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+<script src="_static/clipboard.min.js?v=a7894cd8"></script>
+<script src="_static/copybutton.js?v=fd10adb8"></script>
+<script defer="defer" src="_static/theme.js?v=49cc6205"></script>
+</body>
 </html>

@@ -1,0 +1,32 @@
+﻿expertsmith
+===========
+
+.. automodule:: expertsmith
+
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   anchors
+   assemble
+   base
+   corpus
+   depth
+   emit
+   executors
+   extract
+   ingest
+   lint
+   mcp
+   merge
+   originals
+   partitioning
+   rights
+   routing
+   runtime
+   similarity
+   split
+   tools

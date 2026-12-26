@@ -1,0 +1,12 @@
+expertsmith.executors
+=====================
+
+.. automodule:: expertsmith.executors
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      claude_code
+   

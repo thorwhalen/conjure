@@ -1,6 +1,0 @@
-conjure.lint
-============
-
-.. currentmodule:: conjure
-
-.. autofunction:: lint

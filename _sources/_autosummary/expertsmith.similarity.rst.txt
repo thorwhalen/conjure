@@ -1,0 +1,24 @@
+expertsmith.similarity
+======================
+
+.. automodule:: expertsmith.similarity
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      Vector
+      TEXT_FIELDS
+      SIMILARITIES
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      chapter_overlap
+      jaccard
+      similarity_of
+      text_similarity
+      tfidf
+   

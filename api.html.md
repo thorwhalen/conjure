@@ -1,4 +1,4 @@
 # API reference
 
-| [`conjure`](_autosummary/conjure.html.md#module-conjure)   | Build expert agents from a corpus.   |
-|---------------------------------------------------------------------------|--------------------------------------|
+| [`expertsmith`](_autosummary/expertsmith.html.md#module-expertsmith)   | Build expert agents from a corpus.   |
+|-----------------------------------------------------------------------------------|--------------------------------------|

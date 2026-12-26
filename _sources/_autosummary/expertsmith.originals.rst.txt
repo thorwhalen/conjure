@@ -1,0 +1,14 @@
+expertsmith.originals
+=====================
+
+.. automodule:: expertsmith.originals
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      carried
+      forget
+      gather
+   

@@ -1,0 +1,27 @@
+expertsmith.runtime
+===================
+
+.. automodule:: expertsmith.runtime
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      VERBS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      build_index
+      info
+      normalise_for_match
+      open_part
+      outline
+      positions
+      render_anchor
+      search
+      split_part
+      verify_quote
+   

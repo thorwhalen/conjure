@@ -1,0 +1,30 @@
+expertsmith.routing
+===================
+
+.. automodule:: expertsmith.routing
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      MOST_EXPERTS
+      MOST_EXAMPLES
+      MAX_DESCRIPTION
+      MADE_BY
+      OLD_MADE_BY
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      built_experts
+      describe
+      named
+      prepare_router
+      read_questions
+      report
+      roster_text
+      take_routes
+      write_skill
+   

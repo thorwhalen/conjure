@@ -1,0 +1,6 @@
+expertsmith.rights
+==================
+
+.. currentmodule:: expertsmith
+
+.. autofunction:: rights

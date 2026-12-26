@@ -1,0 +1,34 @@
+expertsmith.depth
+=================
+
+.. automodule:: expertsmith.depth
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      FACETS
+      ORDER
+      SERIAL_FACETS
+      MAX_TASK_TOKENS
+      CORE_SHARE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      bundle_sha
+      chapters
+      estimate
+      inputs_sha
+      plan
+      target
+      text_tokens
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Chapter
+   

@@ -1,0 +1,6 @@
+expertsmith.lint
+================
+
+.. currentmodule:: expertsmith
+
+.. autofunction:: lint

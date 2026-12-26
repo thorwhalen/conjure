@@ -1,0 +1,13 @@
+expertsmith.corpus
+==================
+
+.. automodule:: expertsmith.corpus
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      add_source
+      new_manifest
+   

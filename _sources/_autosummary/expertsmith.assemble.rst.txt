@@ -1,0 +1,20 @@
+expertsmith.assemble
+====================
+
+.. automodule:: expertsmith.assemble
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      BOOK_FIELDS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      chapter_files
+      expert_sources
+      ready_expert
+   
