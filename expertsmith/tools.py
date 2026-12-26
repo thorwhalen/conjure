@@ -36,7 +36,7 @@ from expertsmith import routing as _routing
 from expertsmith import split as _split
 from expertsmith import runtime
 from expertsmith.assemble import expert_sources
-from expertsmith.base import DIST_DIR, ORIGINALS_DIR, SKILLS_DIR
+from expertsmith.base import DIST_DIR, OLD_MANIFEST_FILE, ORIGINALS_DIR, SKILLS_DIR
 from expertsmith.base import Bundle, ExpertsmithError, read_jsonl, slugify
 from expertsmith.base import log_event
 from expertsmith.corpus import add_source, new_manifest
@@ -616,7 +616,8 @@ def emit(bundle: str, *, targets: str = "") -> dict:
     b = _bundle(bundle)
     manifest = b.load()
     # what is written below names the manifest: the file has its present name first
-    if _originals.forget(b.root, manifest) or not b.manifest_path.is_file():
+    is_old_there = (b.root / OLD_MANIFEST_FILE).is_file()
+    if _originals.forget(b.root, manifest) or is_old_there:
         b.save(manifest)
     return _emit.emit(b, manifest, targets=_names(targets) or None)
 

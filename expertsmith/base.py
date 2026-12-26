@@ -9,7 +9,7 @@ A **bundle** is the agent ``expertsmith`` builds: one plain folder. Its machine 
 ::
 
     <bundle>/
-      expertsmith.json                 the manifest: sources, parts, targets, artifacts
+      expertsmith.json             the manifest: sources, parts, targets, artifacts
       AGENTS.md  NOTICE.md         generated: portable entry point, rights notice
       corpus/<source>/
         map.md  map.json           the parts, with pages or lines
@@ -167,7 +167,13 @@ class Bundle:
                 f"{self.root} is not an expertsmith bundle (no {MANIFEST_FILE}); "
                 f"make one with `expertsmith build <source> --out {self.root}`."
             )
-        return read_manifest(path)
+        try:
+            return read_manifest(path)
+        except FileNotFoundError:
+            if path == self.manifest_path:
+                raise
+            # another process saved it under its present name meanwhile
+            return read_manifest(self.manifest_path)
 
     def save(self, manifest: dict) -> None:
         """Write the manifest atomically, keys in a stable order; one under the old name goes."""
@@ -191,7 +197,7 @@ def write_text(path: Path, text: str) -> Path:
 def read_jsonl(path: Path) -> list:
     """The records of a JSON-lines file; an absent file has none.
 
-    Blank lines are skipped; a line that is not JSON raises a
+    Blank lines are skipped; a line that is not JSON raises an
     :class:`ExpertsmithError` naming the file and line.
     """
     if not path.is_file():

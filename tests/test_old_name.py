@@ -1,6 +1,7 @@
 """A bundle made while the package was named ``conjure`` keeps working."""
 
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -77,3 +78,33 @@ def test_a_roster_finds_old_bundles(old):
     data = {**json.loads(text), "expert": {"id": "e1"}}
     (old / OLD_MANIFEST_FILE).write_text(json.dumps(data), encoding="utf-8")
     assert list(routing.built_experts(old.parent, ids={"e1"})) == ["e1"]
+
+
+def test_both_manifests_there_the_new_one_counts_and_emit_leaves_only_it(old):
+    was = (old / OLD_MANIFEST_FILE).read_text(encoding="utf-8")
+    Bundle.at(old).save({**Bundle.at(old).load(), "title": "Newer"})
+    (old / OLD_MANIFEST_FILE).write_text(
+        was, encoding="utf-8"
+    )  # a save stopped halfway
+    emit(str(old))
+    assert Bundle.at(old).load()["title"] == "Newer"
+    assert not (old / OLD_MANIFEST_FILE).exists()
+
+
+def test_a_manifest_renamed_while_it_is_read_is_found(old, monkeypatch):
+    b = Bundle.at(old)
+    path = old / OLD_MANIFEST_FILE
+    b.save(b.load())
+    monkeypatch.setattr("expertsmith.base.manifest_in", lambda folder: path)
+    assert b.load()["slug"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no such folder modes")
+def test_a_roster_passes_a_folder_it_may_not_enter(old):
+    shut = old.parent / "shut"
+    shut.mkdir()
+    shut.chmod(0)
+    try:
+        assert routing.built_experts(old.parent, ids={"e1"}) == {}
+    finally:
+        shut.chmod(0o700)

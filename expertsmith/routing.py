@@ -23,6 +23,7 @@ that holds the chapter. Its files are in the shelf's ``routing/`` folder:
 from __future__ import annotations
 
 import json
+import os
 import random
 from collections import Counter
 from math import comb
@@ -126,7 +127,9 @@ def roster_text(experts: list, *, skills: dict = {}) -> str:
 def built_experts(folder: Path, *, ids: set) -> dict:
     """``{expert id: its bundle's manifest}`` for the bundles of ``ids`` right under ``folder``."""
     found = {}
-    bundles = sorted(p for p in Path(folder).glob("*") if p.is_dir())
+    folders = sorted(p for p in Path(folder).glob("*") if p.is_dir())
+    # one that may not be entered is no bundle of ours
+    bundles = [p for p in folders if os.access(p, os.X_OK)]
     for path in filter(None, map(manifest_in, bundles)):
         try:
             manifest = read_manifest(path)

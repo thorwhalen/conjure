@@ -110,8 +110,8 @@ A bundle is a plain directory, which is also a git repo and a plugin source. Lef
 <slug>-expert/                          # bundle root
   AGENTS.md                             # agnostic: persona, answering rules, citation convention, 1 paragraph + topic map (short; always-loaded form)
   README.md  LICENSE  NOTICE.md         # NOTICE: source works, editions, rights status, what is quoted vs pointed to
-  expertsmith.toml                          # build recipe: sources, chunking, models used, seams (search backend, summariser)
-  expertsmith.lock.json                     # provenance: source hashes, edition/identifier, build date, tool and model versions
+  expertsmith.toml                      # build recipe: sources, chunking, models used, seams (search backend, summariser)
+  expertsmith.lock.json                 # provenance: source hashes, edition/identifier, build date, tool and model versions
   skills/
     <slug>/                             # THE entry point; spec-only frontmatter so it uploads to claude.ai and the API unchanged
       SKILL.md                          # name, description, license, compatibility; body under 500 lines / ~5k tokens: when to use, how to answer, citation rule, position index, topic -> file map
