@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from conjure import partitioning as P
-from conjure import assemble, tools
-from conjure.base import Bundle, ConjureError, slugify
+from expertsmith import partitioning as P
+from expertsmith import assemble, tools
+from expertsmith.base import Bundle, ExpertsmithError, slugify
 
 LONG = "a-very-long-title-of-a-book-about-bread-and-its-many-ferments"
 ROWS = [
@@ -77,13 +77,13 @@ def test_an_accepted_expert_becomes_a_bundle_with_each_chapters_author_and_right
 
 
 def test_the_first_person_needs_one_author_over_all_the_chapters(shelf):
-    with pytest.raises(ConjureError, match="chapters are by Ada Quill, Bo Reed"):
+    with pytest.raises(ExpertsmithError, match="chapters are by Ada Quill, Bo Reed"):
         _build(shelf, voice="first", author="Ada Quill")
 
 
 def test_an_argument_is_never_said_of_two_books(shelf):
     for field in ("edition", "identifier"):  # no row gives either
-        with pytest.raises(ConjureError, match=f"{field}='x' would be said of 2 books"):
+        with pytest.raises(ExpertsmithError, match=f"{field}='x' would be said of 2 books"):
             _build(shelf, **{field: "x"})
     assert not (shelf.parent / "bread-expert").exists()
 
@@ -96,17 +96,17 @@ def test_a_split_that_does_not_match_the_shelf_is_refused(shelf):
     (shelf.parent / "books" / "soups" / "parts.json").replace(shelf / "aside.json")
     other = {**made["files"][3], "id": P.chapter_id(ROWS[2]), "title": "Broth"}
     parts.write_text(json.dumps({"files": [*made["files"][:3], other]}), encoding="utf-8")
-    with pytest.raises(ConjureError, match="chapters of several books .*--source"):
+    with pytest.raises(ExpertsmithError, match="chapters of several books .*--source"):
         _build(shelf)
     # split before the chapters were corrected
     wrong_pages = {**made["files"][2], "table_pages": "9-12"}
     parts.write_text(json.dumps({"files": [*made["files"][:2], wrong_pages]}), encoding="utf-8")
-    with pytest.raises(ConjureError, match="at pages 9-12, and the shelf now says 9–14"):
+    with pytest.raises(ExpertsmithError, match="at pages 9-12, and the shelf now says 9–14"):
         _build(shelf)
     # split before they were renumbered
     made["files"][2]["title"] = "Sourdough"
     parts.write_text(json.dumps(made), encoding="utf-8")
-    with pytest.raises(ConjureError, match="'Sourdough', but the shelf calls that chapter 'Rye'"):
+    with pytest.raises(ExpertsmithError, match="'Sourdough', but the shelf calls that chapter 'Rye'"):
         _build(shelf)
 
 
@@ -134,7 +134,7 @@ def test_one_pdf_split_as_two_books_is_refused_and_two_works_in_one_pdf_are_not(
     made = tools.build(str(shelf.parent / "books"), out=str(shelf.parent / "c"), plan=str(shelf), expert="bread")
     assert len(made["notes"]) == 1 and "salads" not in made["notes"][0]
     give("soups", [1, 4])  # the command run again for the other book, on the same PDF
-    with pytest.raises(ConjureError, match="are the same PDF, x.pdf.*move away the folder"):
+    with pytest.raises(ExpertsmithError, match="are the same PDF, x.pdf.*move away the folder"):
         _build(shelf, "again")
 
 
@@ -146,11 +146,11 @@ def test_an_expert_that_is_not_ready_is_refused(shelf):
         ({"source_id": "x"}, "leave out source_id"),
         ({"plan": str(shelf / "typo")}, "No shelf at"),
     ]:
-        with pytest.raises(ConjureError, match=message):
+        with pytest.raises(ExpertsmithError, match=message):
             _build(shelf, **wrong)
     # the other expert's missing name does not hold this one back; its own does
     P.write_decisions(shelf, {"experts": {"bread": {"status": "accepted", "name": "Bread"}}})
-    with pytest.raises(ConjureError, match="needs a name and a scope"):
+    with pytest.raises(ExpertsmithError, match="needs a name and a scope"):
         _build(shelf)
     assert not (shelf.parent / "bread-expert").exists()
 
@@ -158,13 +158,13 @@ def test_an_expert_that_is_not_ready_is_refused(shelf):
 def test_a_chapter_without_a_file_or_with_two_is_refused(shelf):
     books = shelf.parent / "books"
     _split(books / "copy", [(P.chapter_id(ROWS[1]), None, "Rye again.")])
-    with pytest.raises(ConjureError, match="is in two splits"):
+    with pytest.raises(ExpertsmithError, match="is in two splits"):
         _build(shelf)
-    with pytest.raises(ConjureError, match=f"No file for {P.chapter_id(ROWS[2])} .*split-chapters"):
+    with pytest.raises(ExpertsmithError, match=f"No file for {P.chapter_id(ROWS[2])} .*split-chapters"):
         tools.build([str(books / "bread")], out=str(books / "x"), plan=str(shelf), expert="bread")
     (books / "copy" / "parts.json").replace(books / "copy" / "old.json")
     (books / "soups" / "00.md").replace(books / "soups" / "moved.md")
-    with pytest.raises(ConjureError, match="files that are not there"):
+    with pytest.raises(ExpertsmithError, match="files that are not there"):
         _build(shelf)
 
 
@@ -177,12 +177,12 @@ def test_supplements_are_listed_apart_and_held_when_inside(shelf):
     tools.supplement(str(out), str(report), when="for results\nlater than 2001")
     agents = (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "- `../since-2001.md`: for results later than 2001\n" in agents
-    with pytest.raises(ConjureError, match="outside the bundle"):
+    with pytest.raises(ExpertsmithError, match="outside the bundle"):
         tools.check_release(str(out))  # its readers would not have it
     tools.supplement(str(out), "../since-2001.md", remove=True)  # as it is listed
     assert tools.check_release(str(out))["ok"]
     tools.supplement(str(out), str(inside), when="for flour data")
-    with pytest.raises(ConjureError, match=r"extra/table.csv \(rights: unknown\)"):
+    with pytest.raises(ExpertsmithError, match=r"extra/table.csv \(rights: unknown\)"):
         tools.check_release(str(out))
     assert "Before this bundle is made public" in (out / "AGENTS.md").read_text(encoding="utf-8")
     tools.supplement(str(out), str(inside), rights="cc0")  # the line stays
@@ -201,7 +201,7 @@ def test_supplements_are_listed_apart_and_held_when_inside(shelf):
         ({"path": str(out / "NOTICE.md")}, "Say when"),
         ({"path": str(report), "remove": True}, "is not a supplement"),
     ]:
-        with pytest.raises(ConjureError, match=message):
+        with pytest.raises(ExpertsmithError, match=message):
             tools.supplement(str(out), **wrong)
 
 
@@ -211,34 +211,34 @@ def test_a_supplement_readers_would_not_have_is_refused(shelf):
     for path in (outside, out / "skills" / "note.md", out / "dist" / "note.md", out / "extra" / "a.md"):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("x", encoding="utf-8")
-    for folder in ("skills", "dist"):  # conjure rewrites them
-        with pytest.raises(ConjureError, match=f"rewrites {folder}/"):
+    for folder in ("skills", "dist"):  # expertsmith rewrites them
+        with pytest.raises(ExpertsmithError, match=f"rewrites {folder}/"):
             tools.supplement(str(out), str(out / folder / "note.md"), when="x")
     # a path outside, once dropped, leaves no trace of where it was
     tools.supplement(str(out), str(outside), when="x")
     tools.supplement(str(out), str(outside), remove=True)
-    assert "private-name" not in (out / "conjure.json").read_text(encoding="utf-8")
+    assert "private-name" not in (out / "expertsmith.json").read_text(encoding="utf-8")
     tools.supplement(str(out), str(out / "extra"), when="x", rights="own-work")
     try:
         (out / "extra" / "link.md").symlink_to(outside)
     except OSError:
         pytest.skip("no links here")
     for path in ("extra", "extra/link.md"):
-        with pytest.raises(ConjureError, match="extra/link.md: a link"):
+        with pytest.raises(ExpertsmithError, match="extra/link.md: a link"):
             tools.supplement(str(out), str(out / path), when="x")
     # one that came after its folder was listed, or that names a place on this machine
-    with pytest.raises(ConjureError, match="readers would not have: extra/link.md"):
+    with pytest.raises(ExpertsmithError, match="readers would not have: extra/link.md"):
         tools.check_release(str(out), allow_text=True)
     (out / "extra" / "link.md").unlink()
     (out / "extra" / "same.md").symlink_to(out / "extra" / "a.md")
-    with pytest.raises(ConjureError, match="extra/same.md: a link"):
+    with pytest.raises(ExpertsmithError, match="extra/same.md: a link"):
         tools.supplement(str(out), str(out / "extra"), when="x")
 
 
 def test_the_edition_keeps_its_short_flag(capsys, monkeypatch):
-    from conjure import __main__ as cli
+    from expertsmith import __main__ as cli
 
-    monkeypatch.setattr("sys.argv", ["conjure", "build", "--help"])
+    monkeypatch.setattr("sys.argv", ["expertsmith", "build", "--help"])
     with pytest.raises(SystemExit):
         cli.main()
     assert "-e EDITION" in capsys.readouterr().out

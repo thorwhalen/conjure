@@ -1,4 +1,4 @@
-# conjure: notes for agents working on this repo
+# expertsmith: notes for agents working on this repo
 
 Public repository: mechanism only. No one's books, private corpora, built bundles or private notes go here; test fixtures are invented (`tests/sample_book.md`).
 
@@ -6,25 +6,25 @@ Public repository: mechanism only. No one's books, private corpora, built bundle
 
 | Module | Role |
 |---|---|
-| `conjure/tools.py` | The verbs (SSOT for every surface: CLI via `cw`, the shipped skill, MCP) |
-| `conjure/anchors.py` | Line formats and anchors: the one place they are defined (stdlib only) |
-| `conjure/ingest.py` | `reader=` seam: a source path to `dn` sections |
-| `conjure/extract.py` | L0 extraction: formulas, labelled blocks, references, lead gists (pure) |
-| `conjure/corpus.py` | Manifest and adding sources |
-| `conjure/originals.py` | `conjure gather`: the files a bundle was read from, copied, linked or moved into its `sources/`; losing a file is the error it avoids |
-| `conjure/depth.py` | Facets, presets, chapters, the make-like plan |
-| `conjure/merge.py` | Fold agent part files into layers; record artifacts |
-| `conjure/lint.py` | Mechanical checks of agent-written layers |
-| `conjure/emit.py` | Generate skill, AGENTS.md, NOTICE.md, adapters (`targets=`) |
-| `conjure/rights.py` | Release hold (text rights, first-person consent) and the NOTICE.md content |
-| `conjure/partitioning.py` | The partition step: a shelf of chapter notes (`chapters.jsonl`, `labels.jsonl`) to a proposed, reviewable set of experts (`plan.json`); stdlib only; agent steps follow `data/partition/*.md` |
-| `conjure/similarity.py` | What the partition step groups labels by: shared chapters (default) or words; `vectorize=` takes a model's vectors; stdlib only |
-| `conjure/routing.py` | Which expert to ask: the roster text (body of the roster skill, and all the router sees), the routing test's files and its report |
-| `conjure/split.py` | One PDF per chapter under a size cap (bookmarks, a borrowed outline, or page ranges from a chapter table); `parts.json` maps chapters to files |
-| `conjure/executors.py` | `executor=` seam: who runs a batch of plan tasks (default headless `claude -p`) |
-| `conjure/runtime.py` | Stdlib search runtime, copied verbatim into every built skill as `scripts/corpus.py`; `VERBS` is the one list of query verbs (script commands, MCP tools, conjure verbs) |
-| `conjure/mcp.py` | MCP server over the runtime (`[mcp]` extra) |
-| `conjure/data/facets/` | Instructions agents follow, one per facet; `_formats.md` is the shared format sheet |
+| `expertsmith/tools.py` | The verbs (SSOT for every surface: CLI via `cw`, the shipped skill, MCP) |
+| `expertsmith/anchors.py` | Line formats and anchors: the one place they are defined (stdlib only) |
+| `expertsmith/ingest.py` | `reader=` seam: a source path to `dn` sections |
+| `expertsmith/extract.py` | L0 extraction: formulas, labelled blocks, references, lead gists (pure) |
+| `expertsmith/corpus.py` | Manifest and adding sources |
+| `expertsmith/originals.py` | `expertsmith gather`: the files a bundle was read from, copied, linked or moved into its `sources/`; losing a file is the error it avoids |
+| `expertsmith/depth.py` | Facets, presets, chapters, the make-like plan |
+| `expertsmith/merge.py` | Fold agent part files into layers; record artifacts |
+| `expertsmith/lint.py` | Mechanical checks of agent-written layers |
+| `expertsmith/emit.py` | Generate skill, AGENTS.md, NOTICE.md, adapters (`targets=`) |
+| `expertsmith/rights.py` | Release hold (text rights, first-person consent) and the NOTICE.md content |
+| `expertsmith/partitioning.py` | The partition step: a shelf of chapter notes (`chapters.jsonl`, `labels.jsonl`) to a proposed, reviewable set of experts (`plan.json`); stdlib only; agent steps follow `data/partition/*.md` |
+| `expertsmith/similarity.py` | What the partition step groups labels by: shared chapters (default) or words; `vectorize=` takes a model's vectors; stdlib only |
+| `expertsmith/routing.py` | Which expert to ask: the roster text (body of the roster skill, and all the router sees), the routing test's files and its report |
+| `expertsmith/split.py` | One PDF per chapter under a size cap (bookmarks, a borrowed outline, or page ranges from a chapter table); `parts.json` maps chapters to files |
+| `expertsmith/executors.py` | `executor=` seam: who runs a batch of plan tasks (default headless `claude -p`) |
+| `expertsmith/runtime.py` | Stdlib search runtime, copied verbatim into every built skill as `scripts/corpus.py`; `VERBS` is the one list of query verbs (script commands, MCP tools, expertsmith verbs) |
+| `expertsmith/mcp.py` | MCP server over the runtime (`[mcp]` extra) |
+| `expertsmith/data/facets/` | Instructions agents follow, one per facet; `_formats.md` is the shared format sheet |
 
 ## Rules
 

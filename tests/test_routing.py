@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from conjure import partitioning as P
-from conjure import routing as R
-from conjure import tools
-from conjure.base import ConjureError, read_jsonl
+from expertsmith import partitioning as P
+from expertsmith import routing as R
+from expertsmith import tools
+from expertsmith.base import ExpertsmithError, read_jsonl
 
 SAMPLE = Path(__file__).parent / "sample_shelf"
 
@@ -81,7 +81,7 @@ def _home(shelf):
 def _bundle(folder, name, expert):
     (folder / name).mkdir(parents=True)
     entry = {k: expert[k] for k in ("id", "home", "ref")}
-    (folder / name / "conjure.json").write_text(json.dumps({"slug": name, "expert": entry}), encoding="utf-8")
+    (folder / name / "expertsmith.json").write_text(json.dumps({"slug": name, "expert": entry}), encoding="utf-8")
 
 
 def test_the_skill_lists_the_accepted_experts_and_their_skills(shelf, tmp_path):
@@ -111,7 +111,7 @@ def test_a_bundle_of_other_chapters_is_said(shelf, tmp_path):
 def test_two_bundles_of_one_expert_are_refused(shelf, tmp_path):
     for name in ("one", "two"):
         _bundle(tmp_path / "b", name, _experts(shelf)[1])
-    with pytest.raises(ConjureError, match="Two bundles"):
+    with pytest.raises(ExpertsmithError, match="Two bundles"):
         tools.roster(str(shelf), bundles=str(tmp_path / "b"))
 
 
@@ -124,21 +124,21 @@ def test_only_the_bundles_of_the_plan_are_looked_at(shelf, tmp_path):
     notes = tools.roster(str(shelf), bundles=str(built))["notes"]
     assert any("other chapters" in n and second["id"] in n for n in notes)
     for text in ("{", "[]"):
-        (built / "one" / "conjure.json").write_text(text, encoding="utf-8")
-        with pytest.raises(ConjureError, match="one.conjure.json is not a bundle's manifest"):
+        (built / "one" / "expertsmith.json").write_text(text, encoding="utf-8")
+        with pytest.raises(ExpertsmithError, match="one.expertsmith.json is not a bundle's manifest"):
             tools.roster(str(shelf), bundles=str(built))
 
 
 def test_a_skill_name_is_taken_once(shelf, tmp_path):
     second, third = _experts(shelf)[1:3]
     _bundle(tmp_path / "b", "food-experts", second)
-    with pytest.raises(ConjureError, match="called food-experts too"):
+    with pytest.raises(ExpertsmithError, match="called food-experts too"):
         tools.roster(str(shelf), bundles=str(tmp_path / "b"))
     _bundle(tmp_path / "c", "x", second)
     _bundle(tmp_path / "c", "y", third)
-    text = (tmp_path / "c" / "y" / "conjure.json").read_text(encoding="utf-8")
-    (tmp_path / "c" / "y" / "conjure.json").write_text(text.replace('"slug": "y"', '"slug": "x"'), encoding="utf-8")
-    with pytest.raises(ConjureError, match="skill of the same name"):
+    text = (tmp_path / "c" / "y" / "expertsmith.json").read_text(encoding="utf-8")
+    (tmp_path / "c" / "y" / "expertsmith.json").write_text(text.replace('"slug": "y"', '"slug": "x"'), encoding="utf-8")
+    with pytest.raises(ExpertsmithError, match="skill of the same name"):
         tools.roster(str(shelf), bundles=str(tmp_path / "c"))
 
 
@@ -149,10 +149,18 @@ def test_a_skill_edited_by_hand_is_not_written_over(shelf, tmp_path):
     assert R.HOW_TO_CHOOSE in text
     tools.roster(str(shelf), out=str(tmp_path / "out"))  # its own is
     path.write_text(text.replace("Scope: ", f"Scope: {R.MADE_BY} ").rstrip()[: -len(R.MADE_BY)], encoding="utf-8")
-    with pytest.raises(ConjureError, match="taken over by hand"):
+    with pytest.raises(ExpertsmithError, match="taken over by hand"):
         tools.roster(str(shelf), out=str(tmp_path / "out"))
-    with pytest.raises(ConjureError, match="No skill name"):
+    with pytest.raises(ExpertsmithError, match="No skill name"):
         tools.roster(str(shelf), title="面包")
+
+
+def test_a_roster_written_under_the_old_name_is_replaced(shelf, tmp_path):
+    path = Path(tools.roster(str(shelf), out=str(tmp_path / "out"))["skill"])
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace(R.MADE_BY, R.OLD_MADE_BY), encoding="utf-8")
+    tools.roster(str(shelf), out=str(tmp_path / "out"))
+    assert path.read_text(encoding="utf-8") == text
 
 
 def test_no_accepted_expert_makes_no_roster(shelf):
@@ -160,7 +168,7 @@ def test_no_accepted_expert_makes_no_roster(shelf):
     for entry in decided["experts"].values():
         entry["status"] = "proposed"
     P.write_decisions(shelf, decided)
-    with pytest.raises(ConjureError, match="No accepted expert"):
+    with pytest.raises(ExpertsmithError, match="No accepted expert"):
         tools.roster(str(shelf))
     assert not (shelf / "skills").exists()
 
@@ -257,12 +265,12 @@ def test_a_change_since_the_routing_is_not_scored(shelf):
     changed = json.loads(json.dumps(before))
     next(iter(changed["experts"].values()))["scope"] = "Something else."
     P.write_decisions(shelf, changed)
-    with pytest.raises(ConjureError, match="lines changed"):
+    with pytest.raises(ExpertsmithError, match="lines changed"):
         tools.routing_report(str(shelf))
     P.write_decisions(shelf, before)
     assert tools.routing_report(str(shelf))["top_1"] == 0.0
     _write_questions(shelf, read_jsonl(shelf / R.QUESTIONS_FILE)[1:])
-    with pytest.raises(ConjureError, match="questions changed"):
+    with pytest.raises(ExpertsmithError, match="questions changed"):
         tools.routing_report(str(shelf))
 
 
@@ -274,11 +282,11 @@ def test_a_run_that_failed_is_not_scored(shelf):
     def failed(briefs, **_):
         return [{"task": "x", "returncode": 1, "reply": "out of credit"}]
 
-    with pytest.raises(ConjureError, match="status 1.*out of credit"):
+    with pytest.raises(ExpertsmithError, match="status 1.*out of credit"):
         tools.route(str(shelf), executor=failed)
-    with pytest.raises(ConjureError, match="is empty"):  # nor is what the run before it wrote
+    with pytest.raises(ExpertsmithError, match="is empty"):  # nor is what the run before it wrote
         tools.routing_report(str(shelf))
-    with pytest.raises(ConjureError, match="wrote no"):
+    with pytest.raises(ExpertsmithError, match="wrote no"):
         tools.route(str(shelf), executor=lambda briefs, **_: [])
 
 
@@ -295,20 +303,20 @@ def test_routes_made_by_hand_are_brought_in(shelf):
     assert tools.routing_report(str(shelf), routes=str(routes))["top_1"] == 1.0
     assert tools.routing_report(str(shelf))["top_1"] == 1.0
     shutil.rmtree(tools.route(str(shelf), by_hand=True, seed=5)["folder"])
-    with pytest.raises(ConjureError, match="not of the last run"):
+    with pytest.raises(ExpertsmithError, match="not of the last run"):
         tools.routing_report(str(shelf), routes=str(routes))
     again = Path(tools.route(str(shelf), by_hand=True)["folder"])
     assert tools.routing_report(str(shelf), routes=str(routes))["top_1"] == 1.0  # the same run
     routes.write_text("[1]\n", encoding="utf-8")
-    with pytest.raises(ConjureError, match="not an object"):
+    with pytest.raises(ExpertsmithError, match="not an object"):
         tools.routing_report(str(shelf), routes=str(routes))
     assert tools.routing_report(str(shelf))["top_1"] == 1.0  # what was there stays
     routes.write_bytes(b"\xff\n")
-    with pytest.raises(ConjureError, match="not UTF-8"):
+    with pytest.raises(ExpertsmithError, match="not UTF-8"):
         tools.routing_report(str(shelf), routes=str(routes))
     alone = shelf / "alone.jsonl"
     alone.write_text("", encoding="utf-8")
-    with pytest.raises(ConjureError, match="no longer beside it"):
+    with pytest.raises(ExpertsmithError, match="no longer beside it"):
         tools.routing_report(str(shelf), routes=str(alone))
     for made in (folder, again):
         shutil.rmtree(made)
@@ -324,7 +332,7 @@ def test_routes_chosen_by_other_lines_are_not_brought_in(shelf):
     next(iter(changed["experts"].values()))["scope"] = "Something else."
     P.write_decisions(shelf, changed)
     again = Path(tools.route(str(shelf), by_hand=True)["folder"])  # the same questions, in the same order
-    with pytest.raises(ConjureError, match="not of the last run"):
+    with pytest.raises(ExpertsmithError, match="not of the last run"):
         tools.routing_report(str(shelf), routes=str(folder / R.ROUTES_FILE))
     for made in (folder, again):
         shutil.rmtree(made)
@@ -332,19 +340,19 @@ def test_routes_chosen_by_other_lines_are_not_brought_in(shelf):
 
 def test_a_run_leaves_a_folder_behind_only_with_something_in_it(shelf, tmp_path, monkeypatch):
     monkeypatch.setattr(tools.tempfile, "tempdir", str(tmp_path))
-    with pytest.raises(ConjureError, match="write-questions"):
+    with pytest.raises(ExpertsmithError, match="write-questions"):
         tools.route(str(shelf), by_hand=True)
     _one_per_chapter(shelf)
     tools.route(str(shelf), executor=_router(lambda q: []))
-    assert not list(tmp_path.glob("conjure-route-*"))
+    assert not list(tmp_path.glob("expertsmith-route-*"))
     write = _router(lambda q: [])
 
     def then_fails(briefs, **kw):
         return [{**write(briefs, **kw)[0], "returncode": 1}]
 
-    with pytest.raises(ConjureError, match="status 1.*What it wrote is in"):
+    with pytest.raises(ExpertsmithError, match="status 1.*What it wrote is in"):
         tools.route(str(shelf), executor=then_fails)
-    [left] = tmp_path.glob("conjure-route-*")
+    [left] = tmp_path.glob("expertsmith-route-*")
     assert read_jsonl(left / R.ROUTES_FILE)
 
 
@@ -403,7 +411,7 @@ def test_a_route_that_cannot_be_read_is_an_error(shelf, row, said):
     ids = [e["id"] for e in _experts(shelf)]
     row["experts"] = {"FOUR": (ids * 2)[:4], "TWICE": ids[:1] * 2}.get(str(row["experts"]), row["experts"])
     (shelf / R.ROUTER_DIR / R.ROUTES_FILE).write_text(json.dumps(row) + "\n", encoding="utf-8")
-    with pytest.raises(ConjureError, match=said):
+    with pytest.raises(ExpertsmithError, match=said):
         tools.routing_report(str(shelf))
 
 
@@ -412,10 +420,10 @@ def test_an_answer_given_twice_or_of_another_shape_is_an_error(shelf):
     tools.route(str(shelf), executor=_router(lambda q: []))
     routes = shelf / R.ROUTER_DIR / R.ROUTES_FILE
     routes.write_text('{"id": "q001", "experts": []}\n' * 2, encoding="utf-8")
-    with pytest.raises(ConjureError, match="q001 is answered twice"):
+    with pytest.raises(ExpertsmithError, match="q001 is answered twice"):
         tools.routing_report(str(shelf))
     routes.write_text("[1]\n", encoding="utf-8")
-    with pytest.raises(ConjureError, match="record 1 is not an object"):
+    with pytest.raises(ExpertsmithError, match="record 1 is not an object"):
         tools.routing_report(str(shelf))
 
 
@@ -434,7 +442,7 @@ def test_an_answer_given_twice_or_of_another_shape_is_an_error(shelf):
 )
 def test_questions_are_checked(shelf, rows, said):
     _write_questions(shelf, rows)
-    with pytest.raises(ConjureError, match=said):
+    with pytest.raises(ExpertsmithError, match=said):
         R.read_questions(shelf)
 
 
@@ -447,11 +455,11 @@ def test_the_writer_of_questions_is_kept_from_the_descriptions(shelf):
         return []
 
     tools.write_questions(str(shelf), executor=writer)
-    with pytest.raises(ConjureError, match="'questions' stopped with status 1"):
+    with pytest.raises(ExpertsmithError, match="'questions' stopped with status 1"):
         tools.write_questions(str(shelf), executor=lambda *_, **__: [{"task": "q", "returncode": 1}])
     assert R.QUESTIONS_FILE in seen[0]["prompt"]
     _write_questions(shelf, [{"chapters": ["bread-ferments:1"], "question": "Mine?"}])
-    with pytest.raises(ConjureError, match="is there already"):
+    with pytest.raises(ExpertsmithError, match="is there already"):
         tools.write_questions(str(shelf), executor=writer)
     brief = (tools.PARTITION_DIR / "questions.md").read_text(encoding="utf-8")
     assert "do not open `plan.json` or `experts.json`" in brief
@@ -469,5 +477,5 @@ def test_one_expert_leaves_nothing_to_route(shelf):
     for entry in list(decided["experts"].values())[1:]:
         entry["scope"] = ""
     P.write_decisions(shelf, decided)
-    with pytest.raises(ConjureError, match="nothing to choose between"):
+    with pytest.raises(ExpertsmithError, match="nothing to choose between"):
         tools.route(str(shelf), executor=_router(lambda q: []))

@@ -1,10 +1,10 @@
 # Cutting a corpus of books into experts — synthesis
 
-*2026-12-16 · scope: three theme reports (r7a chapter labelling and taxonomy induction, r7b grouping labelled chapters into experts, r7c specialist agents and routing), a search of existing public packages, a reference check · requested for: conjure's partition step (corpus → set of experts)*
+*2026-12-16 · scope: three theme reports (r7a chapter labelling and taxonomy induction, r7b grouping labelled chapters into experts, r7c specialist agents and routing), a search of existing public packages, a reference check · requested for: expertsmith's partition step (corpus → set of experts)*
 
 ## Summary and recommendation
 
-When a corpus holds several books on overlapping subjects, conjure should propose the set of experts from **chapter-level multi-label themes**, not one expert per book or per author. It should always compute those two cuts as **baselines**, and keep the theme cut only when it beats them. The step is a proposal that a person reviews in a plan file. Nothing is built until each expert is accepted.
+When a corpus holds several books on overlapping subjects, expertsmith should propose the set of experts from **chapter-level multi-label themes**, not one expert per book or per author. It should always compute those two cuts as **baselines**, and keep the theme cut only when it beats them. The step is a proposal that a person reviews in a plan file. Nothing is built until each expert is accepted.
 
 1. **Labels come from one agent pass over all the synopses.** At 100 to 400 chapters the synopses fit in one or two prompts, so a clustering library is the wrong tool. The closest published recipe is TnT-LLM's: induce a taxonomy over batches of summaries, review it, then assign labels [1][R7a]. State the goal in the prompt ("a subject a reader would bring to one expert"), since goal-driven clustering with a written description per cluster is the method GoalEx proposes [2][R7a].
 2. **Assign one primary label and at most two secondary labels per chapter, each with a quote or a takeaway as evidence.** LLMs over-apply labels in multi-label assignment (high recall, low precision) [1], so the cap and a written threshold belong in the instructions. TopicGPT attaches a supporting quote to each assignment and re-prompts on invalid ones [3].
@@ -19,12 +19,12 @@ When a corpus holds several books on overlapping subjects, conjure should propos
 
 | Need | Existing | Verdict |
 |---|---|---|
-| Chapter notes (gists, takeaways, anchors) | conjure's own corpus layers (`gists.md`, `takeaways.md`, `notes/`) and their anchored line formats | reuse: the partition reads a chapter table (`chapters.jsonl`) that any note-taker can write, conjure included |
-| Labelling, taxonomy induction, grouping, naming, routing | none found | new, in conjure |
+| Chapter notes (gists, takeaways, anchors) | expertsmith's own corpus layers (`gists.md`, `takeaways.md`, `notes/`) and their anchored line formats | reuse: the partition reads a chapter table (`chapters.jsonl`) that any note-taker can write, expertsmith included |
+| Labelling, taxonomy induction, grouping, naming, routing | none found | new, in expertsmith |
 | Embedding clustering | `imbed` (embeddings, k-means) | optional, and only as a second opinion on stability, behind one argument |
-| Positions per author, anchors, exam | conjure r3 and r6 | reuse: author ids on every chapter; the routing test is another exam facet |
+| Positions per author, anchors, exam | expertsmith r3 and r6 | reuse: author ids on every chapter; the routing test is another exam facet |
 
-## The step, as conjure will run it
+## The step, as expertsmith will run it
 
 Inputs and outputs live in one **shelf** folder: a set of books' chapter notes, before any expert exists.
 
@@ -55,10 +55,10 @@ Seams: the two agent steps (labels, experts) run through the existing `executor=
 
 ## REFERENCES
 
-[R3] [conjure r3 — author agents: positions, persona and plurality](r3-persona-positions-plurality.md) (read)
-[R7a] [conjure r7a — LLM-assisted thematic labelling of chapters and taxonomy induction](r7a-chapter-labelling-taxonomy.md) (read)
-[R7b] [conjure r7b — grouping labelled chapters into experts](r7b-grouping-into-experts.md) (read)
-[R7c] [conjure r7c — specialist agents versus generalists, and routing among experts](r7c-specialist-agents-routing.md) (read)
+[R3] [expertsmith r3 — author agents: positions, persona and plurality](r3-persona-positions-plurality.md) (read)
+[R7a] [expertsmith r7a — LLM-assisted thematic labelling of chapters and taxonomy induction](r7a-chapter-labelling-taxonomy.md) (read)
+[R7b] [expertsmith r7b — grouping labelled chapters into experts](r7b-grouping-into-experts.md) (read)
+[R7c] [expertsmith r7c — specialist agents versus generalists, and routing among experts](r7c-specialist-agents-routing.md) (read)
 [1] [Wan et al., TnT-LLM: Text Mining at Scale with Large Language Models, arXiv:2403.12173](https://arxiv.org/abs/2403.12173) (read: via R7a, reference-checked)
 [2] [Wang, Shang, Zhong, Goal-Driven Explainable Clustering via Language Descriptions, arXiv:2305.13749](https://arxiv.org/abs/2305.13749) (abstract)
 [3] [Pham et al., TopicGPT: A Prompt-based Topic Modeling Framework, arXiv:2311.01449](https://arxiv.org/abs/2311.01449) (read: via R7a, reference-checked)

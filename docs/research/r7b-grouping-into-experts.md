@@ -1,11 +1,11 @@
 # Grouping labelled chapters into experts — research
 
-*2026-12-16 · scope: overlapping clustering, choosing the number of experts, healthy overlap, baselines, a stdlib v1 algorithm, libraries · requested for: conjure's partition step (corpus → set of experts)*
+*2026-12-16 · scope: overlapping clustering, choosing the number of experts, healthy overlap, baselines, a stdlib v1 algorithm, libraries · requested for: expertsmith's partition step (corpus → set of experts)*
 
 ## Summary and recommendation
 
 1. Treat the task as clustering the labels, not the chapters. With 100 to 400 chapters carrying a few labels each, the chapter×label incidence matrix is small and sparse; grouping the (30 to 100) labels into expert scopes, then letting each chapter join every expert whose label set it carries, gives overlap for free, keeps each expert explainable by its label list, and needs no overlapping-community machinery. This is my design judgement, not a published result.
-2. Overlapping community detection is the right vocabulary but the wrong v1 tool. The comparative study of 14 algorithms finds that detection under high overlapping density and diversity is still not fully resolved, and that in real networks overlapping nodes are a small share (typically under 30%) and mostly belong to 2 or 3 communities (abstract) [1]. That is a sensible target for conjure: most chapters in one expert, a minority in two or three.
+2. Overlapping community detection is the right vocabulary but the wrong v1 tool. The comparative study of 14 algorithms finds that detection under high overlapping density and diversity is still not fully resolved, and that in real networks overlapping nodes are a small share (typically under 30%) and mostly belong to 2 or 3 communities (abstract) [1]. That is a sensible target for expertsmith: most chapters in one expert, a minority in two or three.
 3. Choose the number of experts by constraints first, scores second. Hard constraints (minimum chapters per expert, coverage of every chapter, a cap from the routing/tool budget) cut the candidate range to a handful; then rank by stability under resampling and by distinctiveness. Single indices (silhouette, modularity, gap statistic) are known to be unreliable alone: modularity has a resolution limit [2], stability can favour too small a k [3].
 4. Overlap policy: one home per chapter, references elsewhere (no copies), and a "foundations" expert only when a label spans many experts and has enough material. By analogy with shared experts in mixture-of-experts models [4], not by direct evidence: I found no study of knowledge duplication between separately deployed specialist agents.
 5. Always compute the baselines (one expert per book, per author) with the same metrics and keep the label-derived partition only if it beats them. A single coherent author voice is the case where the baseline wins; r3's per-author positions stay intact because every chapter keeps its author and work id whichever expert it sits in.
@@ -36,7 +36,7 @@ Criteria and their known weaknesses:
 - Gap statistic compares within-cluster dispersion with a reference null distribution and picks the smallest k whose gap is within one standard error of k+1 (via search summary) [13]. It needs vectors and a null sampler.
 - Stability under resampling (Ben-Hur et al.) scores each k by agreement of clusterings of subsamples; known weakness: a k smaller than the truth can give misleadingly high stability, so the candidate range must be kept small (via search summary of [3]).
 
-Conjure-specific constraints (my judgement; numbers are placeholders to be parameters, not findings): minimum chapters per expert (start at 8, estimate) so the expert has material to answer from; minimum distinctiveness (mean pairwise Jaccard between chapter sets of two experts at most 0.3, estimate) so routing to it is justified; maximum number of experts from the routing and tool budget (start at 8, estimate); coverage of every chapter by at least one expert; mean memberships per chapter at most about 1.5, in line with the under-30% overlap finding in [1] (read, abstract).
+Expertsmith-specific constraints (my judgement; numbers are placeholders to be parameters, not findings): minimum chapters per expert (start at 8, estimate) so the expert has material to answer from; minimum distinctiveness (mean pairwise Jaccard between chapter sets of two experts at most 0.3, estimate) so routing to it is justified; maximum number of experts from the routing and tool budget (start at 8, estimate); coverage of every chapter by at least one expert; mean memberships per chapter at most about 1.5, in line with the under-30% overlap finding in [1] (read, abstract).
 
 Procedure: for each k in a small range, cut the label tree, drop or merge groups violating the minimum size, require full coverage, then rank survivors by stability (agreement across 20 resamples of chapters, adjusted Rand or Jaccard of chapter sets) and distinctiveness; take the largest k with stability above a threshold, then ask the agent to review. Report the whole table in the plan so the person sees the trade-off, not only the winner.
 
@@ -96,7 +96,7 @@ experts:
 baselines: {per_book: {...}, per_author: {...}}
 ```
 
-Review: the person edits names, moves a chapter between `home` and `ref`, merges or splits experts, or sets `status: accepted`; `conjure plan --check` recomputes the metrics for the edited plan and prints a before/after diff; nothing is built until every expert is `accepted`. Edited choices are pinned, so a rerun after new books proposes changes only for unpinned parts (my design).
+Review: the person edits names, moves a chapter between `home` and `ref`, merges or splits experts, or sets `status: accepted`; `expertsmith plan --check` recomputes the metrics for the edited plan and prints a before/after diff; nothing is built until every expert is `accepted`. Edited choices are pinned, so a rerun after new books proposes changes only for unpinned parts (my design).
 
 ## 6. Libraries
 

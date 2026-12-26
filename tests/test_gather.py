@@ -6,9 +6,9 @@ import shutil
 
 import pytest
 
-from conjure import originals, tools
-from conjure import partitioning as P
-from conjure.base import Bundle, ConjureError, slugify
+from expertsmith import originals, tools
+from expertsmith import partitioning as P
+from expertsmith.base import Bundle, ExpertsmithError, slugify
 from test_assemble import LONG, ROWS, _build, _split, shelf  # noqa: F401 -- shelf is a fixture
 
 BOOK = slugify(LONG)
@@ -140,10 +140,10 @@ def test_what_cannot_be_done_is_refused_before_anything_is(shelf, books, monkeyp
         (out, books / "soups", "copy", "Not found, or changed .*01.md"),
         (out, out / "corpus", "copy", "is in a bundle"),
     ]:
-        with pytest.raises(ConjureError, match=message):
+        with pytest.raises(ExpertsmithError, match=message):
             _gather(bundle, folder, how)
     chapter.write_text(text + "An addition.", encoding="utf-8")
-    with pytest.raises(ConjureError, match="changed since the bundle was built: 02.md"):
+    with pytest.raises(ExpertsmithError, match="changed since the bundle was built: 02.md"):
         _gather(out, books, "copy")
     chapter.write_text(text, encoding="utf-8")
     link = originals.Path.symlink_to
@@ -155,7 +155,7 @@ def test_what_cannot_be_done_is_refused_before_anything_is(shelf, books, monkeyp
             return link(self, target, *args, **kwargs)
 
         monkeypatch.setattr("pathlib.Path.symlink_to", no_links)
-        with pytest.raises(ConjureError, match="use --how copy|privilege is not held"):
+        with pytest.raises(ExpertsmithError, match="use --how copy|privilege is not held"):
             _gather(out, books, "move")
     assert not (out / "sources").exists() and not (bare / "sources").exists()
 
@@ -196,7 +196,7 @@ def test_a_move_that_stops_loses_nothing_and_goes_on_from_there(
         else:
             then = {"full disk": half, "ctrl-c": interrupted, "bad copy": lambda *_: None}[stop]
             patch.setattr(shutil, "copyfileobj", second(shutil.copyfileobj, then))
-        kind = KeyboardInterrupt if stop == "ctrl-c" else ConjureError
+        kind = KeyboardInterrupt if stop == "ctrl-c" else ExpertsmithError
         with pytest.raises(kind, match="" if stop == "ctrl-c" else "do not delete the bundle"):
             _gather(out, books, "move")
     assert _files(books) == before  # every file is still where it was, through a link or not
@@ -250,7 +250,7 @@ def test_a_folder_that_is_a_link_to_the_books_is_refused(shelf, books, links, wh
     (out / which).parent.mkdir(exist_ok=True)
     (out / which).symlink_to(books if which == "sources" else books / "bread")
     for how in originals.WAYS:
-        with pytest.raises(ConjureError, match="a link to another folder"):
+        with pytest.raises(ExpertsmithError, match="a link to another folder"):
             _gather(out, books, how)
     assert _files(books) == before and not _links(books)
 
@@ -258,7 +258,7 @@ def test_a_folder_that_is_a_link_to_the_books_is_refused(shelf, books, links, wh
 def test_a_file_never_gives_way_to_itself(tmp_path):
     file = tmp_path / "a.md"
     file.write_text("the only copy", encoding="utf-8")
-    with pytest.raises(ConjureError, match="two names .hard links. of one file"):
+    with pytest.raises(ExpertsmithError, match="two names .hard links. of one file"):
         originals._give_way(originals._Origin(file, originals._seen(file)), file)
     assert file.read_text(encoding="utf-8") == "the only copy"
 
@@ -276,7 +276,7 @@ def test_an_edit_made_during_the_run_is_kept(shelf, books, links, monkeypatch, c
         give_way(origin, here)
 
     monkeypatch.setattr(originals, "_give_way", edited_first)
-    with pytest.raises(ConjureError, match="02.md changed meanwhile"):
+    with pytest.raises(ExpertsmithError, match="02.md changed meanwhile"):
         _gather(out, books, "move")
     assert chapter.read_text(encoding="utf-8") == "My own notes on rye."
     assert not chapter.is_symlink()
@@ -285,7 +285,7 @@ def test_an_edit_made_during_the_run_is_kept(shelf, books, links, monkeypatch, c
 def test_a_link_run_that_stopped_goes_on(shelf, books, links, monkeypatch):  # noqa: F811
     out, _ = _build(shelf)
     with monkeypatch.context() as patch:
-        patch.setattr("conjure.tools.Bundle.save", lambda *_: 1 / 0)
+        patch.setattr("expertsmith.tools.Bundle.save", lambda *_: 1 / 0)
         with pytest.raises(ZeroDivisionError):
             _gather(out, books, "link")
     assert len(_links(out)) == 1
@@ -316,7 +316,7 @@ def test_files_given_by_name_go_on_too(shelf, books, links, monkeypatch):  # noq
 
     with monkeypatch.context() as patch:
         patch.setattr(originals, "_give_way", second_stops)
-        with pytest.raises(ConjureError, match="do not delete the bundle"):
+        with pytest.raises(ExpertsmithError, match="do not delete the bundle"):
             tools.gather(str(out), [str(f) for f in files], how="move")
     assert tools.gather(str(out), [str(f) for f in files], how="move")["files"] == FILES
     assert _files(books) == before and len(_links(books)) == 3
@@ -348,7 +348,7 @@ def test_a_failed_first_copy_leaves_no_folder(shelf, books, monkeypatch):  # noq
         raise OSError(28, "No space left on device")
 
     monkeypatch.setattr(shutil, "copyfileobj", full)
-    with pytest.raises(ConjureError, match="No space left"):
+    with pytest.raises(ExpertsmithError, match="No space left"):
         _gather(out, books, "copy")
     assert not (out / "sources").exists()
 
@@ -356,19 +356,19 @@ def test_a_failed_first_copy_leaves_no_folder(shelf, books, monkeypatch):  # noq
 def test_a_release_holds_the_files_as_it_holds_the_text(shelf, books, links):  # noqa: F811
     out, _ = _build(shelf)
     _gather(out, books, "move")
-    with pytest.raises(ConjureError, match="1 of the sources' files are links.*soups/00.md"):
+    with pytest.raises(ExpertsmithError, match="1 of the sources' files are links.*soups/00.md"):
         tools.check_release(str(out), allow_text=True)
     # no text, and links that someone made into files by hand
     bare, m = _build(shelf, "bare", no_text=True)
     assert tools.check_release(str(bare))["ok"]
     _gather(bare, books, "link")
-    with pytest.raises(ConjureError, match="4 of the sources' files are links"):
+    with pytest.raises(ExpertsmithError, match="4 of the sources' files are links"):
         tools.check_release(str(bare))
     for path in FILES.values():
         data = (bare / path).read_bytes()
         (bare / path).unlink()
         (bare / path).write_bytes(data)
-    with pytest.raises(ConjureError, match=r"holds 4 file\(s\) in sources/ .*Do not delete"):
+    with pytest.raises(ExpertsmithError, match=r"holds 4 file\(s\) in sources/ .*Do not delete"):
         tools.check_release(str(bare))
 
 
@@ -396,7 +396,7 @@ def test_a_file_no_source_names_holds_a_release(shelf):  # noqa: F811
     left = out / "sources" / "old" / "scan.pdf"
     left.parent.mkdir(parents=True)
     left.write_bytes(b"x")
-    with pytest.raises(ConjureError, match="No source names 1 file.*old/scan.pdf"):
+    with pytest.raises(ExpertsmithError, match="No source names 1 file.*old/scan.pdf"):
         tools.check_release(str(out))
     assert tools.check_release(str(out), allow_text=True)["ok"]
 
@@ -435,7 +435,7 @@ def test_moved_files_that_were_edited_are_still_not_to_be_deleted(shelf, books, 
     assert all(file.read_text(encoding="utf-8") == f"edited {file.name}" for file in moved)
     for source in Bundle.at(out).load()["sources"]:
         tools.rights(str(out), source, "public-domain")
-    with pytest.raises(ConjureError) as held:  # for its links, and not as files no source names
+    with pytest.raises(ExpertsmithError) as held:  # for its links, and not as files no source names
         tools.check_release(str(out))
     assert "are links" in str(held.value) and "No source names" not in str(held.value)
     (out / first).unlink()  # taken away by hand: nothing speaks of it any more
@@ -480,7 +480,7 @@ def test_a_copy_made_without_the_files_does_not_speak_of_them(shelf, books, tmp_
     shutil.copytree(out, copy, ignore=shutil.ignore_patterns("sources"))
     if (copy / "corpus").exists() and not (copy / "corpus" / "sources").exists():
         shutil.copytree(out / "corpus", copy / "corpus", dirs_exist_ok=True)
-    with pytest.raises(ConjureError, match="run `conjure emit` on this copy"):
+    with pytest.raises(ExpertsmithError, match="run `expertsmith emit` on this copy"):
         tools.check_release(str(copy))
     assert not tools.status(str(copy))["release"]["ok"]
     tools.emit(str(copy))
@@ -514,7 +514,7 @@ def test_files_of_the_same_bytes_stay_each_with_its_source(tmp_path, links, monk
         if len(saved) == 2:  # the first is moved, the second not yet
             raise OSError("full")
 
-    with pytest.raises(ConjureError, match="Stopped"):
+    with pytest.raises(ExpertsmithError, match="Stopped"):
         originals.gather(root, manifest, [books], how="move", save=stop)
     sources["two"].pop("original", None)
     originals.gather(root, manifest, [books], how="move", save=lambda: None)
@@ -544,14 +544,14 @@ def test_two_names_of_one_file_are_said_before_anything_is_done(shelf, books, li
         os.link(books / "bread" / "01.md", held)
     except OSError:
         pytest.skip("no hard links here")
-    with pytest.raises(ConjureError, match="^[^S].*two names .hard links. of one file"):
+    with pytest.raises(ExpertsmithError, match="^[^S].*two names .hard links. of one file"):
         _gather(out, books, "move")
     assert not _links(books)
     assert _gather(out, books, "copy")["files"] == FILES
     other, _ = _build(shelf, "other")  # one that a hand has put there before the first run
     (other / "sources" / BOOK).mkdir(parents=True)
     os.link(books / "bread" / "02.md", other / "sources" / BOOK / "02.md")
-    with pytest.raises(ConjureError, match="^[^S].*two names .hard links. of one file"):
+    with pytest.raises(ExpertsmithError, match="^[^S].*two names .hard links. of one file"):
         _gather(other, books, "move")
     assert not _links(books)
 
@@ -566,7 +566,7 @@ def test_a_file_that_cannot_be_read_is_named(shelf, books, monkeypatch):  # noqa
         return real(path)
 
     monkeypatch.setattr(originals, "sha256_file", refused)
-    with pytest.raises(ConjureError, match="01.md cannot be read .Permission denied.. Nothing was gathered"):
+    with pytest.raises(ExpertsmithError, match="01.md cannot be read .Permission denied.. Nothing was gathered"):
         _gather(out, books, "copy")
     assert not (out / "sources").exists()
     (books / "again").mkdir()
@@ -595,7 +595,7 @@ def test_a_folder_that_cannot_be_read_is_named_too(shelf, books, monkeypatch, ca
             return seen(path)
 
         monkeypatch.setattr(originals, "_seen", refused)
-    with pytest.raises(ConjureError, match="Not found, or changed.*bread.* cannot be read .Permission denied"):
+    with pytest.raises(ExpertsmithError, match="Not found, or changed.*bread.* cannot be read .Permission denied"):
         _gather(out, books, "copy")
 
 
@@ -607,5 +607,5 @@ def test_a_file_of_the_bundle_that_cannot_be_read_is_named(shelf, books, monkeyp
         raise PermissionError(13, "Permission denied")
 
     monkeypatch.setattr(originals, "sha256_file", refused)
-    with pytest.raises(ConjureError, match="sources.* cannot be read"):
+    with pytest.raises(ExpertsmithError, match="sources.* cannot be read"):
         _gather(out, books, "copy")

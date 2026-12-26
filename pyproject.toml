@@ -5,7 +5,7 @@ requires = [
 build-backend = "hatchling.build"
 
 [project]
-name = "conjure"
+name = "expertsmith"
 version = "0.0.1"
 description = "Build expert agents from a corpus: a book, an author's articles or a set of papers become a portable Agent Skill bundle, an MCP-servable corpus and a Claude Code plugin."
 readme = "README.md"
@@ -26,15 +26,15 @@ dependencies = [
 ]
 
 [project.scripts]
-conjure = "conjure.__main__:main"
+expertsmith = "expertsmith.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/thorwhalen/conjure"
-Repository = "https://github.com/thorwhalen/conjure"
-Documentation = "https://thorwhalen.github.io/conjure"
+Homepage = "https://github.com/thorwhalen/expertsmith"
+Repository = "https://github.com/thorwhalen/expertsmith"
+Documentation = "https://thorwhalen.github.io/expertsmith"
 
 [project.optional-dependencies]
-# `conjure serve <bundle>`: the bundle's corpus as an MCP server.
+# `expertsmith serve <bundle>`: the bundle's corpus as an MCP server.
 mcp = ["py2mcp>=0.1.22"]
 # EPUB and other ebooks (pandoc on PATH gives the best result, and keeps MathML math).
 # Pulls in AGPL-3.0 code (EbookLib): fine to use, mind it if you redistribute.
@@ -104,7 +104,7 @@ convention = "google"
 minversion = "6.0"
 testpaths = [
     "tests",
-    "conjure",
+    "expertsmith",
 ]
 addopts = "--doctest-modules"
 doctest_optionflags = [
